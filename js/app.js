@@ -1049,7 +1049,7 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.bulk === 'ai') bulkAi();
   if (t.dataset.bulk === 'cancel' && state.bulk && state.bulk.ctl) state.bulk.ctl.abort();
-  if (t.dataset.bulk === 'add') bulkAdd();
+  if (t.dataset.bulk === 'add') bulkConfirmAdd();
   if (t.dataset.bulk === 'discard') { state.bulk = null; state.bulkText = ''; $('#bulk-status').textContent = ''; renderBulk(); }
   if (t.dataset.del) confirmDelete(t.dataset.del);
   if (t.dataset.edit) startEdit(t.dataset.edit);
@@ -1247,6 +1247,7 @@ function applyBulkText(text, name) {
   if (rows.length > MAX_ROWS) { rows = rows.slice(0, MAX_ROWS); extra = ` Se leyeron solo las primeras ${MAX_ROWS} filas.`; }
   const pend = rows.filter(r => r.pending).length;
   const done = extractRows(rows, $('#bulk-def').value, extractOpts(null));
+  state.bulkMode = 'actualizar';
   state.bulk = { file: name, rows, ignored: res.ignored, skippedExample: res.skippedExample };
   st.className = 'status';
   const preFix = (Knowledge && Knowledge.settings().autoCorrect === false) ? 0 : rows.filter(r => r.cat && !r.error && r.v).reduce((n, r) => n + autoFix(r.cat, r.v, keepSet()).changes.length, 0);
@@ -1283,10 +1284,20 @@ function renderBulk() {
   if (b.skippedExample) notes.push('Se omitió la fila de ejemplo de la plantilla.');
   const aiCand = bulkAiCandidates();
   const shown = ev.slice(0, 100);
+  const plan = new Map(bulkPlan().map(p => [p.row, p]));
+  const planTag = row => {
+    const p = plan.get(row); if (!p || p.kind === 'nueva') return '';
+    if (p.kind === 'omitida') return '<div><span class="tag tag--quiet">Se omite: el SKU ya existe</span></div>';
+    if (p.kind === 'categoria') return '<div><span class="tag tag--warn">No se actualiza: el SKU ya existe en otra categoría</span></div>';
+    const ch = p.changed.concat(p.filled).map(c => fieldName(p.existing.cat, c.field)), kp = p.kept.map(c => fieldName(p.existing.cat, c.field));
+    return `<div><span class="tag tag--info">Actualiza un producto existente</span> <span class="hint">${ch.length ? 'Cambia: ' + esc(ch.join(', ')) + '.' : 'Sin cambios.'}${kp.length ? ' Conserva el tuyo en: ' + esc(kp.join(', ')) + '.' : ''}</span></div>`;
+  };
+  const dupes = [...plan.values()].filter(p => p.kind !== 'nueva').length;
+  if (dupes) notes.push(`<b>${dupes} fila(s) coinciden con productos que ya tienes.</b> <label for="bulk-mode">Si el SKU ya existe:</label> <select id="bulk-mode">${Object.entries(Bulk.UPDATE_MODES).map(([k, l]) => `<option value="${k}"${(state.bulkMode || 'actualizar') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><br><span class="hint">Nunca se pisan la receta, la alta especialidad, la leyenda ni las indicaciones, posología, población y contraindicaciones: si el producto ya tiene un valor distinto, se conserva el tuyo.</span>`);
   const rowHTML = x => {
     const row = x.row, cat = row.cat ? CATS[row.cat] : null;
     if (x.kind === 'error') return `<tr><td>${row.n}</td><td>${esc(row.sku)}</td><td>${cat ? cat.emoji + ' ' + esc(cat.name) : ''}</td><td class="raw">${esc(row.raw)}</td><td><span class="tag tag--bad">${esc(row.error)}</span></td></tr>`;
-    return `<tr><td>${row.n}</td><td>${esc(row.sku)}</td><td>${x.res.c.emoji} ${esc(x.res.c.name)}</td><td class="t">${esc(x.res.title.title)}${row.note ? `<div class="hint">Sin asignar: ${esc(row.note)}</div>` : ''}${row.sugg && row.sugg.length ? `<div class="hint">Sugerencias de IA: ${esc(row.sugg.map(s => s.campo + ': ' + s.valor).join('; '))}</div>` : ''}</td><td>${tagsHTML(x)}</td></tr>`;
+    return `<tr><td>${row.n}</td><td>${esc(row.sku)}</td><td>${x.res.c.emoji} ${esc(x.res.c.name)}</td><td class="t">${esc(x.res.title.title)}${row.note ? `<div class="hint">Sin asignar: ${esc(row.note)}</div>` : ''}${planTag(row)}${row.sugg && row.sugg.length ? `<div class="hint">Sugerencias de IA: ${esc(row.sugg.map(s => s.campo + ': ' + s.valor).join('; '))}</div>` : ''}</td><td>${tagsHTML(x)}</td></tr>`;
   };
   box.innerHTML = `
     <div class="summary">${stat(b.rows.length, 'filas')}${stat(complete, 'completas')}${stat(missing, 'con datos faltantes')}${stat(blocked, 'con Magento bloqueado')}${stat(qualityReview, 'por revisar en calidad')}${stat(errs.length, 'con error')}</div>
@@ -1311,22 +1322,40 @@ function bulkAutoFix(item) {
   item.v = r.raw;
   return r.changes.map(c => ({ field: c.field, original: c.from, corrected: c.to, rule: c.rule, reason: `Formato: «${c.from}» se escribe «${c.to}».`, knowledgeId: '', confidence: 1, level: 3, kind: 'format' }));
 }
+/* Qué haría la carga con cada fila (nueva, actualiza un SKU que ya existe, se omite o cambia de categoría). */
+const bulkPlan = () => (state.bulk && Bulk) ? Bulk.planRows(state.bulk.rows.filter(r => r.cat && !r.error), state.lote, state.bulkMode || 'actualizar') : [];
+const fieldName = (cat, key) => { const c = CATS[cat]; const f = c && c.fields.find(x => x.key === key); return f ? f.label : key; };
 function bulkAdd() {
   const b = state.bulk; if (!b) return;
   const ok = b.rows.filter(r => r.cat && !r.error);
   if (!ok.length) { toast('No hay filas listas para agregar.'); return; }
-  let added = 0, updated = 0, nFix = 0; const learned = [], bulkFixes = [];
+  const mode = state.bulkMode || 'actualizar', plan = new Map(bulkPlan().map(p => [p.row, p]));
+  let added = 0, updated = 0, skipped = 0, nFix = 0; const learned = [], bulkFixes = [];
   ok.forEach(r => {
+    const pl = plan.get(r) || { kind: 'nueva' };
+    if (pl.kind === 'omitida' || pl.kind === 'categoria') { skipped++; return; }
     const v = { ...r.v }, ai = { ...(r.ai || {}) };
     if (b.applySugg) (r.sugg || []).forEach(s => { if (!v[s.campo]) { v[s.campo] = s.valor; ai[s.campo] = 'sugerido'; } });
     const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai };
     const auto = bulkAutoFix(item);
     const fixes = (Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(item) : []).concat(auto);
-    if (fixes.length) { item.v = Knowledge && Knowledge.applyCorrections ? Knowledge.applyCorrections(item.v, fixes) : item.v; bulkFixes.push({ fixes, item }); nFix += fixes.length; }
-    learned.push(item);
-    item.provenance = Anomalies.provenanceFor(item);
-    const idx = r.sku ? state.lote.findIndex(x => x.sku && x.sku.toLowerCase() === r.sku.toLowerCase()) : -1;
-    if (idx >= 0) { item.id = state.lote[idx].id; state.lote[idx] = item; state.audit.push(Anomalies.event('producto_actualizado_masivo', item)); updated++; } else { state.lote.push(item); state.audit.push(Anomalies.event('producto_agregado_masivo', item)); added++; }
+    if (fixes.length && Knowledge && Knowledge.applyCorrections) item.v = Knowledge.applyCorrections(item.v, fixes);
+    /* Si el SKU ya existe, el archivo solo cambia lo que trae; los campos protegidos y todo lo que el archivo no trae se conservan. */
+    let final = item, fields = null;
+    if (pl.kind === 'actualiza') {
+      const m = Bulk.mergeUpdate(pl.existing.v, item.v, mode);
+      fields = m.changed.concat(m.filled).map(c => c.field);
+      const nai = { ...(pl.existing.ai || {}) }; fields.forEach(k => { delete nai[k]; });
+      Object.entries(ai).forEach(([k, val]) => { if (fields.includes(k)) nai[k] = val; });
+      final = { ...pl.existing, v: m.v, ai: nai, img: item.img || pl.existing.img || '' };
+    }
+    if (fixes.length) { bulkFixes.push({ fixes, item: final }); nFix += fixes.length; }
+    learned.push(final);
+    final.provenance = Anomalies.provenanceFor(final, pl.kind === 'actualiza' ? pl.existing.provenance : undefined);
+    if (pl.kind === 'actualiza') {
+      const idx = state.lote.findIndex(x => x.id === pl.existing.id);
+      state.lote[idx] = final; state.audit.push(Anomalies.event('producto_actualizado_masivo', final, { fields: fields.length ? fields : undefined, modo: mode })); updated++;
+    } else { state.lote.push(final); state.audit.push(Anomalies.event('producto_agregado_masivo', final)); added++; }
   });
   state.audit = state.audit.slice(-500); persist('fichas.lote.v1', state.lote); persist('fichas.audit.v1', state.audit); saveQualitySnapshot('carga_masiva');
   const bulkSynced = catalogSync(learned.filter(x => x.sku));
@@ -1336,9 +1365,18 @@ function bulkAdd() {
   if (!left) { state.bulk = null; $('#bulk-status').textContent = ''; }
   state.loteFilter = 'todos'; state.loteShown = 50; state.lotePage = 0;
   renderBulk(); renderLote();
-  toast(`${added} agregados${updated ? `, ${updated} actualizados por SKU` : ''}${nFix ? `. Se corrigieron ${nFix} valores automáticamente (ver «Se corrigieron solas» en Productos)` : ''}${left ? `. ${left} filas siguen pendientes de revisión.` : ''}`);
+  toast(`${added} agregados${updated ? `, ${updated} actualizados por SKU` : ''}${skipped ? `, ${skipped} omitidos (SKU que ya existe o cambia de categoría)` : ''}${nFix ? `. Se corrigieron ${nFix} valores automáticamente (ver «Se corrigieron solas» en Productos)` : ''}${left ? `. ${left} filas siguen pendientes de revisión.` : ''}`);
   renderCatalog(); if (bulkSynced.length) setTimeout(() => toast('Los productos nuevos ya están en el catálogo. Revisa sus complementos en Catálogo, con «Revisar pendientes».'), 1500);
 }
+/* Antes de actualizar productos que ya existen, se pide confirmación con el conteo. */
+async function bulkConfirmAdd() {
+  const up = bulkPlan().filter(p => p.kind === 'actualiza' && (p.changed.length || p.filled.length));
+  if (!up.length) return bulkAdd();
+  const nuevas = bulkPlan().filter(p => p.kind === 'nueva').length;
+  const ok = await confirmDialog({ title: `¿Actualizar ${up.length} producto(s) que ya existen?`, message: `Se actualizará solo lo que trae el archivo (${up.reduce((n, p) => n + p.changed.length + p.filled.length, 0)} campos). Lo que el archivo no trae se conserva, y la receta, la alta especialidad, la leyenda y los textos de indicaciones, posología, población y contraindicaciones nunca se pisan. Si cambian datos de un producto aprobado, su aprobación se retira.${nuevas ? ` Además se agregarán ${nuevas} nuevo(s).` : ''}`, confirmLabel: `Actualizar ${up.length}${nuevas ? ' y agregar ' + nuevas : ''}` });
+  if (ok) bulkAdd();
+}
+document.addEventListener('change', e => { const z = e.target.closest && e.target.closest('#bulk-mode'); if (z) { state.bulkMode = z.value; renderBulk(); } });
 $('#bulk-pick').addEventListener('click', () => $('#bulk-file').click());
 $('#bulk-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadBulk(f); e.target.value = ''; });
 $('#bulk-def').addEventListener('change', () => { if (state.bulkText) applyBulkText(state.bulkText, state.bulkName); });

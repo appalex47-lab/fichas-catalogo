@@ -142,3 +142,67 @@ test('masivo: las mayúsculas sostenidas se proponen en el resumen y se aplican 
   assert.equal(l[0].v.marca, 'ASOFLON DUO', 'la marca no cambia hasta que se apruebe su grupo');
   assert.deepEqual(a.errors, []);
 });
+
+/* ---------- Carga masiva sobre SKU que ya existen ---------- */
+const CSV_UPD = 'sku,marca,principio activo,concentración,forma farmacéutica,presentación,laboratorio,vía de administración,receta\nA1,Tempra Forte,Paracetamol,650 mg,Tabletas,20,Genomma,,si\nB2,Dolofin,Ibuprofeno,400 mg,Tabletas,10,Pisa,Oral,no';
+const seed = async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30', { indicaciones: 'Alivio del dolor', via: 'Oral', receta: 'no' }); await wait(300);
+  const l0 = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1')); l0[0].mtShort = true; a.w.localStorage.setItem('fichas.lote.v1', JSON.stringify(l0));
+  return boot(a.ls());
+};
+const lotes = b => JSON.parse(b.w.localStorage.getItem('fichas.lote.v1'));
+
+test('carga masiva: la vista previa marca los SKU que ya existen y lo que cambiarían', { skip }, async () => {
+  const b = await seed(); await wait(300);
+  await loadCsv(b, CSV_UPD);
+  const t = b.text('#bulk-preview');
+  assert.match(t, /1 fila\(s\) coinciden con productos que ya tienes/);
+  assert.match(t, /Actualiza un producto existente/);
+  assert.match(t, /Cambia: .*Marca/);
+  assert.match(t, /Conserva el tuyo en: .*receta/i);
+  assert.equal(b.d.getElementById('bulk-mode').value, 'actualizar', 'actualizar solo lo que trae el archivo es lo predeterminado');
+});
+
+test('carga masiva: al actualizar pide confirmación, conserva lo que el archivo no trae y no pisa los campos protegidos', { skip }, async () => {
+  const b = await seed(); await wait(300);
+  await loadCsv(b, CSV_UPD);
+  b.d.querySelector('[data-bulk="add"]').click(); await wait(100);
+  assert.match(b.text('#confirm-dlg h3'), /Actualizar 1 producto\(s\) que ya existen/);
+  await b.confirm(false); await wait(100);
+  assert.equal(lotes(b).length, 1, 'cancelar no cambia nada');
+  b.d.querySelector('[data-bulk="add"]').click(); await wait(100);
+  await b.confirm(true); await wait(500);
+  const l = lotes(b), a1 = l.find(x => x.sku === 'A1');
+  assert.equal(l.length, 2);
+  assert.equal(a1.v.marca, 'Tempra Forte'); assert.equal(a1.v.concentracion, '650 mg');
+  assert.equal(a1.v.indicaciones, 'Alivio del dolor', 'lo que el archivo no trae se conserva');
+  assert.equal(a1.v.via, 'Oral', 'un campo vacío en el archivo no borra el dato');
+  assert.equal(a1.v.receta, 'no', 'la receta no se pisa');
+  assert.equal(a1.mtShort, true, 'las preferencias del producto se conservan');
+  assert.match(b.toast(), /1 agregados, 1 actualizados por SKU/);
+  assert.deepEqual(b.errors, []);
+});
+
+test('carga masiva: completar solo vacíos y omitir no cambian los datos que ya existen', { skip }, async () => {
+  const b = await seed(); await wait(300);
+  await loadCsv(b, CSV_UPD);
+  const mode = v => { const z = b.d.getElementById('bulk-mode'); z.value = v; z.dispatchEvent(new b.w.Event('change', { bubbles: true })); };
+  mode('omitir');
+  assert.match(b.text('#bulk-preview'), /Se omite: el SKU ya existe/);
+  b.d.querySelector('[data-bulk="add"]').click(); await wait(500);
+  assert.equal(b.d.getElementById('confirm-dlg'), null, 'omitir no pide confirmación de actualización');
+  const l = lotes(b);
+  assert.equal(l.find(x => x.sku === 'A1').v.marca, 'Tempra', 'el producto existente no cambió');
+  assert.equal(l.length, 2);
+  assert.match(b.toast(), /1 omitidos/);
+});
+
+test('carga masiva: un SKU que existe en otra categoría no se actualiza', { skip }, async () => {
+  const b = await seed(); await wait(300);
+  const csv = 'sku,categoría,marca,tipo,sabor,contenido\nA1,bebidas,Fresubin,Nutrición oral,Vainilla,200 mL';
+  await loadCsv(b, csv);
+  assert.match(b.text('#bulk-preview'), /No se actualiza: el SKU ya existe en otra categoría/);
+  b.d.querySelector('[data-bulk="add"]').click(); await wait(500);
+  assert.equal(lotes(b).find(x => x.sku === 'A1').v.marca, 'Tempra');
+});

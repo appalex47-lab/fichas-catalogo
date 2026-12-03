@@ -114,6 +114,37 @@ function inferCaps(items, CATS, caps) {
   return [...groups.values()].sort((a, b) => b.ids.length - a.ids.length || a.from.localeCompare(b.from));
 }
 
+
+/* ---------- Carga masiva sobre SKU que ya existen ----------
+ * Actualizar solo lo que trae el archivo: lo que el archivo no trae o trae vacío se conserva. Los campos protegidos (receta y los textos
+ * de inserto capturados a mano) nunca se pisan: si el producto ya tiene un valor distinto, se conserva el suyo; si estaba vacío, se completa. */
+const PROTECTED = Object.freeze(['receta', 'especialidad', 'leyenda', 'indicaciones', 'posologia', 'poblacion', 'contraindicaciones']);
+const UPDATE_MODES = Object.freeze({ actualizar: 'Actualizar solo lo que trae el archivo (recomendado)', completar: 'Completar solo los campos vacíos', omitir: 'Omitir esas filas' });
+function mergeUpdate(oldV, fileV, mode, protect) {
+  protect = protect || PROTECTED;
+  const v = { ...(oldV || {}) }, changed = [], filled = [], kept = [];
+  Object.entries(fileV || {}).forEach(([k, val]) => {
+    const nv = str(val), ov = str((oldV || {})[k]);
+    if (!nv || ov === nv) return;
+    if (!ov) { v[k] = nv; filled.push({ field: k, to: nv }); return; }
+    if (mode === 'completar') return;
+    if (protect.includes(k)) { kept.push({ field: k, mine: ov, file: nv }); return; }
+    v[k] = nv; changed.push({ field: k, from: ov, to: nv });
+  });
+  return { v, changed, filled, kept };
+}
+/* Qué haría una carga con cada fila: nueva, actualiza un producto existente, se omite o no se puede actualizar (cambia de categoría). */
+function planRows(rows, lote, mode) {
+  const lk = x => str(x).toLowerCase(), bySku = new Map(lote.filter(x => lk(x.sku)).map(x => [lk(x.sku), x]));
+  return rows.map(r => {
+    const ex = lk(r.sku) ? bySku.get(lk(r.sku)) : null;
+    if (!ex) return { row: r, kind: 'nueva' };
+    if (mode === 'omitir') return { row: r, kind: 'omitida', existing: ex };
+    if (r.cat && ex.cat !== r.cat) return { row: r, kind: 'categoria', existing: ex };
+    return { row: r, kind: 'actualiza', existing: ex, ...mergeUpdate(ex.v, r.v, mode) };
+  });
+}
+
 /* ---------- Vía y receta con evidencia del propio lote ----------
  * Mismo principio activo, concentración y forma: si los demás productos con el dato coinciden todos, se propone a los que no lo traen.
  * Si no coinciden, no se propone nada. */
@@ -163,6 +194,6 @@ function conflicts(items, ids, key, value) {
   return out;
 }
 
-const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, inferCaps, conflicts };
+const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, inferCaps, PROTECTED, UPDATE_MODES, mergeUpdate, planRows, conflicts };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasBulk = api;
 })(typeof self !== 'undefined' ? self : this);
