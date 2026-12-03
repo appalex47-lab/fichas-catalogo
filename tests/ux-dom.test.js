@@ -493,3 +493,15 @@ test('Exportar: el filtro de «Creados» limita lo que se exporta a Magento y a 
   assert.match(a.text('#exp-dates-note'), /se exportan todos/i);
   assert.deepEqual(a.errors, []);
 });
+
+test('Filtro «Meta title sobre el límite» muestra solo los productos cuyo meta title sigue pasado', { skip }, async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30'); a.addMed('A2', 'Marca Super Extra Larga Para Probar El Limite De Titulo Seo Aqui Mismo', '20');
+  const chip = a.d.querySelector('[data-filter="mt_largo"]');
+  assert.ok(chip, 'el filtro existe');
+  assert.match(chip.textContent, /Meta title sobre el límite \(1\)/);
+  chip.click();
+  assert.equal(a.rows().length, 1);
+  assert.match(a.rows()[0].textContent, /A2/);
+  assert.deepEqual(a.errors, []);
+});
