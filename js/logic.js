@@ -25,7 +25,7 @@ function fixCaps(t, keep, mode) {
     if (keep.has(l)) return w.toUpperCase();
     if (/^(fps|spf|uva|uvb|uv|pao|inci)$/i.test(w)) return w.toUpperCase();
     if (/^ci$/i.test(w) && /^\s*\d/.test(t.slice(off + w.length))) return w.toUpperCase();
-    if (/^(ug|ui|iu|mg|mcg|g|gr|grs|ml|kg|l|lt|cm|mm)$/i.test(w) && /\d\s*$/.test(t.slice(0, off))) return w;
+    if (/^(ug|ui|iu|mg|mcg|g|gr|grs|ml|cc|kg|l|lt|cm|mm)$/i.test(w) && /\d\s*$/.test(t.slice(0, off))) return w;
     if (w.length <= 3 && !hasVowel(w)) return w;
     if (SMALL.has(l) && off > 0) return l;
     return mode === 'sentence' ? l : w.charAt(0) + l.slice(1);
@@ -35,9 +35,9 @@ function sentenceCase(t, keep) {
   if (!/\p{L}/u.test(t) || t !== t.toUpperCase()) return t;
   return fixCaps(t, keep, 'sentence').replace(/(^|[.!?]\s+)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 }
-const UNIT_MAP = { mg:'mg', mcg:'mcg', 'µg':'mcg', ug:'mcg', g:'g', gr:'g', grs:'g', gm:'g', kg:'kg', ml:'ML', l:'L', lt:'L', lts:'L', ui:'UI', iu:'UI', cm:'cm', mm:'mm' };
+const UNIT_MAP = { mg:'mg', mcg:'mcg', 'µg':'mcg', ug:'mcg', g:'g', gr:'g', grs:'g', gm:'g', kg:'kg', ml:'ML', cc:'ML', l:'L', lt:'L', lts:'L', ui:'UI', iu:'UI', cm:'cm', mm:'mm' };
 function normUnits(t, style) {
-  let s = t.replace(/(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|kg|grs?|gm|g|ml|lts?|l|ui|iu|cm|mm)(?![\p{L}\d])/giu, (m, n, u) => {
+  let s = t.replace(/(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|kg|grs?|gm|g|ml|cc|lts?|l|ui|iu|cm|mm)(?![\p{L}\d])/giu, (m, n, u) => {
     let c = /^(ug|µg)$/i.test(u) ? u : UNIT_MAP[u.toLowerCase()];
     if (c === 'ML') c = style === 'ml' ? 'ml' : 'mL';
     if (c === 'L')  c = style === 'ml' ? 'l' : 'L';
@@ -68,6 +68,8 @@ function expandPres(t) {
     [/(?<!\d\s*)\bX\s*(\d+)/gi, 'con $1']
   ];
   rules.forEach(([re, to]) => { s = s.replace(re, to); });
+  s = s.replace(/\b(tabletas?|c[aá]psulas?|grageas?|pastillas?)\s+RECUB\.?(?![\p{L}])/giu, '$1 recubiertas')
+    .replace(/\bRECUB\.?(?![\p{L}])/giu, 'recubiertos').replace(/\bMASTIC\.?(?![\p{L}])/giu, 'masticables').replace(/\bEFERV\.?(?![\p{L}])/giu, 'efervescentes');
   s = s.replace(/\bcon (\d+)\s*$/i, 'con $1 piezas');
   if (/^con\b/i.test(s)) s = 'Caja ' + s;
   // Regla de negocio: cuando el campo «Presentación o piezas» contiene
@@ -1011,6 +1013,10 @@ function placeFields(c, raw) {
   if (n !== n0) out.changes.push({ label: lbl('contenido'), from: n0 || t0, to: n || '(vacío)' });
   return out;
 }
+/* Vía de administración: abreviaturas habituales y la forma con acento. Lo que no se reconoce se conserva. */
+const VIA_MAP = { vo: 'Oral', oral: 'Oral', sc: 'Subcutánea', subcut: 'Subcutánea', subcutanea: 'Subcutánea', im: 'Intramuscular', intramuscular: 'Intramuscular', iv: 'Intravenosa', intravenosa: 'Intravenosa',
+  sl: 'Sublingual', sublingual: 'Sublingual', top: 'Tópica', topica: 'Tópica', topico: 'Tópica', nasal: 'Nasal', oftalmica: 'Oftálmica', otica: 'Ótica', rectal: 'Rectal', vaginal: 'Vaginal', inhalada: 'Inhalada', inhalatoria: 'Inhalatoria', transdermica: 'Transdérmica' };
+const viaOf = t => { const k = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ''); return VIA_MAP[k] || null; };
 function values(c, raw, style, keep) {
   const pl = placeFields(c, raw); raw = pl.raw;
   const v = {}, changes = style === 'mL' ? [...pl.changes] : [];
@@ -1029,6 +1035,7 @@ function values(c, raw, style, keep) {
         t = fixCaps(t, keep, fd.pres ? 'sentence' : 'title');
         if (fd.pres) t = expandPres(t);
         t = normUnits(t, style).replace(/\bP[Hh](?=\s*\d)/g, 'pH');
+        if (fd.key === 'via') t = viaOf(t) || t;
       }
     }
     v[fd.key] = t;
@@ -1281,6 +1288,25 @@ function computeFor(catId, raw, keep, metaCfg, flags) {
   const title = buildTitle(c, vt.v);
   const meta = buildMeta(c, vt.v, title, metaCfg && metaCfg.cats && metaCfg.cats[catId], metaCfg && metaCfg.tienda, flags);
   return { c, vt, vm, title, mc: buildMC(c, vt.v), mg: buildMg(c, vm.v), meta };
+}
+
+
+/* ---------- Correcciones automáticas de formato (carga masiva) ----------
+ * Usa lo mismo que ya se aplica al armar los textos —unidades, abreviaturas de forma y presentación, vía— pero sobre el dato guardado.
+ * Solo campos de formato; nunca marca, sustancia, laboratorio, claims ni datos regulatorios. */
+const AUTOFIX_KEYS = ['concentracion', 'volumen', 'forma', 'contenido', 'envase', 'via'];
+function autoFix(catId, raw, keep) {
+  const c = CATS[catId], out = { ...raw }, changes = [];
+  if (!c) return { raw: out, changes };
+  const r = values(c, raw, 'mL', keep).v;
+  for (const k of AUTOFIX_KEYS) {
+    const fd = c.fields.find(f => f.key === k); if (!fd || fd.type === 'select') continue;
+    const from = String(raw[k] == null ? '' : raw[k]).replace(/\s+/g, ' ').trim(), to = String(r[k] == null ? '' : r[k]).trim();
+    if (!from && !to) continue;
+    if (from === to) { if (String(raw[k]) !== from) out[k] = from; continue; }
+    out[k] = to; changes.push({ field: k, label: fd.label, from, to, rule: 'auto.formato' });
+  }
+  return { raw: out, changes };
 }
 
 /* ---------- Revisión de lenguaje ---------- */
@@ -1683,14 +1709,17 @@ function renderMetaTpl(tpl, sep, tokens, drop) {
 
 /* Versión corta de un meta title que supera el límite: se omite primero el bloque de la tienda y luego los últimos bloques,
  * de atrás hacia adelante. Nunca se corta una palabra ni se quita el primer bloque. Solo devuelve algo si así llega al límite. */
-function shortenMeta(tpl, sep, tokens, max, drop) {
+function shortenMeta(tpl, sep, tokens, max, drop, protect) {
   tpl = expandMetaBrackets(tpl, tokens, drop || 0).tpl;
   const lines = String(tpl || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (!max || lines.length < 2) return null;
   const render = idx => renderMetaTpl(idx.map(i => lines[i]).join('\n'), sep, tokens);
   const isStore = i => /\{tienda(?::\w+)?\}/.test(lines[i]);
+  /* Al acortar sola (protect), la variante (sabor, talla, tamaño) y la presentación no se omiten: es lo que distingue una página de otra y evita metas repetidas.
+   * La sugerencia manual sí puede proponerlo; la persona decide. */
+  const isKeep = i => /\{(?:variante_seo|presentacion)(?::\w+)?\}/.test(lines[i]);
   const rest = lines.map((_, i) => i).slice(1);
-  const order = [...rest.filter(isStore), ...rest.filter(i => !isStore(i)).reverse()];
+  const order = [...rest.filter(isStore), ...rest.filter(i => !isStore(i) && !(protect && isKeep(i))).reverse()];
   let keep = lines.map((_, i) => i);
   const dropped = [];
   for (const i of order) {
@@ -1766,14 +1795,19 @@ function buildMeta(c, v, title, cfg, tienda, flags) {
       if (bracketDropped.length) notes.push(`${label}: se omitió ${bracketDropped.map(x => '«' + x + '»').join(', ')} (opcional en la plantilla) para no pasar de ${max} caracteres.`);
     }
     let text = r.text, shortInfo = null, shortened = false;
-    if (k === 'mt' && max && text.length > max) {
+    /* Si sigue largo, se omiten bloques enteros de la plantilla (la tienda primero, luego los últimos); nunca se corta una palabra.
+     * Viene activado salvo que se apague en Ajustes. El meta title además se puede acortar por producto. */
+    const autoOn = t.auto !== false;
+    if (max && text.length > max) {
       shortInfo = shortenMeta(t.tpl, t.sep, tokens, max, drop);
-      if (shortInfo && ((flags && flags.mtShort) || t.auto)) { text = shortInfo.text; shortened = true; }
+      const manual = k === 'mt' && flags && flags.mtShort;
+      const used = manual ? shortInfo : (autoOn ? shortenMeta(t.tpl, t.sep, tokens, max, drop, true) : null);
+      if (used) { text = used.text; shortened = true; if (used !== shortInfo) shortInfo = used; }
     }
     out[k] = { text, len: text.length, max, over: !!(max && text.length > max), unknown: r.unknown, skipped: r.skipped, blocks: r.blocks };
     if (shortInfo) out[k].short = shortInfo;
     if (bracketDropped.length) { out[k].bracketDropped = bracketDropped; out[k].fullText = fullText; }
-    if (shortened) { out[k].shortened = true; out[k].original = r.text; out[k].autoShort = !!t.auto && !(flags && flags.mtShort); }
+    if (shortened) { out[k].shortened = true; out[k].original = r.text; out[k].autoShort = autoOn && !(k === 'mt' && flags && flags.mtShort); }
     if (r.unknown.length) warns.push(`${label}: token desconocido ${r.unknown.map(x => '{' + x + '}').join(', ')}.`);
     if (out[k].over) warns.push(`${label}: ${text.length} caracteres, supera el límite de ${max}.`);
     const red = (k === 'alt' || !conf.confirmed) ? scanRed(text, c.id) : [];
@@ -1782,7 +1816,7 @@ function buildMeta(c, v, title, cfg, tienda, flags) {
     if (k !== 'alt' && c.id === 'med' && !conf.confirmed && COMERCIAL_RE.test(r.text)) warns.push(`${label}: lenguaje comercial en un medicamento. Confirma con Regulatorio que sea aceptable.`);
   });
   out.warns = warns;
-  out.notes = [...notes, ...(out.mt.shortened ? [`Meta title acortado: se omitió ${out.mt.short.dropped.map(x => '«' + x + '»').join(', ')}.`] : [])];
+  out.notes = [...notes, ...[['mt', 'Meta title acortado'], ['md', 'Meta description acortada'], ['alt', 'Alt acortado']].filter(([k]) => out[k].shortened).map(([k, label]) => `${label}: se omitió ${out[k].short.dropped.map(x => '«' + x + '»').join(', ')}.`)];
   out.confirmed = !!conf.confirmed;
   return out;
 }
@@ -1880,7 +1914,7 @@ function relations(entries, allow) {
 }
 
 function magentoBatch(items, keep, metaCfg, opts) {
-  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, ia: 0 };
+  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0 };
   const bySku = new Map(), entries = new Map();
   const attr = String(opts.attr || '').trim() || 'categoria_prod';
   for (const it of items) {
@@ -1900,11 +1934,12 @@ function magentoBatch(items, keep, metaCfg, opts) {
       set('meta_title', res.meta.mt.text);
       if (res.meta.mt.over) ex.mtLargos++;
       if (res.meta.mt.shortened) ex.mtCortos++;
+      if (res.meta.md.shortened) ex.mdCortas++;
       set('meta_description', res.meta.md.text);
     } else ex.sinMeta++;
     MAG_ONES.forEach(k => set(k, '1'));
     set('additional_attributes', `${attr}=${res.title.title}`);
-    if (res.meta.alt.text) { set('base_image_label', res.meta.alt.text); if (res.meta.alt.over) ex.altLargos++; }
+    if (res.meta.alt.text) { set('base_image_label', res.meta.alt.text); if (res.meta.alt.over) ex.altLargos++; if (res.meta.alt.shortened) ex.altCortos++; }
     const img = String(it.img || '').trim();
     if (img) set('base_image', img); else ex.sinImagen++;
     const key = sku.toLowerCase();
@@ -2287,7 +2322,7 @@ const api = {
   CONT,
   COS_ACT,
   COUNT_NOUN_RE,
-  TITLE_MAX, MC_HEADER, MC_DESC_MAX, merchantFeed, merchantText,
+  TITLE_MAX, autoFix, VIA_MAP, MC_HEADER, MC_DESC_MAX, merchantFeed, merchantText,
   dupBrand,
   CP1252_EXTRA,
   DIS_TECH,

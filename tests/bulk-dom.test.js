@@ -93,3 +93,38 @@ test('masivo: el resumen muestra lo que se corrigió solo', { skip }, async () =
   assert.match(a.text('#lote-body .bulk-box'), /30 piezas/);
   assert.deepEqual(a.errors, []);
 });
+
+const MESSY = 'sku,marca,principio activo,concentración,volumen,forma farmacéutica,presentación,laboratorio,vía de administración,receta\nA1,MOUNJARO,TIRZEPATIDA,2.5MG,0.6ML,SOL INY,CAJ C/4 PLUMAS,ELI LILLY,SC,SI\nA2,Tempra,Paracetamol,500MG,,TAB,30 PZAS,Genomma,VO,no';
+const loadCsv = async (a, csv) => {
+  const f = new a.w.File([csv], 'm.csv', { type: 'text/csv' }), i = a.d.getElementById('bulk-file');
+  Object.defineProperty(i, 'files', { value: [f], configurable: true }); i.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(300);
+  const d = a.d.getElementById('bulk-def'); d.value = 'med'; d.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(300);
+};
+
+test('carga masiva: corrige solos la concentración, la forma, la presentación y la vía, y lo avisa antes y después', { skip }, async () => {
+  const a = boot();
+  await loadCsv(a, MESSY);
+  assert.match(a.text('#bulk-status'), /Al agregar se corregirán automáticamente \d+ valores de formato/);
+  a.d.querySelector('[data-bulk="add"]').click(); await wait(600);
+  const l = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'));
+  const v = sku => l.find(x => x.sku === sku).v;
+  assert.deepEqual([v('A1').concentracion, v('A1').forma, v('A1').contenido, v('A1').via, v('A1').volumen], ['2.5 mg', 'Solución inyectable', 'Caja con 4 plumas', 'Subcutánea', '0.6 mL']);
+  assert.deepEqual([v('A2').concentracion, v('A2').forma, v('A2').via, v('A2').contenido], ['500 mg', 'Tabletas', 'Oral', '30 piezas']);
+  assert.equal(v('A1').marca, 'MOUNJARO', 'la marca no se toca');
+  assert.match(a.toast(), /Se corrigieron \d+ valores automáticamente/);
+  await wait(1200);
+  assert.match(a.text('#lote-body .bulk-box'), /Se corrigieron solas \(\d+\)/);
+  assert.match(a.text('#lote-body .bulk-box'), /Solución inyectable/);
+  assert.deepEqual(a.errors, []);
+});
+
+test('carga masiva: si las correcciones seguras están apagadas en Conocimiento, no se corrige nada', { skip }, async () => {
+  const a = boot();
+  await a.d.querySelector('[data-nav="conocimiento"]').click(); await wait(500);
+  const auto = a.d.getElementById('k-auto'); auto.checked = false; auto.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(300);
+  await loadCsv(a, MESSY);
+  assert.doesNotMatch(a.text('#bulk-status'), /se corregirán automáticamente/);
+  a.d.querySelector('[data-bulk="add"]').click(); await wait(500);
+  const l = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'));
+  assert.equal(l.find(x => x.sku === 'A1').v.concentracion, '2.5MG');
+});

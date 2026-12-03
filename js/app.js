@@ -7,6 +7,7 @@
 const {
   CATS,
   TITLE_MAX,
+  autoFix,
   MC_DESC_MAX,
   merchantFeed,
   merchantText,
@@ -1247,7 +1248,8 @@ function applyBulkText(text, name) {
   const done = extractRows(rows, $('#bulk-def').value, extractOpts(null));
   state.bulk = { file: name, rows, ignored: res.ignored, skippedExample: res.skippedExample };
   st.className = 'status';
-  st.textContent = `Archivo leído: ${name}.${extra}` + (pend ? ` De ${pend} filas con datos crudos, ${done} se procesaron con reglas. Revisa la columna "Sin asignar".` : '');
+  const preFix = (Knowledge && Knowledge.settings().autoCorrect === false) ? 0 : rows.filter(r => r.cat && !r.error && r.v).reduce((n, r) => n + autoFix(r.cat, r.v, keepSet()).changes.length, 0);
+  st.textContent = `Archivo leído: ${name}.${extra}` + (pend ? ` De ${pend} filas con datos crudos, ${done} se procesaron con reglas. Revisa la columna "Sin asignar".` : '') + (preFix ? ` Al agregar se corregirán automáticamente ${preFix} valores de formato (concentración, volumen, forma, presentación y vía); quedan en «Se corrigieron solas» y se pueden revertir.` : '');
   renderBulk();
 }
 async function loadBulk(file) {
@@ -1301,17 +1303,25 @@ function renderBulk() {
       <button class="btn btn--quiet" data-bulk="discard" ${b.running ? 'disabled' : ''}>Descartar archivo</button>
     </div>`;
 }
+/* Carga masiva: correcciones de formato automáticas (concentración, volumen, forma, presentación y vía). Respeta el ajuste de correcciones seguras de Conocimiento. */
+function bulkAutoFix(item) {
+  if (Knowledge && Knowledge.settings().autoCorrect === false) return [];
+  const r = autoFix(item.cat, item.v, keepSet());
+  item.v = r.raw;
+  return r.changes.map(c => ({ field: c.field, original: c.from, corrected: c.to, rule: c.rule, reason: `Formato: «${c.from}» se escribe «${c.to}».`, knowledgeId: '', confidence: 1, level: 3, kind: 'format' }));
+}
 function bulkAdd() {
   const b = state.bulk; if (!b) return;
   const ok = b.rows.filter(r => r.cat && !r.error);
   if (!ok.length) { toast('No hay filas listas para agregar.'); return; }
-  let added = 0, updated = 0; const learned = [], bulkFixes = [];
+  let added = 0, updated = 0, nFix = 0; const learned = [], bulkFixes = [];
   ok.forEach(r => {
     const v = { ...r.v }, ai = { ...(r.ai || {}) };
     if (b.applySugg) (r.sugg || []).forEach(s => { if (!v[s.campo]) { v[s.campo] = s.valor; ai[s.campo] = 'sugerido'; } });
     const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai };
-    const fixes = Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(item) : [];
-    if (fixes.length) { item.v = Knowledge.applyCorrections(item.v, fixes); bulkFixes.push({ fixes, item }); }
+    const auto = bulkAutoFix(item);
+    const fixes = (Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(item) : []).concat(auto);
+    if (fixes.length) { item.v = Knowledge && Knowledge.applyCorrections ? Knowledge.applyCorrections(item.v, fixes) : item.v; bulkFixes.push({ fixes, item }); nFix += fixes.length; }
     learned.push(item);
     item.provenance = Anomalies.provenanceFor(item);
     const idx = r.sku ? state.lote.findIndex(x => x.sku && x.sku.toLowerCase() === r.sku.toLowerCase()) : -1;
@@ -1325,7 +1335,7 @@ function bulkAdd() {
   if (!left) { state.bulk = null; $('#bulk-status').textContent = ''; }
   state.loteFilter = 'todos'; state.loteShown = 50; state.lotePage = 0;
   renderBulk(); renderLote();
-  toast(`${added} agregados${updated ? `, ${updated} actualizados por SKU` : ''}${left ? `. ${left} filas siguen pendientes de revisión.` : ''}`);
+  toast(`${added} agregados${updated ? `, ${updated} actualizados por SKU` : ''}${nFix ? `. Se corrigieron ${nFix} valores automáticamente (ver «Se corrigieron solas» en Productos)` : ''}${left ? `. ${left} filas siguen pendientes de revisión.` : ''}`);
   renderCatalog(); if (bulkSynced.length) setTimeout(() => toast('Los productos nuevos ya están en el catálogo. Revisa sus complementos en Catálogo, con «Revisar pendientes».'), 1500);
 }
 $('#bulk-pick').addEventListener('click', () => $('#bulk-file').click());
@@ -1501,6 +1511,8 @@ function renderExport(assessed) {
   if (e.sinImagen) notes.push(`${e.sinImagen} van con base_image vacío. El alt viaja solo en base_image_label. Si en la prueba no se aplica, agrega la ruta de la imagen.`);
   if (e.mtLargos) notes.push(`${e.mtLargos} meta title superan el límite de caracteres. Abre el producto en la pestaña Meta y alt para usar la versión corta, o activa el acortamiento automático en Ajustes.`);
   if (e.mtCortos) notes.push(`${e.mtCortos} meta title van en su versión corta.`);
+  if (e.mdCortas) notes.push(`${e.mdCortas} meta description se acortaron automáticamente (se omitieron bloques enteros, sin cortar palabras).`);
+  if (e.altCortos) notes.push(`${e.altCortos} alt se acortaron automáticamente.`);
   if (e.altLargos) notes.push(`${e.altLargos} alt superan el límite de caracteres.`);
   if (state.exp.enc === 'cp1252' && ex.rows.length) {
     const lost = encodeCp1252(batchCsv(ex)).lost;
@@ -1546,7 +1558,7 @@ function renderMetaCfg() {
     </div>
     <p class="hint meta-tokens-hint">Cada línea es un bloque. Si falta un dato, la línea se omite. {seg1} a {seg4} son los segmentos del título optimizado. Agrega <code>:lc</code> para minúscula inicial, por ejemplo <code>{contenido:lc}</code>. Agrega <code>:o</code> para que un dato opcional no elimine la línea si falta. {receta_txt} da «con receta médica» si declaraste que sí requiere receta. Tokens de esta categoría: ${tokens.map(t => `<code>${esc(t)}</code>`).join(' ')}</p>
     ${block('mt', 'Meta title', 'Sin líneas, no se genera.')}
-    <label class="check" style="margin:-4px 0 14px"><input type="checkbox" id="meta-auto" ${cfg.mt.auto ? 'checked' : ''}><span>Acortar el meta title automáticamente cuando supere el límite. Omite primero el bloque de la tienda y luego los últimos bloques; nunca corta palabras. Apagado, solo se sugiere.</span></label>
+    <label class="check" style="margin:-4px 0 14px"><input type="checkbox" id="meta-auto" ${cfg.mt.auto !== false ? 'checked' : ''}><span>Acortar automáticamente el meta title, la meta description y el alt cuando superen el límite. Omite primero el bloque de la tienda y luego los últimos bloques; nunca corta palabras. Apagado, solo se sugiere (en el meta title).</span></label>
     ${block('md', 'Meta description', 'Se copia también a short_description.')}
     ${block('alt', 'Alt de la imagen principal', 'Describe lo que se ve en la imagen con marca, producto y presentación. Sin "imagen de", sin promesas y sin repetir palabras. Máximo 125 caracteres.')}
     <div class="actions">
@@ -1564,7 +1576,7 @@ function metaInput(e) {
   else if (t.dataset.mmax) cfg[t.dataset.mmax].max = Math.max(0, parseInt(t.value, 10) || 0);
   else if (t.id === 'meta-tienda') state.meta.tienda = t.value;
   else if (t.id === 'meta-ok') { cfg.confirmed = t.checked; }
-  else if (t.id === 'meta-auto') { cfg.mt.auto = t.checked; }
+  else if (t.id === 'meta-auto') { cfg.mt.auto = t.checked; cfg.md.auto = t.checked; cfg.alt.auto = t.checked; }
   else if (t.id === 'meta-cat') { state.metaEditCat = t.value; renderMetaCfg(); return; }
   else return;
   saveMeta(); renderMetaPreview(); renderOutputs(); renderExport();
