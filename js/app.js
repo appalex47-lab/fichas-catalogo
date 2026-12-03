@@ -7,6 +7,7 @@
 const {
   CATS,
   TITLE_MAX,
+  autoFix,
   MC_DESC_MAX,
   merchantFeed,
   merchantText,
@@ -1247,7 +1248,8 @@ function applyBulkText(text, name) {
   const done = extractRows(rows, $('#bulk-def').value, extractOpts(null));
   state.bulk = { file: name, rows, ignored: res.ignored, skippedExample: res.skippedExample };
   st.className = 'status';
-  st.textContent = `Archivo leído: ${name}.${extra}` + (pend ? ` De ${pend} filas con datos crudos, ${done} se procesaron con reglas. Revisa la columna "Sin asignar".` : '');
+  const preFix = (Knowledge && Knowledge.settings().autoCorrect === false) ? 0 : rows.filter(r => r.cat && !r.error && r.v).reduce((n, r) => n + autoFix(r.cat, r.v, keepSet()).changes.length, 0);
+  st.textContent = `Archivo leído: ${name}.${extra}` + (pend ? ` De ${pend} filas con datos crudos, ${done} se procesaron con reglas. Revisa la columna "Sin asignar".` : '') + (preFix ? ` Al agregar se corregirán automáticamente ${preFix} valores de formato (concentración, volumen, forma, presentación y vía); quedan en «Se corrigieron solas» y se pueden revertir.` : '');
   renderBulk();
 }
 async function loadBulk(file) {
@@ -1301,17 +1303,25 @@ function renderBulk() {
       <button class="btn btn--quiet" data-bulk="discard" ${b.running ? 'disabled' : ''}>Descartar archivo</button>
     </div>`;
 }
+/* Carga masiva: correcciones de formato automáticas (concentración, volumen, forma, presentación y vía). Respeta el ajuste de correcciones seguras de Conocimiento. */
+function bulkAutoFix(item) {
+  if (Knowledge && Knowledge.settings().autoCorrect === false) return [];
+  const r = autoFix(item.cat, item.v, keepSet());
+  item.v = r.raw;
+  return r.changes.map(c => ({ field: c.field, original: c.from, corrected: c.to, rule: c.rule, reason: `Formato: «${c.from}» se escribe «${c.to}».`, knowledgeId: '', confidence: 1, level: 3, kind: 'format' }));
+}
 function bulkAdd() {
   const b = state.bulk; if (!b) return;
   const ok = b.rows.filter(r => r.cat && !r.error);
   if (!ok.length) { toast('No hay filas listas para agregar.'); return; }
-  let added = 0, updated = 0; const learned = [], bulkFixes = [];
+  let added = 0, updated = 0, nFix = 0; const learned = [], bulkFixes = [];
   ok.forEach(r => {
     const v = { ...r.v }, ai = { ...(r.ai || {}) };
     if (b.applySugg) (r.sugg || []).forEach(s => { if (!v[s.campo]) { v[s.campo] = s.valor; ai[s.campo] = 'sugerido'; } });
     const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai };
-    const fixes = Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(item) : [];
-    if (fixes.length) { item.v = Knowledge.applyCorrections(item.v, fixes); bulkFixes.push({ fixes, item }); }
+    const auto = bulkAutoFix(item);
+    const fixes = (Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(item) : []).concat(auto);
+    if (fixes.length) { item.v = Knowledge && Knowledge.applyCorrections ? Knowledge.applyCorrections(item.v, fixes) : item.v; bulkFixes.push({ fixes, item }); nFix += fixes.length; }
     learned.push(item);
     item.provenance = Anomalies.provenanceFor(item);
     const idx = r.sku ? state.lote.findIndex(x => x.sku && x.sku.toLowerCase() === r.sku.toLowerCase()) : -1;
@@ -1325,7 +1335,7 @@ function bulkAdd() {
   if (!left) { state.bulk = null; $('#bulk-status').textContent = ''; }
   state.loteFilter = 'todos'; state.loteShown = 50; state.lotePage = 0;
   renderBulk(); renderLote();
-  toast(`${added} agregados${updated ? `, ${updated} actualizados por SKU` : ''}${left ? `. ${left} filas siguen pendientes de revisión.` : ''}`);
+  toast(`${added} agregados${updated ? `, ${updated} actualizados por SKU` : ''}${nFix ? `. Se corrigieron ${nFix} valores automáticamente (ver «Se corrigieron solas» en Productos)` : ''}${left ? `. ${left} filas siguen pendientes de revisión.` : ''}`);
   renderCatalog(); if (bulkSynced.length) setTimeout(() => toast('Los productos nuevos ya están en el catálogo. Revisa sus complementos en Catálogo, con «Revisar pendientes».'), 1500);
 }
 $('#bulk-pick').addEventListener('click', () => $('#bulk-file').click());

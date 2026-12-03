@@ -1373,3 +1373,27 @@ test('Merchant Center: id, título y descripción de los productos exportables, 
   assert.ok(F.merchantText({ header: f.header, rows: [['X', 'a\tb\nc', 'd']] }, 'txt').includes('X\ta b c\td'), 'tabuladores y saltos de línea se vuelven espacios');
   assert.match(F.merchantText(f, 'csv'), /^id,title,description\r\n/);
 });
+
+test('correcciones automáticas de formato: concentración, volumen, forma, presentación y vía', () => {
+  const raw = { marca: 'MOUNJARO', concentracion: '2.5MG', volumen: '0,6 ML', principio: 'TIRZEPATIDA', forma: 'SOL INY', contenido: 'CAJ C/4 PLUMAS', laboratorio: 'ELI LILLY', via: 'SC', receta: 'si' };
+  const r = F.autoFix('med', raw, keep);
+  assert.deepEqual(r.changes.map(c => [c.field, c.from, c.to]), [['concentracion', '2.5MG', '2.5 mg'], ['volumen', '0,6 ML', '0.6 mL'], ['forma', 'SOL INY', 'Solución inyectable'], ['contenido', 'CAJ C/4 PLUMAS', 'Caja con 4 plumas'], ['via', 'SC', 'Subcutánea']]);
+  assert.equal(r.raw.concentracion, '2.5 mg');
+  assert.equal(r.raw.marca, 'MOUNJARO', 'la marca no se toca');
+  assert.equal(r.raw.principio, 'TIRZEPATIDA', 'la sustancia no se toca');
+  assert.equal(r.raw.laboratorio, 'ELI LILLY', 'el laboratorio no se toca');
+  assert.equal(raw.concentracion, '2.5MG', 'no modifica el original');
+});
+
+test('correcciones automáticas: cc es mL, formas abreviadas y vías sin ambigüedad', () => {
+  const fix = (campo, valor) => (F.autoFix('med', { marca: 'X', [campo]: valor }, keep).changes.find(c => c.field === campo) || {}).to;
+  assert.equal(fix('concentracion', '2,5 mg / 5 CC'), '2.5 mg / 5 mL');
+  assert.equal(fix('forma', 'COMP RECUB'), 'Comprimidos recubiertos');
+  assert.equal(fix('forma', 'TAB MASTIC'), 'Tabletas masticables');
+  assert.equal(fix('via', 'VO'), 'Oral');
+  assert.equal(fix('via', 'IM'), 'Intramuscular');
+  assert.equal(fix('via', 'ORAL'), 'Oral');
+  assert.equal(fix('via', 'Oral / Intramuscular'), undefined, 'una vía que no se reconoce se conserva');
+  assert.equal(fix('via', 'Oral'), undefined, 'lo que ya está bien no se cuenta como cambio');
+  assert.deepEqual(F.autoFix('med', { marca: 'X', concentracion: '500 mg', forma: 'Tabletas', contenido: 'Caja con 30 piezas', via: 'Oral' }, keep).changes, []);
+});

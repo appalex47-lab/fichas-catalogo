@@ -25,7 +25,7 @@ function fixCaps(t, keep, mode) {
     if (keep.has(l)) return w.toUpperCase();
     if (/^(fps|spf|uva|uvb|uv|pao|inci)$/i.test(w)) return w.toUpperCase();
     if (/^ci$/i.test(w) && /^\s*\d/.test(t.slice(off + w.length))) return w.toUpperCase();
-    if (/^(ug|ui|iu|mg|mcg|g|gr|grs|ml|kg|l|lt|cm|mm)$/i.test(w) && /\d\s*$/.test(t.slice(0, off))) return w;
+    if (/^(ug|ui|iu|mg|mcg|g|gr|grs|ml|cc|kg|l|lt|cm|mm)$/i.test(w) && /\d\s*$/.test(t.slice(0, off))) return w;
     if (w.length <= 3 && !hasVowel(w)) return w;
     if (SMALL.has(l) && off > 0) return l;
     return mode === 'sentence' ? l : w.charAt(0) + l.slice(1);
@@ -35,9 +35,9 @@ function sentenceCase(t, keep) {
   if (!/\p{L}/u.test(t) || t !== t.toUpperCase()) return t;
   return fixCaps(t, keep, 'sentence').replace(/(^|[.!?]\s+)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 }
-const UNIT_MAP = { mg:'mg', mcg:'mcg', 'µg':'mcg', ug:'mcg', g:'g', gr:'g', grs:'g', gm:'g', kg:'kg', ml:'ML', l:'L', lt:'L', lts:'L', ui:'UI', iu:'UI', cm:'cm', mm:'mm' };
+const UNIT_MAP = { mg:'mg', mcg:'mcg', 'µg':'mcg', ug:'mcg', g:'g', gr:'g', grs:'g', gm:'g', kg:'kg', ml:'ML', cc:'ML', l:'L', lt:'L', lts:'L', ui:'UI', iu:'UI', cm:'cm', mm:'mm' };
 function normUnits(t, style) {
-  let s = t.replace(/(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|kg|grs?|gm|g|ml|lts?|l|ui|iu|cm|mm)(?![\p{L}\d])/giu, (m, n, u) => {
+  let s = t.replace(/(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|kg|grs?|gm|g|ml|cc|lts?|l|ui|iu|cm|mm)(?![\p{L}\d])/giu, (m, n, u) => {
     let c = /^(ug|µg)$/i.test(u) ? u : UNIT_MAP[u.toLowerCase()];
     if (c === 'ML') c = style === 'ml' ? 'ml' : 'mL';
     if (c === 'L')  c = style === 'ml' ? 'l' : 'L';
@@ -68,6 +68,8 @@ function expandPres(t) {
     [/(?<!\d\s*)\bX\s*(\d+)/gi, 'con $1']
   ];
   rules.forEach(([re, to]) => { s = s.replace(re, to); });
+  s = s.replace(/\b(tabletas?|c[aá]psulas?|grageas?|pastillas?)\s+RECUB\.?(?![\p{L}])/giu, '$1 recubiertas')
+    .replace(/\bRECUB\.?(?![\p{L}])/giu, 'recubiertos').replace(/\bMASTIC\.?(?![\p{L}])/giu, 'masticables').replace(/\bEFERV\.?(?![\p{L}])/giu, 'efervescentes');
   s = s.replace(/\bcon (\d+)\s*$/i, 'con $1 piezas');
   if (/^con\b/i.test(s)) s = 'Caja ' + s;
   // Regla de negocio: cuando el campo «Presentación o piezas» contiene
@@ -1011,6 +1013,10 @@ function placeFields(c, raw) {
   if (n !== n0) out.changes.push({ label: lbl('contenido'), from: n0 || t0, to: n || '(vacío)' });
   return out;
 }
+/* Vía de administración: abreviaturas habituales y la forma con acento. Lo que no se reconoce se conserva. */
+const VIA_MAP = { vo: 'Oral', oral: 'Oral', sc: 'Subcutánea', subcut: 'Subcutánea', subcutanea: 'Subcutánea', im: 'Intramuscular', intramuscular: 'Intramuscular', iv: 'Intravenosa', intravenosa: 'Intravenosa',
+  sl: 'Sublingual', sublingual: 'Sublingual', top: 'Tópica', topica: 'Tópica', topico: 'Tópica', nasal: 'Nasal', oftalmica: 'Oftálmica', otica: 'Ótica', rectal: 'Rectal', vaginal: 'Vaginal', inhalada: 'Inhalada', inhalatoria: 'Inhalatoria', transdermica: 'Transdérmica' };
+const viaOf = t => { const k = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ''); return VIA_MAP[k] || null; };
 function values(c, raw, style, keep) {
   const pl = placeFields(c, raw); raw = pl.raw;
   const v = {}, changes = style === 'mL' ? [...pl.changes] : [];
@@ -1029,6 +1035,7 @@ function values(c, raw, style, keep) {
         t = fixCaps(t, keep, fd.pres ? 'sentence' : 'title');
         if (fd.pres) t = expandPres(t);
         t = normUnits(t, style).replace(/\bP[Hh](?=\s*\d)/g, 'pH');
+        if (fd.key === 'via') t = viaOf(t) || t;
       }
     }
     v[fd.key] = t;
@@ -1281,6 +1288,25 @@ function computeFor(catId, raw, keep, metaCfg, flags) {
   const title = buildTitle(c, vt.v);
   const meta = buildMeta(c, vt.v, title, metaCfg && metaCfg.cats && metaCfg.cats[catId], metaCfg && metaCfg.tienda, flags);
   return { c, vt, vm, title, mc: buildMC(c, vt.v), mg: buildMg(c, vm.v), meta };
+}
+
+
+/* ---------- Correcciones automáticas de formato (carga masiva) ----------
+ * Usa lo mismo que ya se aplica al armar los textos —unidades, abreviaturas de forma y presentación, vía— pero sobre el dato guardado.
+ * Solo campos de formato; nunca marca, sustancia, laboratorio, claims ni datos regulatorios. */
+const AUTOFIX_KEYS = ['concentracion', 'volumen', 'forma', 'contenido', 'envase', 'via'];
+function autoFix(catId, raw, keep) {
+  const c = CATS[catId], out = { ...raw }, changes = [];
+  if (!c) return { raw: out, changes };
+  const r = values(c, raw, 'mL', keep).v;
+  for (const k of AUTOFIX_KEYS) {
+    const fd = c.fields.find(f => f.key === k); if (!fd || fd.type === 'select') continue;
+    const from = String(raw[k] == null ? '' : raw[k]).replace(/\s+/g, ' ').trim(), to = String(r[k] == null ? '' : r[k]).trim();
+    if (!from && !to) continue;
+    if (from === to) { if (String(raw[k]) !== from) out[k] = from; continue; }
+    out[k] = to; changes.push({ field: k, label: fd.label, from, to, rule: 'auto.formato' });
+  }
+  return { raw: out, changes };
 }
 
 /* ---------- Revisión de lenguaje ---------- */
@@ -2287,7 +2313,7 @@ const api = {
   CONT,
   COS_ACT,
   COUNT_NOUN_RE,
-  TITLE_MAX, MC_HEADER, MC_DESC_MAX, merchantFeed, merchantText,
+  TITLE_MAX, autoFix, VIA_MAP, MC_HEADER, MC_DESC_MAX, merchantFeed, merchantText,
   dupBrand,
   CP1252_EXTRA,
   DIS_TECH,
