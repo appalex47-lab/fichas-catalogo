@@ -1550,8 +1550,17 @@ function panelMeta(r) {
 }
 
 function expOpts() { return { attr: state.exp.attr, incFaltantes: state.exp.incF, excLenguaje: state.exp.excL, incIA: state.exp.incIA, relations: state.exp.incRel !== false, catalogCross: Catalog.crosssellMap(state.catalog), knownSkus: Catalog.knownSkus(state.catalog), relOver: Catalog.relOver(state.catalog), catalogRel: Catalog.relPool(state.catalog) }; }
-function currentBatch() { return magentoBatch(state.lote, keepSet(), state.meta, expOpts()); }
+/* Lo que se exporta respeta el filtro de «Creados desde / hasta» (el mismo de Productos). Sin fechas, se exporta todo. */
+const exportLote = () => (state.loteFrom || state.loteTo) ? state.lote.filter(it => { const d = createdOf(it); return d && (!state.loteFrom || d >= state.loteFrom) && (!state.loteTo || d <= state.loteTo); }) : state.lote;
+function currentBatch() { return magentoBatch(exportLote(), keepSet(), state.meta, expOpts()); }
+function syncExportDates() {
+  const f = $('#exp-from'), t = $('#exp-to'), n = $('#exp-dates-note'), c = $('#exp-clear'); if (!f) return;
+  f.value = state.loteFrom; t.value = state.loteTo; c.hidden = !(state.loteFrom || state.loteTo);
+  const k = exportLote().length;
+  n.textContent = state.loteFrom || state.loteTo ? `Se exportan solo los productos creados ${state.loteFrom && state.loteTo ? (state.loteFrom === state.loteTo ? `el ${dmy(state.loteFrom)}` : `del ${dmy(state.loteFrom)} al ${dmy(state.loteTo)}`) : state.loteFrom ? `desde el ${dmy(state.loteFrom)}` : `hasta el ${dmy(state.loteTo)}`}: ${k} de ${state.lote.length} en Productos. Los que no tienen fecha de creación quedan fuera.` : 'Sin fechas se exportan todos los productos. Es el mismo filtro «Creados» de Productos.';
+}
 function renderExport(assessed) {
+  syncExportDates();
   if (state.plat === 'mc') renderMc();
   const box = $('#exp-summary'), dl = $('#exp-dl'), cp = $('#exp-copy');
   if (!state.lote.length) { box.innerHTML = `<div class="empty-state"><p><strong>No hay productos listos para exportar.</strong></p><p class="hint">Agrega productos y aquí verás cuántos están listos, con advertencias o bloqueados.</p><div class="actions"><button type="button" class="btn" data-nav-go="captura">Agregar producto</button></div></div>`; dl.disabled = true; cp.disabled = true; return; }
@@ -1658,8 +1667,9 @@ $('#exp-rel').addEventListener('change', e => { state.exp.incRel = e.target.chec
 
 /* ---------- Exportar a Merchant Center ---------- */
 function mcFeed() {
-  const key = [state.lote.length, UX.hash(JSON.stringify(state.lote)), state.metaRev, state.keepText, state.mc.incF, state.mc.incIA].join('|');
-  if (state._mcKey !== key) { state._mcFeed = merchantFeed(state.lote, keepSet(), state.meta, { incFaltantes: state.mc.incF, incIA: state.mc.incIA }); state._mcKey = key; }
+  const lote = exportLote();
+  const key = [lote.length, UX.hash(JSON.stringify(lote)), state.metaRev, state.keepText, state.mc.incF, state.mc.incIA].join('|');
+  if (state._mcKey !== key) { state._mcFeed = merchantFeed(lote, keepSet(), state.meta, { incFaltantes: state.mc.incF, incIA: state.mc.incIA }); state._mcKey = key; }
   return state._mcFeed;
 }
 function renderMc() {
@@ -3365,7 +3375,7 @@ async function bulkImpl() {
 }
 document.addEventListener('change', e => {
   const t = e.target; if (!t.closest) return;
-  if (t.closest('#lote-impl')) state.loteImpl = t.value; else if (t.closest('#lote-from')) state.loteFrom = t.value; else if (t.closest('#lote-to')) state.loteTo = t.value; else return;
+  if (t.closest('#lote-impl')) state.loteImpl = t.value; else if (t.closest('#lote-from,#exp-from')) state.loteFrom = t.value; else if (t.closest('#lote-to,#exp-to')) state.loteTo = t.value; else return;
   state.lotePage = 0; renderLote();
 });
 document.addEventListener('click', e => {

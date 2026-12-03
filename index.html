@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/styles.css?v=44.0">
+<link rel="stylesheet" href="styles/styles.css?v=44.1">
 </head>
 <body>
 <a class="skip" href="#h-prod">Saltar al contenido</a>
@@ -193,6 +193,8 @@
       <button type="button" class="chip" data-plat="magento" aria-pressed="true">Exportar a Magento</button>
       <button type="button" class="chip" data-plat="mc" aria-pressed="false">Exportar a Merchant Center</button>
     </div>
+    <div class="lote-search" id="exp-dates" role="group" aria-label="Filtrar lo que se exporta por día de creación"><label class="hint" for="exp-from">Creados desde</label><input type="date" id="exp-from"><label class="hint" for="exp-to">hasta</label><input type="date" id="exp-to"><button type="button" class="btn btn--quiet" data-dayset="today">Hoy</button><button type="button" class="btn btn--quiet" id="exp-clear" data-dayset="clear" hidden>Quitar fechas</button></div>
+    <p class="hint" id="exp-dates-note" role="status"></p>
     <div id="exp-magento">
       <h3 id="h-mg" style="margin:12px 0 4px">Exportar a Magento</h3>
     <p class="sub" style="margin:0 0 14px">Genera el CSV con el mismo formato de tu archivo de carga: 104 columnas, en el mismo orden. Prueba primero con 2 o 3 SKU.</p>
@@ -493,30 +495,30 @@
   <div class="asst-form"><textarea id="asst-in" placeholder="Pregunta cómo usar la herramienta" aria-label="Pregunta"></textarea><button class="btn btn--primary" id="asst-send">Enviar</button></div>
   <p class="asst-note">Las respuestas de IA pueden fallar. Para temas regulatorios, consulta a Regulatorio.</p>
 </aside>
-<script src="js/logic.js?v=44.0"></script>
-<script src="js/catalog.js?v=44.0"></script>
-<script src="js/clasif.js?v=44.0"></script>
-<script src="js/quality.js?v=44.0"></script>
-<script src="js/normalization.js?v=44.0"></script>
-<script src="js/anomalies.js?v=44.0"></script>
-<script src="js/canonical.js?v=44.0"></script>
-<script src="js/health.js?v=44.0"></script>
-<script src="js/integration.js?v=44.0"></script>
-<script src="js/sync.js?v=44.0"></script>
-<script src="js/connector.js?v=44.0"></script>
-<script src="js/assist.js?v=44.0"></script>
-<script src="js/ai.js?v=44.0"></script>
-<script src="js/rules.js?v=44.0"></script>
-<script src="js/seo.js?v=44.0"></script>
-<script src="js/content.js?v=44.0"></script>
-<script src="js/magento-readiness.js?v=44.0"></script>
-<script src="js/score360.js?v=44.0"></script>
-<script src="js/knowledge-db.js?v=44.0"></script>
-<script src="js/knowledge.js?v=44.0"></script>
-<script src="js/bulk.js?v=44.0"></script>
-<script src="js/backup.js?v=44.0"></script>
-<script src="js/categorias.js?v=44.0"></script>
-<script src="js/ux.js?v=44.0"></script>
-<script src="js/app.js?v=44.0"></script>
+<script src="js/logic.js?v=44.1"></script>
+<script src="js/catalog.js?v=44.1"></script>
+<script src="js/clasif.js?v=44.1"></script>
+<script src="js/quality.js?v=44.1"></script>
+<script src="js/normalization.js?v=44.1"></script>
+<script src="js/anomalies.js?v=44.1"></script>
+<script src="js/canonical.js?v=44.1"></script>
+<script src="js/health.js?v=44.1"></script>
+<script src="js/integration.js?v=44.1"></script>
+<script src="js/sync.js?v=44.1"></script>
+<script src="js/connector.js?v=44.1"></script>
+<script src="js/assist.js?v=44.1"></script>
+<script src="js/ai.js?v=44.1"></script>
+<script src="js/rules.js?v=44.1"></script>
+<script src="js/seo.js?v=44.1"></script>
+<script src="js/content.js?v=44.1"></script>
+<script src="js/magento-readiness.js?v=44.1"></script>
+<script src="js/score360.js?v=44.1"></script>
+<script src="js/knowledge-db.js?v=44.1"></script>
+<script src="js/knowledge.js?v=44.1"></script>
+<script src="js/bulk.js?v=44.1"></script>
+<script src="js/backup.js?v=44.1"></script>
+<script src="js/categorias.js?v=44.1"></script>
+<script src="js/ux.js?v=44.1"></script>
+<script src="js/app.js?v=44.1"></script>
 </body>
 </html>
