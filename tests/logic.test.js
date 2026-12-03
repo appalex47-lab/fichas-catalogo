@@ -1430,3 +1430,26 @@ test('acortar solo: también la meta description (por bloques) y se puede apagar
   assert.ok(off.md.over && !off.md.shortened, 'apagado, solo se avisa');
   assert.ok(!/\.\s*$/.test(on.md.text) || on.md.text.length > 20, 'el texto que queda es una frase completa');
 });
+
+test('acortar solo: nunca omite la sustancia ni la concentración; «Comprar» es lo primero que cae', () => {
+  const m = F.defMeta(); m.cats.med.confirmed = true; F.migrateMeta(m);
+  const v = { marca: 'ASOFLON DUO', concentracion: '0.50 mg / 0.40 mg', principio: 'Dutasterida y Tamsulosina', forma: 'Cápsulas', contenido: '30', laboratorio: 'ASOFARMA', via: 'Oral', receta: 'si' };
+  const r = F.computeFor('med', v, keep, m).meta;
+  assert.equal(r.mt.text, 'Asoflon Duo 0.50 mg / 0.40 mg | Dutasterida y Tamsulosina');
+  assert.ok(r.mt.len <= 60 && !r.mt.over);
+  assert.ok(r.notes.some(n => /se omitió «Comprar»/.test(n)) && r.notes.some(n => /se omitió «Asofarma»/.test(n)));
+  const largo = F.computeFor('med', { ...v, principio: 'Dutasterida, Tamsulosina y un tercer principio activo muy largo' }, keep, m).meta;
+  assert.match(largo.mt.text, /Dutasterida, Tamsulosina y un tercer principio activo muy largo/, 'la sustancia se conserva aunque pase del límite');
+  assert.ok(largo.mt.over && !largo.mt.shortened, 'si no cabe sin perder la sustancia, queda largo con aviso');
+  assert.equal(F.computeFor('med', { ...v, laboratorio: 'X' }, keep, m).meta.mt.text.includes('Comprar'), false);
+  const corto = F.computeFor('med', { marca: 'Tempra', concentracion: '500 mg', principio: 'Paracetamol', laboratorio: 'Genomma', receta: 'no' }, keep, m).meta;
+  assert.equal(corto.mt.text, 'Comprar Tempra 500 mg | Paracetamol | Genomma', 'si cabe, la estructura aprobada no cambia');
+});
+
+test('migración: la estructura anterior del meta title de medicamentos pasa a la que omite «Comprar» solo si hace falta', () => {
+  const m = F.defMeta(); m.cats.med.mt.tpl = 'Comprar {marca} {concentracion}\n{principio}\n{laboratorio}';
+  F.migrateMeta(m);
+  assert.equal(m.cats.med.mt.tpl, '[Comprar ]{marca} {concentracion}\n{principio}\n{laboratorio}');
+  const propio = F.defMeta(); propio.cats.med.mt.tpl = 'Mi estructura {marca}'; F.migrateMeta(propio);
+  assert.equal(propio.cats.med.mt.tpl, 'Mi estructura {marca}', 'una estructura propia no se toca');
+});
