@@ -1511,6 +1511,8 @@ function renderExport(assessed) {
   if (e.sinImagen) notes.push(`${e.sinImagen} van con base_image vacío. El alt viaja solo en base_image_label. Si en la prueba no se aplica, agrega la ruta de la imagen.`);
   if (e.mtLargos) notes.push(`${e.mtLargos} meta title superan el límite de caracteres. Abre el producto en la pestaña Meta y alt para usar la versión corta, o activa el acortamiento automático en Ajustes.`);
   if (e.mtCortos) notes.push(`${e.mtCortos} meta title van en su versión corta.`);
+  if (e.mdCortas) notes.push(`${e.mdCortas} meta description se acortaron automáticamente (se omitieron bloques enteros, sin cortar palabras).`);
+  if (e.altCortos) notes.push(`${e.altCortos} alt se acortaron automáticamente.`);
   if (e.altLargos) notes.push(`${e.altLargos} alt superan el límite de caracteres.`);
   if (state.exp.enc === 'cp1252' && ex.rows.length) {
     const lost = encodeCp1252(batchCsv(ex)).lost;
@@ -1556,7 +1558,7 @@ function renderMetaCfg() {
     </div>
     <p class="hint meta-tokens-hint">Cada línea es un bloque. Si falta un dato, la línea se omite. {seg1} a {seg4} son los segmentos del título optimizado. Agrega <code>:lc</code> para minúscula inicial, por ejemplo <code>{contenido:lc}</code>. Agrega <code>:o</code> para que un dato opcional no elimine la línea si falta. {receta_txt} da «con receta médica» si declaraste que sí requiere receta. Tokens de esta categoría: ${tokens.map(t => `<code>${esc(t)}</code>`).join(' ')}</p>
     ${block('mt', 'Meta title', 'Sin líneas, no se genera.')}
-    <label class="check" style="margin:-4px 0 14px"><input type="checkbox" id="meta-auto" ${cfg.mt.auto ? 'checked' : ''}><span>Acortar el meta title automáticamente cuando supere el límite. Omite primero el bloque de la tienda y luego los últimos bloques; nunca corta palabras. Apagado, solo se sugiere.</span></label>
+    <label class="check" style="margin:-4px 0 14px"><input type="checkbox" id="meta-auto" ${cfg.mt.auto !== false ? 'checked' : ''}><span>Acortar automáticamente el meta title, la meta description y el alt cuando superen el límite. Omite primero el bloque de la tienda y luego los últimos bloques; nunca corta palabras. Apagado, solo se sugiere (en el meta title).</span></label>
     ${block('md', 'Meta description', 'Se copia también a short_description.')}
     ${block('alt', 'Alt de la imagen principal', 'Describe lo que se ve en la imagen con marca, producto y presentación. Sin "imagen de", sin promesas y sin repetir palabras. Máximo 125 caracteres.')}
     <div class="actions">
@@ -1574,7 +1576,7 @@ function metaInput(e) {
   else if (t.dataset.mmax) cfg[t.dataset.mmax].max = Math.max(0, parseInt(t.value, 10) || 0);
   else if (t.id === 'meta-tienda') state.meta.tienda = t.value;
   else if (t.id === 'meta-ok') { cfg.confirmed = t.checked; }
-  else if (t.id === 'meta-auto') { cfg.mt.auto = t.checked; }
+  else if (t.id === 'meta-auto') { cfg.mt.auto = t.checked; cfg.md.auto = t.checked; cfg.alt.auto = t.checked; }
   else if (t.id === 'meta-cat') { state.metaEditCat = t.value; renderMetaCfg(); return; }
   else return;
   saveMeta(); renderMetaPreview(); renderOutputs(); renderExport();

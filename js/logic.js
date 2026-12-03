@@ -1709,14 +1709,17 @@ function renderMetaTpl(tpl, sep, tokens, drop) {
 
 /* Versión corta de un meta title que supera el límite: se omite primero el bloque de la tienda y luego los últimos bloques,
  * de atrás hacia adelante. Nunca se corta una palabra ni se quita el primer bloque. Solo devuelve algo si así llega al límite. */
-function shortenMeta(tpl, sep, tokens, max, drop) {
+function shortenMeta(tpl, sep, tokens, max, drop, protect) {
   tpl = expandMetaBrackets(tpl, tokens, drop || 0).tpl;
   const lines = String(tpl || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (!max || lines.length < 2) return null;
   const render = idx => renderMetaTpl(idx.map(i => lines[i]).join('\n'), sep, tokens);
   const isStore = i => /\{tienda(?::\w+)?\}/.test(lines[i]);
+  /* Al acortar sola (protect), la variante (sabor, talla, tamaño) y la presentación no se omiten: es lo que distingue una página de otra y evita metas repetidas.
+   * La sugerencia manual sí puede proponerlo; la persona decide. */
+  const isKeep = i => /\{(?:variante_seo|presentacion)(?::\w+)?\}/.test(lines[i]);
   const rest = lines.map((_, i) => i).slice(1);
-  const order = [...rest.filter(isStore), ...rest.filter(i => !isStore(i)).reverse()];
+  const order = [...rest.filter(isStore), ...rest.filter(i => !isStore(i) && !(protect && isKeep(i))).reverse()];
   let keep = lines.map((_, i) => i);
   const dropped = [];
   for (const i of order) {
@@ -1792,14 +1795,19 @@ function buildMeta(c, v, title, cfg, tienda, flags) {
       if (bracketDropped.length) notes.push(`${label}: se omitió ${bracketDropped.map(x => '«' + x + '»').join(', ')} (opcional en la plantilla) para no pasar de ${max} caracteres.`);
     }
     let text = r.text, shortInfo = null, shortened = false;
-    if (k === 'mt' && max && text.length > max) {
+    /* Si sigue largo, se omiten bloques enteros de la plantilla (la tienda primero, luego los últimos); nunca se corta una palabra.
+     * Viene activado salvo que se apague en Ajustes. El meta title además se puede acortar por producto. */
+    const autoOn = t.auto !== false;
+    if (max && text.length > max) {
       shortInfo = shortenMeta(t.tpl, t.sep, tokens, max, drop);
-      if (shortInfo && ((flags && flags.mtShort) || t.auto)) { text = shortInfo.text; shortened = true; }
+      const manual = k === 'mt' && flags && flags.mtShort;
+      const used = manual ? shortInfo : (autoOn ? shortenMeta(t.tpl, t.sep, tokens, max, drop, true) : null);
+      if (used) { text = used.text; shortened = true; if (used !== shortInfo) shortInfo = used; }
     }
     out[k] = { text, len: text.length, max, over: !!(max && text.length > max), unknown: r.unknown, skipped: r.skipped, blocks: r.blocks };
     if (shortInfo) out[k].short = shortInfo;
     if (bracketDropped.length) { out[k].bracketDropped = bracketDropped; out[k].fullText = fullText; }
-    if (shortened) { out[k].shortened = true; out[k].original = r.text; out[k].autoShort = !!t.auto && !(flags && flags.mtShort); }
+    if (shortened) { out[k].shortened = true; out[k].original = r.text; out[k].autoShort = autoOn && !(k === 'mt' && flags && flags.mtShort); }
     if (r.unknown.length) warns.push(`${label}: token desconocido ${r.unknown.map(x => '{' + x + '}').join(', ')}.`);
     if (out[k].over) warns.push(`${label}: ${text.length} caracteres, supera el límite de ${max}.`);
     const red = (k === 'alt' || !conf.confirmed) ? scanRed(text, c.id) : [];
@@ -1808,7 +1816,7 @@ function buildMeta(c, v, title, cfg, tienda, flags) {
     if (k !== 'alt' && c.id === 'med' && !conf.confirmed && COMERCIAL_RE.test(r.text)) warns.push(`${label}: lenguaje comercial en un medicamento. Confirma con Regulatorio que sea aceptable.`);
   });
   out.warns = warns;
-  out.notes = [...notes, ...(out.mt.shortened ? [`Meta title acortado: se omitió ${out.mt.short.dropped.map(x => '«' + x + '»').join(', ')}.`] : [])];
+  out.notes = [...notes, ...[['mt', 'Meta title acortado'], ['md', 'Meta description acortada'], ['alt', 'Alt acortado']].filter(([k]) => out[k].shortened).map(([k, label]) => `${label}: se omitió ${out[k].short.dropped.map(x => '«' + x + '»').join(', ')}.`)];
   out.confirmed = !!conf.confirmed;
   return out;
 }
@@ -1906,7 +1914,7 @@ function relations(entries, allow) {
 }
 
 function magentoBatch(items, keep, metaCfg, opts) {
-  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, ia: 0 };
+  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0 };
   const bySku = new Map(), entries = new Map();
   const attr = String(opts.attr || '').trim() || 'categoria_prod';
   for (const it of items) {
@@ -1926,11 +1934,12 @@ function magentoBatch(items, keep, metaCfg, opts) {
       set('meta_title', res.meta.mt.text);
       if (res.meta.mt.over) ex.mtLargos++;
       if (res.meta.mt.shortened) ex.mtCortos++;
+      if (res.meta.md.shortened) ex.mdCortas++;
       set('meta_description', res.meta.md.text);
     } else ex.sinMeta++;
     MAG_ONES.forEach(k => set(k, '1'));
     set('additional_attributes', `${attr}=${res.title.title}`);
-    if (res.meta.alt.text) { set('base_image_label', res.meta.alt.text); if (res.meta.alt.over) ex.altLargos++; }
+    if (res.meta.alt.text) { set('base_image_label', res.meta.alt.text); if (res.meta.alt.over) ex.altLargos++; if (res.meta.alt.shortened) ex.altCortos++; }
     const img = String(it.img || '').trim();
     if (img) set('base_image', img); else ex.sinImagen++;
     const key = sku.toLowerCase();

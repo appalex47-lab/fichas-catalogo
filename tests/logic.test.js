@@ -479,8 +479,8 @@ test('sugerencias: los campos de forma y tipo traen listas de ayuda que no limit
 
 /* ---------- Meta title largo: versión corta ---------- */
 const old = m => { m.cats.sup.mt = { ...F.META_GEN.mt }; m.cats.sup.md = { ...F.META_GEN.md }; return m; };
-test('meta title largo: sugiere una versión corta quitando primero la tienda y no la aplica sola', () => {
-  const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas';
+test('meta title largo: con el acortamiento automático apagado, sugiere la versión corta y no la aplica sola', () => {
+  const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas'; ['mt', 'md', 'alt'].forEach(k => { m.cats.sup[k].auto = false; });
   const v = { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' };
   const r = F.computeFor('sup', v, keep, m).meta;
   assert.equal(r.mt.text, 'Supportan DKN Capuchino Proteína | Solución, 200 mL | Farmacias Especializadas');
@@ -515,8 +515,8 @@ test('meta title largo: quita bloques de atrás hacia adelante, nunca el primero
   assert.equal(F.shortenMeta('{b}\n{c}', ' | ', t, 0), null, 'sin límite no se acorta');
 });
 
-test('meta title largo: el CSV usa la versión corta de los productos que la eligieron y avisa de los que siguen largos', () => {
-  const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas'; m.cats.sup.confirmed = true;
+test('meta title largo: con el acortamiento automático apagado, el CSV usa la versión corta de los productos que la eligieron y avisa de los que siguen largos', () => {
+  const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas'; m.cats.sup.confirmed = true; ['mt', 'md', 'alt'].forEach(k => { m.cats.sup[k].auto = false; });
   const mk = (sku, over) => ({ sku, cat: 'sup', v: { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' }, ...over });
   const ex = F.magentoBatch([mk('LARGO'), mk('CORTO', { mtShort: true })], keep, m, {});
   const col = sku => ex.rows.find(r => r[0] === sku)[ex.header.indexOf('meta_title')];
@@ -1396,4 +1396,37 @@ test('correcciones automáticas: cc es mL, formas abreviadas y vías sin ambigü
   assert.equal(fix('via', 'Oral / Intramuscular'), undefined, 'una vía que no se reconoce se conserva');
   assert.equal(fix('via', 'Oral'), undefined, 'lo que ya está bien no se cuenta como cambio');
   assert.deepEqual(F.autoFix('med', { marca: 'X', concentracion: '500 mg', forma: 'Tabletas', contenido: 'Caja con 30 piezas', via: 'Oral' }, keep).changes, []);
+});
+
+test('acortar solo: viene activado, omite bloques enteros y avisa; nunca corta una palabra', () => {
+  const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas';
+  const v = { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' };
+  const r = F.computeFor('sup', v, keep, m).meta;
+  assert.equal(r.mt.text, 'Supportan DKN Capuchino Proteína | Solución, 200 mL', 'sin la tienda, que no cabía');
+  assert.deepEqual([r.mt.shortened, r.mt.over, r.mt.autoShort], [true, false, true]);
+  assert.ok(r.notes.some(n => /Meta title acortado: se omitió «Farmacias Especializadas»/.test(n)));
+  assert.ok(!r.warns.some(w => /supera el límite/.test(w)));
+  assert.ok(r.mt.text.split(' ').every(w => /\S/.test(w)), 'sin palabras cortadas');
+});
+
+test('acortar solo: la variante y la presentación no se omiten al acortar automáticamente, para no repetir metas', () => {
+  const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas';
+  const v = { marca: 'Dove Men Care', producto: 'Shampoo Fortificante Anticaída', variante: 'Cuidado Total', contenido: '750 mL', fabricante: 'Unilever' };
+  const r = F.computeFor('hig', v, keep, m).meta;
+  assert.match(r.mt.text, /Cuidado Total/, 'la variante se conserva aunque pase del límite');
+  assert.ok(r.mt.over && !r.mt.shortened, 'si no se puede acortar sin perder la variante, se avisa');
+  assert.ok(r.warns.some(w => /supera el límite de 60/.test(w)));
+  assert.ok(r.mt.short && !r.mt.shortened, 'la sugerencia manual sigue disponible');
+  const manual = F.computeFor('hig', v, keep, m, { mtShort: true }).meta;
+  assert.ok(!/Cuidado Total/.test(manual.mt.text) && manual.mt.shortened, 'la persona sí puede elegir quitarla');
+});
+
+test('acortar solo: también la meta description (por bloques) y se puede apagar', () => {
+  const v = { marca: 'Mounjaro KwikPen Edición Especial Pluma Precargada', concentracion: '2.5 mg / 0.6 mL', principio: 'Tirzepatida', forma: 'Solución inyectable', contenido: 'Caja con 4 plumas', laboratorio: 'Eli Lilly y Compañía de México', via: 'Subcutánea', receta: 'si' };
+  const mk = auto => { const m = old(F.defMeta()); m.cats.med.confirmed = true; ['mt', 'md', 'alt'].forEach(k => { m.cats.med[k].auto = auto; }); return F.computeFor('med', v, keep, m).meta; };
+  const on = mk(true), off = mk(false);
+  assert.ok(on.md.shortened && on.md.len <= on.md.max && !on.md.over, 'la meta description cabe');
+  assert.ok(on.notes.some(n => /Meta description acortada: se omitió «Venta en línea con receta médica de forma segura»/.test(n)));
+  assert.ok(off.md.over && !off.md.shortened, 'apagado, solo se avisa');
+  assert.ok(!/\.\s*$/.test(on.md.text) || on.md.text.length > 20, 'el texto que queda es una frase completa');
 });
