@@ -474,3 +474,22 @@ test('Carga: «Marcar cargado…» deja la marca en el producto y se filtra por 
   assert.match([...b.d.querySelectorAll('#lote-body tr[data-id]')].find(r => r.textContent.includes('A1')).textContent, /Magento ✓/, 'la marca se conserva al recargar');
   assert.deepEqual(a.errors, []);
 });
+
+test('Exportar: el filtro de «Creados» limita lo que se exporta a Magento y a Merchant Center', { skip }, async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30'); a.addMed('A2', 'Dolofin', '20');
+  const setIn = (id, v) => { const el = a.d.getElementById(id); el.value = v; el.dispatchEvent(new a.w.Event('change', { bubbles: true })); };
+  assert.match(a.text('#exp-summary'), /2 de 2/);
+  assert.match(a.text('#exp-dates-note'), /se exportan todos/i);
+  setIn('exp-from', '2999-01-01');
+  assert.match(a.text('#exp-dates-note'), /0 de 2/);
+  assert.match(a.text('#exp-summary'), /0 de 0|No hay productos listos/);
+  assert.equal(a.rows().length, 0, 'es el mismo filtro de Productos');
+  a.d.querySelector('#exp-dates [data-dayset="today"]').click();
+  assert.match(a.text('#exp-dates-note'), /2 de 2/);
+  assert.match(a.text('#exp-summary'), /2 de 2/);
+  assert.equal(a.rows().length, 2);
+  a.d.getElementById('exp-clear').click();
+  assert.match(a.text('#exp-dates-note'), /se exportan todos/i);
+  assert.deepEqual(a.errors, []);
+});
