@@ -206,3 +206,16 @@ test('carga masiva: un SKU que existe en otra categoría no se actualiza', { ski
   b.d.querySelector('[data-bulk="add"]').click(); await wait(500);
   assert.equal(lotes(b).find(x => x.sku === 'A1').v.marca, 'Tempra');
 });
+
+test('masivo: no se propone en mayúsculas lo que otra sugerencia pide escribir normal (no vuelve a salir al aplicar)', { skip }, async () => {
+  const a = boot();
+  a.addMed('M1', 'Tempra', '30', { laboratorio: 'MERCK' });
+  await wait(500);
+  a.addMed('M2', 'Aspirina', '20', { laboratorio: 'Merck' });
+  await wait(1500);
+  assert.doesNotMatch(a.text('#lote-body .bulk-box'), /Merck\s*→\s*MERCK/);
+  for (let i = 0; i < 3; i++) { const b = a.d.querySelector('[data-bk="apply"]'); if (!b) break; b.click(); await wait(300); }
+  assert.equal(labOf(a, 'M1'), 'Merck'); assert.equal(labOf(a, 'M2'), 'Merck');
+  assert.equal(a.d.querySelector('[data-bk="apply"]'), null, 'ya no queda nada por aplicar');
+  assert.deepEqual(a.errors, []);
+});
