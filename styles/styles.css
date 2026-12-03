@@ -623,3 +623,4 @@ tr.cat-detail td{background:var(--surface-2,#f4f6f6);white-space:normal}
 
 .lote-drawer.off-view{display:none!important}
 .lote-search select{width:auto;min-width:190px}
+.lote-search--impl input[type=date]{width:auto;margin:0}

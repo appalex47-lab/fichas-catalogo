@@ -137,7 +137,7 @@ async function hydratePersistentState(){
   renderPersistenceStatus();
 }
 const state = {
-  sel: new Set(), offView: {}, loteQ: '', loteSort: (() => { try { return localStorage.getItem('fichas.sort') || 'nuevos'; } catch (_) { return 'nuevos'; } })(), loteGroup: false, loteGroupOpen: {}, catFilter: 'todos', catQ: '', catPage: 0, catOpen: new Set(), catDrawer: '', catInboxAll: false, lotePage: 0, lotePageSize: 25, loteDrawer: '', dens: (() => { try { return localStorage.getItem('fichas.dens') || 'compact'; } catch (_) { return 'compact'; } })(), bellTab: '', kAuto: [], kAutoSig: '', bulkUndo: null, bulkDismissed: new Set(), ksugById: new Map(),
+  sel: new Set(), offView: {}, loteQ: '', loteImpl: 'todos', loteFrom: '', loteTo: '', loteSort: (() => { try { return localStorage.getItem('fichas.sort') || 'nuevos'; } catch (_) { return 'nuevos'; } })(), loteGroup: false, loteGroupOpen: {}, catFilter: 'todos', catQ: '', catPage: 0, catOpen: new Set(), catDrawer: '', catInboxAll: false, lotePage: 0, lotePageSize: 25, loteDrawer: '', dens: (() => { try { return localStorage.getItem('fichas.dens') || 'compact'; } catch (_) { return 'compact'; } })(), bellTab: '', kAuto: [], kAutoSig: '', bulkUndo: null, bulkDismissed: new Set(), ksugById: new Map(),
   cat: 'med', v: {}, sku: '', img: '', tab: 'titulo', mgView: 'preview',
   lote: store.get('fichas.lote.v1', []),
   catalog: Catalog.normalize(store.get('fichas.catalog.v1', null)),
@@ -446,10 +446,25 @@ const tagsHTML = e => `<span class="tag tag--${e.tag[0]}">${esc(e.tag[1])}</span
 /* Productos que se ven: el filtro de estado, la búsqueda por SKU o nombre (sin importar mayúsculas ni acentos) y el orden elegido.
  * «Más nuevos» es el orden en que se agregaron: el último agregado va primero. */
 const loteFold = t => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/* Marcas de carga: dónde ya está implementado cada SKU (con la fecha) y cuándo se creó. Son solo para control: no cambian datos ni la aprobación. */
+const IMPL = { magento: 'Magento', merchant: 'Merchant Center' };
+const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayISO = () => dayOf(new Date());
+const dmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+/* Día de creación (local, AAAA-MM-DD). Los productos anteriores a esta marca lo traen en su identificador, que empieza con la hora de creación. */
+function createdOf(it) {
+  if (it.createdAt) { const d = new Date(it.createdAt); if (!isNaN(d)) return dayOf(d); }
+  const ms = /^[0-9a-z]{8}[0-9a-z]{4}$/.test(String(it.id || '')) ? parseInt(String(it.id).slice(0, 8), 36) : NaN;
+  return ms > 1577836800000 && ms < 4102444800000 ? dayOf(new Date(ms)) : '';
+}
+const implTags = it => Object.entries(IMPL).filter(([k]) => it.impl && it.impl[k]).map(([k, l]) => ` <span class="tag tag--ok" title="${esc(l)}: cargado el ${esc(dmy(it.impl[k]))}">${esc(l)} ✓ ${esc(dmy(it.impl[k]).slice(0, 5))}</span>`).join('');
+const LOTE_IMPL = { todos: 'Carga: todos', 'magento:no': 'Sin cargar en Magento', 'magento:si': 'Cargados en Magento', 'merchant:no': 'Sin cargar en Merchant Center', 'merchant:si': 'Cargados en Merchant Center' };
 const LOTE_SORTS = { nuevos: 'Más nuevos primero', antiguos: 'Más antiguos primero', az: 'Nombre A–Z', za: 'Nombre Z–A', sku: 'SKU A–Z' };
 function visibleRows(all) {
   const words = loteFold(state.loteQ).trim().split(/\s+/).filter(Boolean);
   let rows = all.filter(x => passFilter(x.e, state.loteFilter));
+  if (state.loteImpl !== 'todos') { const [k, w] = state.loteImpl.split(':'); rows = rows.filter(x => !!(x.it.impl && x.it.impl[k]) === (w === 'si')); }
+  if (state.loteFrom || state.loteTo) rows = rows.filter(x => { const d = createdOf(x.it); return d && (!state.loteFrom || d >= state.loteFrom) && (!state.loteTo || d <= state.loteTo); });
   if (words.length) rows = rows.filter(x => { const v = x.it.v || {}, t = loteFold([x.it.sku, x.e.res.title.title, v.marca, v.producto, v.tipo, v.componente, v.modelo, v.principio].filter(Boolean).join(' ')); return words.every(w => t.includes(w)); });
   const pos = new Map(state.lote.map((it, i) => [it.id, i])), name = x => loteFold(x.e.res.title.title || x.it.sku), cmp = (a, b) => a.localeCompare(b, 'es');
   const by = {
@@ -609,7 +624,7 @@ function renderLote() {
   const rowHTML = x => {
     const compact = state.dens === 'compact';
     const { it, e } = x, open = drawerMode() ? state.loteDrawer === it.id : state.loteOpen.has(it.id);
-    return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${e.res.c.emoji}</span>` : `${e.res.c.emoji} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}</td>`
+    return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${e.res.c.emoji}</span>` : `${e.res.c.emoji} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}${implTags(it)}${createdOf(it) ? `<div class="hint">Creado ${esc(dmy(createdOf(it)))}</div>` : ''}</td>`
       + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span aria-hidden="true">${e.ux.icon}</span> ${esc(e.ux.label)}</span> ${tagsHTML(e)}${waitTag(it)}</td>`
       + `<td data-label="Evaluación">${metrics(e)}</td><td data-label="Avisos">${anomTags(e)}</td>`
       + `<td class="ops">${e.ia ? `<button type="button" class="btn btn--ai" data-aiok="${it.id}">Confirmar IA</button>` : ''}`
@@ -651,11 +666,14 @@ function renderLote() {
     summaryPanel +
     bulkPanelHtml(all) +
     `<div class="lote-search"><label class="sr-only" for="lote-q">Buscar por SKU o nombre de producto</label><input type="search" id="lote-q" placeholder="Buscar por SKU o nombre de producto" value="${esc(state.loteQ)}" autocomplete="off"><label class="hint" for="lote-sort">Ordenar</label><select id="lote-sort">${Object.entries(LOTE_SORTS).map(([k, l]) => `<option value="${k}"${state.loteSort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` +
+    `<div class="lote-search lote-search--impl"><label class="hint" for="lote-impl">Carga</label><select id="lote-impl">${Object.entries(LOTE_IMPL).map(([k, l]) => `<option value="${k}"${state.loteImpl === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
+      + `<label class="hint" for="lote-from">Creados desde</label><input type="date" id="lote-from" value="${esc(state.loteFrom)}"><label class="hint" for="lote-to">hasta</label><input type="date" id="lote-to" value="${esc(state.loteTo)}">`
+      + `<button type="button" class="btn btn--quiet" data-dayset="today">Hoy</button>${state.loteFrom || state.loteTo ? '<button type="button" class="btn btn--quiet" data-dayset="clear">Quitar fechas</button>' : ''}</div>` +
     `<div class="filters" role="group" aria-label="Filtrar productos">${primary}</div>` +
     `<details class="filters-more"${legacyActive ? ' open' : ''}><summary>Más filtros</summary><div class="filters" role="group" aria-label="Más filtros de productos">${legacy}</div></details>` +
     `<p class="sr-only" id="lote-live" role="status" aria-live="polite">Mostrando ${rows.length} de ${all.length} producto(s)${state.loteFilter !== 'todos' ? `. Filtro: ${esc(filterLabel(state.loteFilter))}` : ''}.</p>` +
     bulkBarHtml(rows) +
-    (!rows.length ? `<p class="empty-state">${state.loteQ.trim() ? `Ningún producto coincide con «${esc(state.loteQ.trim())}». <button type="button" class="linkbtn" data-lqclear="1">Limpiar la búsqueda</button>` : 'Ningún producto coincide con este filtro. <button type="button" class="linkbtn" data-filter="todos">Ver todos</button>'}</p>`
+    (!rows.length ? `<p class="empty-state">${state.loteQ.trim() ? `Ningún producto coincide con «${esc(state.loteQ.trim())}». <button type="button" class="linkbtn" data-lqclear="1">Limpiar la búsqueda</button>` : 'Ningún producto coincide con este filtro. <button type="button" class="linkbtn" data-filter="todos">Ver todos</button>'}${state.loteImpl !== 'todos' || state.loteFrom || state.loteTo ? ' <button type="button" class="linkbtn" data-dayset="all">Quitar filtros de carga y fecha</button>' : ''}</p>`
       : state.loteGroup ? groupedHTML(rows) : tableFor(shown)) +
     (!state.loteGroup && (rows.length > state.lotePageSize || state.lotePage) ? `<div class="pager" role="navigation" aria-label="Páginas de productos"><span class="hint">Mostrando ${from + 1}–${from + shown.length} de ${rows.length}</span><span class="spacer"></span><label class="hint">Filas <select id="lote-size" aria-label="Filas por página">${[25, 50, 100].map(n => `<option value="${n}"${n === state.lotePageSize ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button type="button" class="btn btn--quiet" data-page="-1"${state.lotePage ? '' : ' disabled'} aria-label="Página anterior">‹</button><span class="hint">${state.lotePage + 1} / ${pages}</span><button type="button" class="btn btn--quiet" data-page="1"${state.lotePage + 1 < pages ? '' : ' disabled'} aria-label="Página siguiente">›</button></div>` : '');
   renderLoteDrawer(all); scheduleBackup();
@@ -1076,6 +1094,7 @@ $('#add').addEventListener('click', () => {
   c.fields.forEach(fd => { if (state.v[fd.key]) v[fd.key] = state.v[fd.key]; });
   const newItem = { id: state._editingId || uid(), sku: state.sku.trim(), img: state.img.trim(), cat: state.cat, v, ai: { ...state.aiFlags }, mtShort: !!state.mtShort };
   const prevItem = state._editingId ? state.lote.find(x => x.id === state._editingId) : null;
+  if (prevItem) { if (prevItem.createdAt) newItem.createdAt = prevItem.createdAt; if (prevItem.impl) newItem.impl = prevItem.impl; } else newItem.createdAt = new Date().toISOString();
   /* Autocorrección segura (nivel 3): solo reglas deterministas o equivalencias confirmadas, nunca datos críticos. El original queda guardado y se puede revertir. */
   const autoFix = Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(newItem) : [];
   if (autoFix.length) newItem.v = Knowledge.applyCorrections(newItem.v, autoFix);
@@ -1336,7 +1355,7 @@ function bulkAdd() {
     if (pl.kind === 'omitida' || pl.kind === 'categoria') { skipped++; return; }
     const v = { ...r.v }, ai = { ...(r.ai || {}) };
     if (b.applySugg) (r.sugg || []).forEach(s => { if (!v[s.campo]) { v[s.campo] = s.valor; ai[s.campo] = 'sugerido'; } });
-    const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai };
+    const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai, createdAt: new Date().toISOString() };
     const auto = bulkAutoFix(item);
     const fixes = (Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(item) : []).concat(auto);
     if (fixes.length && Knowledge && Knowledge.applyCorrections) item.v = Knowledge.applyCorrections(item.v, fixes);
@@ -1745,7 +1764,7 @@ async function runConnector(importToBatch=false) {
       const d=rec.data||{}; const sku=String(d.SKU??d.sku??rec.sourceRecordId??'').trim();
       const v={}; Object.entries(d).forEach(([k,val])=>{ if(k==='SKU'||k==='sku'||k==='cat'||k==='category')return; const fd=CATS[cat]?.fields?.find(f=>f.key===k); if(fd)v[k]=String(val??''); });
       if(!sku && !Object.keys(v).length) continue;
-      const ci={id:uid(),cat,sku,v,ai:{},provenance:{},external:{sourceId:rec.sourceId,sourceRecordId:rec.sourceRecordId,fetchedAt:rec.fetchedAt,checksum:rec.checksum}}; state.lote.push(ci); fromConnector.push(ci); added++;
+      const ci={id:uid(),createdAt:new Date().toISOString(),cat,sku,v,ai:{},provenance:{},external:{sourceId:rec.sourceId,sourceRecordId:rec.sourceRecordId,fetchedAt:rec.fetchedAt,checksum:rec.checksum}}; state.lote.push(ci); fromConnector.push(ci); added++;
     }
     persist('fichas.lote.v1',state.lote); state.audit.push({action:'integration_import',sku:'',at:new Date().toISOString(),meta:{source:cfg.sourceId,count:added}}); state.audit=trimAudit(state.audit); persist('fichas.audit.v1',state.audit); renderLote();
     learn(fromConnector,{source:'connector'});
@@ -2638,7 +2657,7 @@ function inputDialog(o) {
   return new Promise(resolve => {
     const prev = document.activeElement, id = 'idlg-' + Math.random().toString(36).slice(2, 7);
     const scrim = document.createElement('div'); scrim.className = 'cdlg-scrim'; scrim.id = 'input-dlg';
-    scrim.innerHTML = `<div class="cdlg" role="dialog" aria-modal="true" aria-labelledby="${id}-t"><h3 id="${id}-t">${esc(o.title)}</h3><p>${esc(o.message)}</p>${o.fields.map(f => `<div class="field"><label for="${id}-${f.key}">${esc(f.label)}</label><input type="text" id="${id}-${f.key}" data-k="${f.key}" value="${esc(f.value || '')}" autocomplete="off" placeholder="${esc(f.ph || '')}"></div>`).join('')}<p class="status bad" id="${id}-e" role="alert"></p><div class="actions"><button type="button" class="btn" data-id="no">Cancelar</button><button type="button" class="btn btn--primary" data-id="yes">${esc(o.confirmLabel || 'Aceptar')}</button></div></div>`;
+    scrim.innerHTML = `<div class="cdlg" role="dialog" aria-modal="true" aria-labelledby="${id}-t"><h3 id="${id}-t">${esc(o.title)}</h3><p>${esc(o.message)}</p>${o.fields.map(f => `<div class="field"><label for="${id}-${f.key}">${esc(f.label)}</label>${f.options ? `<select id="${id}-${f.key}" data-k="${f.key}">${f.options.map(([val, lab]) => `<option value="${esc(val)}">${esc(lab)}</option>`).join('')}</select>` : `<input type="${f.type || 'text'}" id="${id}-${f.key}" data-k="${f.key}" value="${esc(f.value || '')}" autocomplete="off" placeholder="${esc(f.ph || '')}">`}</div>`).join('')}<p class="status bad" id="${id}-e" role="alert"></p><div class="actions"><button type="button" class="btn" data-id="no">Cancelar</button><button type="button" class="btn btn--primary" data-id="yes">${esc(o.confirmLabel || 'Aceptar')}</button></div></div>`;
     document.body.appendChild(scrim);
     const done = v => { document.removeEventListener('keydown', onKey, true); scrim.remove(); if (prev && prev.focus) { try { prev.focus(); } catch (_) {} } resolve(v); };
     function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); done(null); } }
@@ -2646,12 +2665,12 @@ function inputDialog(o) {
     scrim.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-id]'); if (!b) return;
       if (b.dataset.id === 'no') return done(null);
-      const vals = Object.fromEntries([...scrim.querySelectorAll('input[data-k]')].map(i => [i.dataset.k, i.value.trim()]));
+      const vals = Object.fromEntries([...scrim.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value.trim()]));
       const err = o.validate ? o.validate(vals) : '';
       if (err) { scrim.querySelector('[role="alert"]').textContent = err; return; }
       done(vals);
     });
-    const first = scrim.querySelector('input'); if (first) first.focus();
+    const first = scrim.querySelector('input,select'); if (first) first.focus();
   });
 }
 const cloneClasif = () => JSON.parse(JSON.stringify(state.clasif));
@@ -3329,6 +3348,33 @@ if (typeof IntersectionObserver !== 'undefined') {
 }
 
 
+/* ---------- Marcar dónde ya está cargado ---------- */
+async function bulkImpl() {
+  const marked = state.lote.filter(it => state.sel.has(it.id));
+  if (!marked.length) { notify('Marca los productos que ya cargaste.', 'warn'); return; }
+  const r = await inputDialog({ title: `Marcar ${marked.length} producto(s)`, message: 'Anota dónde ya está cargado cada SKU. Es solo una marca para tu control: no cambia los datos ni la aprobación.', confirmLabel: 'Aplicar', fields: [
+    { key: 'donde', label: 'Dónde', options: [['magento', 'Magento'], ['merchant', 'Merchant Center'], ['ambos', 'Magento y Merchant Center']] },
+    { key: 'accion', label: 'Qué hacer', options: [['marcar', 'Marcar como cargado'], ['quitar', 'Quitar la marca']] },
+    { key: 'fecha', label: 'Fecha de carga', type: 'date', value: todayISO() }],
+  validate: v => v.accion === 'marcar' && !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha) ? 'Elige la fecha de carga.' : '' });
+  if (!r) return;
+  const keys = r.donde === 'ambos' ? Object.keys(IMPL) : [r.donde];
+  marked.forEach(it => { const im = { ...(it.impl || {}) }; keys.forEach(k => { if (r.accion === 'marcar') im[k] = r.fecha; else delete im[k]; }); if (Object.keys(im).length) it.impl = im; else delete it.impl; });
+  persist('fichas.lote.v1', state.lote); state.sel.clear(); renderLote();
+  notify(r.accion === 'marcar' ? `${marked.length} producto(s) marcados como cargados en ${keys.map(k => IMPL[k]).join(' y ')}.` : `Se quitó la marca a ${marked.length} producto(s).`, 'ok');
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest('#lote-impl')) state.loteImpl = t.value; else if (t.closest('#lote-from')) state.loteFrom = t.value; else if (t.closest('#lote-to')) state.loteTo = t.value; else return;
+  state.lotePage = 0; renderLote();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dayset]'); if (!b) return;
+  const k = b.dataset.dayset;
+  if (k === 'today') { state.loteFrom = state.loteTo = todayISO(); } else { state.loteFrom = state.loteTo = ''; if (k === 'all') state.loteImpl = 'todos'; }
+  state.lotePage = 0; renderLote();
+});
+
 /* ---------- Aprobar varios productos a la vez ----------
  * Solo se aprueban los marcados que están listos (sin errores ni datos de IA sin confirmar). Los demás se dejan como están y se avisa por qué.
  * La aprobación sigue siendo de cada producto con sus datos de hoy: si cambia, se retira. */
@@ -3393,6 +3439,7 @@ function bulkBarHtml(rows) {
     + `<button type="button" class="btn btn--quiet" data-bk="clearsel"${k ? '' : ' disabled'}>Quitar marcas</button>`
     + `<button type="button" class="btn" data-bk="change"${k ? '' : ' disabled'}>Cambiar un campo…</button>`
     + `<button type="button" class="btn" data-bk="approve"${k ? '' : ' disabled'}>Aprobar marcados</button>`
+    + `<button type="button" class="btn" data-bk="impl"${k ? '' : ' disabled'}>Marcar cargado…</button>`
     + `<button type="button" class="btn" data-bk="replace">Buscar y reemplazar…</button><span class="spacer"></span><button type="button" class="btn btn--quiet" data-group="1" aria-pressed="${state.loteGroup}" title="Agrupa la lista por estado de trabajo">Agrupar por estado</button><button type="button" class="btn btn--quiet" data-dens="1" aria-pressed="${state.dens === 'compact'}" title="Cambia entre filas compactas y cómodas">Densidad: ${state.dens === 'compact' ? 'compacta' : 'cómoda'}</button></div>`;
 }
 const bulkValues = key => {
@@ -3510,7 +3557,7 @@ $('#lote-body').addEventListener('change', e => {
   const c = e.target.closest && e.target.closest('input[data-bksel]'); if (!c) return;
   c.checked ? state.sel.add(c.dataset.bksel) : state.sel.delete(c.dataset.bksel);
   const n = $('#bk-count'); if (n) n.textContent = `${state.sel.size} marcado(s)`;
-  document.querySelectorAll('#lote-body [data-bk="clearsel"],#lote-body [data-bk="change"],#lote-body [data-bk="approve"]').forEach(b => { b.disabled = !state.sel.size; });
+  document.querySelectorAll('#lote-body [data-bk="clearsel"],#lote-body [data-bk="change"],#lote-body [data-bk="approve"],#lote-body [data-bk="impl"]').forEach(b => { b.disabled = !state.sel.size; });
 });
 $('#lote-body').addEventListener('click', e => {
   const gp = e.target.closest && e.target.closest('[data-group]');
@@ -3523,6 +3570,7 @@ $('#lote-body').addEventListener('click', e => {
   if (act === 'clearsel') { state.sel.clear(); return renderLote(); }
   if (act === 'selfilt') { const a = assessLote(); visibleRows(a.all).forEach(x => state.sel.add(x.it.id)); return renderLote(); }
   if (act === 'approve') return bulkApprove();
+  if (act === 'impl') return bulkImpl();
   if (act === 'change') return openBulk({ ids: [...state.sel], title: 'Cambiar un campo', intro: `Se aplica a los ${state.sel.size} producto(s) marcados. Verás el antes y el después antes de aplicar.` });
   if (act === 'replace') return openBulk({ mode: 'replace', ids: [], title: 'Buscar y reemplazar', intro: 'Cambia un valor exacto en todos los productos.' });
   if (act === 'dismiss' && g) { state.bulkDismissed.add(g.id); return renderLote(); }

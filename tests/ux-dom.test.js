@@ -447,3 +447,30 @@ test('UX: «Aprobar marcados» aprueba solo los listos y deja los bloqueados', {
   assert.equal(n('ux_errores'), 1);
   assert.deepEqual(a.errors, []);
 });
+
+test('Carga: «Marcar cargado…» deja la marca en el producto y se filtra por carga y por día de creación', { skip }, async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30'); a.addMed('A2', 'Dolofin', '20');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const pick = sku => [...a.d.querySelectorAll('#lote-body tr[data-id]')].find(r => r.textContent.includes(sku)).querySelector('[data-bksel]');
+  assert.equal(a.d.querySelector('#lote-body [data-bk="impl"]').disabled, true);
+  pick('A1').click();
+  a.d.querySelector('#lote-body [data-bk="impl"]').click(); await wait(20);
+  const dlg = a.d.getElementById('input-dlg'); assert.ok(dlg);
+  dlg.querySelector('[data-k="donde"]').value = 'magento';
+  dlg.querySelector('[data-id="yes"]').click(); await wait(20);
+  const row = sku => [...a.d.querySelectorAll('#lote-body tr[data-id]')].find(r => r.textContent.includes(sku));
+  assert.match(row('A1').textContent, /Magento ✓/);
+  assert.doesNotMatch(row('A2').textContent, /Magento ✓/);
+  assert.match(row('A1').textContent, /Creado \d\d\/\d\d\/\d{4}/);
+  const setSel = (id, v) => { const el = a.d.getElementById(id); el.value = v; el.dispatchEvent(new a.w.Event('change', { bubbles: true })); };
+  setSel('lote-impl', 'magento:no'); assert.equal(a.rows().length, 1); assert.match(a.rows()[0].textContent, /A2/);
+  setSel('lote-impl', 'magento:si'); assert.equal(a.rows().length, 1); assert.match(a.rows()[0].textContent, /A1/);
+  setSel('lote-impl', 'todos'); assert.equal(a.rows().length, 2);
+  setSel('lote-from', '2999-01-01'); assert.equal(a.rows().length, 0);
+  a.d.querySelector('[data-dayset="today"]').click(); assert.equal(a.rows().length, 2);
+  a.d.querySelector('[data-dayset="clear"]').click(); assert.equal(a.rows().length, 2);
+  const b = boot(a.ls());
+  assert.match([...b.d.querySelectorAll('#lote-body tr[data-id]')].find(r => r.textContent.includes('A1')).textContent, /Magento ✓/, 'la marca se conserva al recargar');
+  assert.deepEqual(a.errors, []);
+});
