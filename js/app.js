@@ -3356,7 +3356,12 @@ async function bulkApprove() {
 function bulkGroups() {
   if (!Bulk) return [];
   const keep = keepSet();
-  return Bulk.mergeGroups([...Bulk.groupSuggestions(state.lote, state.ksugById, CATS), ...Bulk.inferFromLote(state.lote), ...Bulk.inferCaps(state.lote, CATS, t => titleCaps(t, keep))]).filter(g => !state.bulkDismissed.has(g.id));
+  /* Conocimiento puede haber aprendido una marca o laboratorio en mayúsculas; no se propone gritado lo que la otra regla pide escribir normal (si no, al aplicar vuelve a salir). */
+  const fromKnow = Bulk.groupSuggestions(state.lote, state.ksugById, CATS).map(g => {
+    if (g.key !== 'marca' && g.key !== 'laboratorio') return g;
+    const to = titleCaps(g.to, keep); return to === g.to ? g : { ...g, to, id: `${g.field}|${g.from}|${to}` };
+  }).filter(g => g.to !== g.from);
+  return Bulk.mergeGroups([...fromKnow, ...Bulk.inferFromLote(state.lote), ...Bulk.inferCaps(state.lote, CATS, t => titleCaps(t, keep))]).filter(g => !state.bulkDismissed.has(g.id));
 }
 function bulkPanelHtml(all) {
   if (!Bulk || !all.length) return '';
