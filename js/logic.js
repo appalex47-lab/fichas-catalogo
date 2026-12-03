@@ -1565,7 +1565,8 @@ function parseBulk(text, defaultCat) {
 
 /* ---------- Meta etiquetas, alt y exportación a Magento ---------- */
 const META_MED = {
-  mt: { tpl: 'Comprar {marca} {concentracion}\n{principio}\n{laboratorio}', sep: ' | ', max: 60 },
+  /* «Comprar» es opcional: si el meta title pasa de 60, se omite antes de quitar la sustancia o la concentración. */
+  mt: { tpl: '[Comprar ]{marca} {concentracion}\n{principio}\n{laboratorio}', sep: ' | ', max: 60 },
   md: { tpl: 'El {marca} de {concentracion} contiene {principio} por {laboratorio}\nVenta en línea {receta_txt:o} de forma segura', sep: ' | ', max: 155 }
 };
 const META_GEN = {
@@ -1620,6 +1621,8 @@ const defMetaCat = id => ({
 });
 /* Lo guardado con la plantilla genérica de antes pasa a la nueva de suplementos, salvo que la persona ya haya confirmado esa estructura. */
 function migrateMeta(m) {
+  const med = m && m.cats && m.cats.med;
+  if (med && med.mt && med.mt.tpl === 'Comprar {marca} {concentracion}\n{principio}\n{laboratorio}') med.mt = { ...med.mt, tpl: META_MED.mt.tpl };
   const sup = m && m.cats && m.cats.sup;
   if (sup && !sup.confirmed) {
     if (sup.mt && sup.mt.tpl === META_GEN.mt.tpl) sup.mt = { ...sup.mt, tpl: META_SUP.mt.tpl };
@@ -1716,8 +1719,9 @@ function shortenMeta(tpl, sep, tokens, max, drop, protect) {
   const render = idx => renderMetaTpl(idx.map(i => lines[i]).join('\n'), sep, tokens);
   const isStore = i => /\{tienda(?::\w+)?\}/.test(lines[i]);
   /* Al acortar sola (protect), la variante (sabor, talla, tamaño) y la presentación no se omiten: es lo que distingue una página de otra y evita metas repetidas.
+   * Tampoco se omiten los datos que identifican al producto (sustancia, concentración, modelo, nombre): el meta title debe llevarlos.
    * La sugerencia manual sí puede proponerlo; la persona decide. */
-  const isKeep = i => /\{(?:variante_seo|presentacion)(?::\w+)?\}/.test(lines[i]);
+  const isKeep = i => /\{(?:variante_seo|presentacion|principio|componente|concentracion|modelo|producto|nombre|nombre_seo|tipo_seo)(?::\w+)?\}/.test(lines[i]);
   const rest = lines.map((_, i) => i).slice(1);
   const order = [...rest.filter(isStore), ...rest.filter(i => !isStore(i) && !(protect && isKeep(i))).reverse()];
   let keep = lines.map((_, i) => i);

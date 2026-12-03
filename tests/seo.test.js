@@ -397,7 +397,8 @@ test('reglas existentes confirmadas se conservan exactamente (límites, plantill
   assert.equal(F.META_MED.mt.max, 60);
   assert.equal(F.META_MED.md.max, 155);
   assert.equal(F.defMetaCat('med').alt.max, 125);
-  assert.equal(F.META_MED.mt.tpl, 'Comprar {marca} {concentracion}\n{principio}\n{laboratorio}');
+  /* La estructura aprobada no cambia cuando cabe: «Comprar» solo se omite si el meta title pasa del límite (decisión posterior, ver README). */
+  assert.equal(F.META_MED.mt.tpl, '[Comprar ]{marca} {concentracion}\n{principio}\n{laboratorio}');
   assert.equal(F.META_MED.mt.sep, ' | ');
   assert.equal(F.META_GEN.mt.tpl, '{seg1}\n{seg2}\n{tienda}');
   assert.equal(F.ALT_DEF.med, '{marca} {concentracion}\n{principio}\n{contenido:lc}');
