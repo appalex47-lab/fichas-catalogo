@@ -428,3 +428,22 @@ test('meta title largo: la pestaña Meta sugiere la versión corta y «Usar vers
   assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'))[0].mtShort, true);
   assert.deepEqual(a.errors, []);
 });
+
+test('UX: «Aprobar marcados» aprueba solo los listos y deja los bloqueados', { skip }, async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30'); a.addMed('', 'Dolofin', '20');
+  assert.equal(a.d.querySelector('#lote-body [data-bk="approve"]').disabled, true, 'sin marcar no se puede');
+  a.d.querySelector('#lote-body [data-bk="selfilt"]').click();
+  a.d.querySelector('#lote-body [data-bk="approve"]').click();
+  await new Promise(r => setTimeout(r, 20));
+  const dlg = a.d.getElementById('confirm-dlg');
+  assert.ok(dlg, 'pide confirmación');
+  assert.match(dlg.textContent, /Aprobar 1 producto/);
+  assert.match(dlg.textContent, /1 bloqueado/);
+  dlg.querySelector('[data-cd="yes"]').click();
+  await new Promise(r => setTimeout(r, 20));
+  const n = k => Number(a.d.querySelector(`[data-filter="${k}"]`).textContent.match(/\((\d+)\)/)[1]);
+  assert.equal(n('ux_aprobados'), 1);
+  assert.equal(n('ux_errores'), 1);
+  assert.deepEqual(a.errors, []);
+});
