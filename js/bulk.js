@@ -97,6 +97,54 @@ function mergeGroups(list) {
   return [...out.values()].sort((a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label));
 }
 
+
+/* ---------- Mayúsculas sostenidas en marca y laboratorio ----------
+ * «ASOFARMA» → «Asofarma». Se propone en grupos que la persona aprueba; nunca se aplica sola. caps(texto) devuelve el texto con
+ * mayúsculas y minúsculas normales (respeta las marcas protegidas) y el mismo texto si no hay nada que cambiar. */
+function inferCaps(items, CATS, caps) {
+  const groups = new Map();
+  items.forEach(it => ['marca', 'laboratorio'].forEach(key => {
+    const def = byKey(key), field = targetField(def, it, CATS); if (!field) return;
+    const from = str((it.v || {})[field]); if (!from) return;
+    const to = str(caps(from)); if (!to || to === from) return;
+    const gk = `caps|${key}|${from}|${to}`;
+    if (!groups.has(gk)) groups.set(gk, { id: gk, key, field, label: def.label, from, to, ids: [], reg: false, evidence: ['Está escrito en mayúsculas sostenidas, que se leen como gritadas'] });
+    const g = groups.get(gk); if (!g.ids.includes(it.id)) g.ids.push(it.id);
+  }));
+  return [...groups.values()].sort((a, b) => b.ids.length - a.ids.length || a.from.localeCompare(b.from));
+}
+
+
+/* ---------- Carga masiva sobre SKU que ya existen ----------
+ * Actualizar solo lo que trae el archivo: lo que el archivo no trae o trae vacío se conserva. Los campos protegidos (receta y los textos
+ * de inserto capturados a mano) nunca se pisan: si el producto ya tiene un valor distinto, se conserva el suyo; si estaba vacío, se completa. */
+const PROTECTED = Object.freeze(['receta', 'especialidad', 'leyenda', 'indicaciones', 'posologia', 'poblacion', 'contraindicaciones']);
+const UPDATE_MODES = Object.freeze({ actualizar: 'Actualizar solo lo que trae el archivo (recomendado)', completar: 'Completar solo los campos vacíos', omitir: 'Omitir esas filas' });
+function mergeUpdate(oldV, fileV, mode, protect) {
+  protect = protect || PROTECTED;
+  const v = { ...(oldV || {}) }, changed = [], filled = [], kept = [];
+  Object.entries(fileV || {}).forEach(([k, val]) => {
+    const nv = str(val), ov = str((oldV || {})[k]);
+    if (!nv || ov === nv) return;
+    if (!ov) { v[k] = nv; filled.push({ field: k, to: nv }); return; }
+    if (mode === 'completar') return;
+    if (protect.includes(k)) { kept.push({ field: k, mine: ov, file: nv }); return; }
+    v[k] = nv; changed.push({ field: k, from: ov, to: nv });
+  });
+  return { v, changed, filled, kept };
+}
+/* Qué haría una carga con cada fila: nueva, actualiza un producto existente, se omite o no se puede actualizar (cambia de categoría). */
+function planRows(rows, lote, mode) {
+  const lk = x => str(x).toLowerCase(), bySku = new Map(lote.filter(x => lk(x.sku)).map(x => [lk(x.sku), x]));
+  return rows.map(r => {
+    const ex = lk(r.sku) ? bySku.get(lk(r.sku)) : null;
+    if (!ex) return { row: r, kind: 'nueva' };
+    if (mode === 'omitir') return { row: r, kind: 'omitida', existing: ex };
+    if (r.cat && ex.cat !== r.cat) return { row: r, kind: 'categoria', existing: ex };
+    return { row: r, kind: 'actualiza', existing: ex, ...mergeUpdate(ex.v, r.v, mode) };
+  });
+}
+
 /* ---------- Vía y receta con evidencia del propio lote ----------
  * Mismo principio activo, concentración y forma: si los demás productos con el dato coinciden todos, se propone a los que no lo traen.
  * Si no coinciden, no se propone nada. */
@@ -146,6 +194,6 @@ function conflicts(items, ids, key, value) {
   return out;
 }
 
-const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, conflicts };
+const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, inferCaps, PROTECTED, UPDATE_MODES, mergeUpdate, planRows, conflicts };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasBulk = api;
 })(typeof self !== 'undefined' ? self : this);

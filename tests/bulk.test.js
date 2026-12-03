@@ -85,3 +85,43 @@ test('masivo: la misma propuesta desde Conocimiento y desde el lote se junta en 
   assert.ok(via[0].reg);
   assert.ok(via[0].evidence.length >= 2, 'junta la evidencia de las dos fuentes');
 });
+
+test('masivo: las mayúsculas sostenidas de marca y laboratorio se proponen en grupos y respetan las marcas protegidas', () => {
+  const caps = t => F.titleCaps(t, new Set(['gnc']));
+  const items = [med('a', { marca: 'ASOFLON DUO', laboratorio: 'ASOFARMA' }), med('b', { marca: 'Avastin', laboratorio: 'ASOFARMA' }), sup('c', { marca: 'GNC', fabricante: 'GNC' }), med('d', { marca: 'Tempra', laboratorio: 'Genomma' })];
+  const g = B.inferCaps(items, C, caps);
+  assert.deepEqual(g.map(x => [x.key, x.from, x.to, x.ids]), [['laboratorio', 'ASOFARMA', 'Asofarma', ['a', 'b']], ['marca', 'ASOFLON DUO', 'Asoflon Duo', ['a']]]);
+  assert.ok(g.every(x => x.reg === false && x.evidence.length === 1));
+  const u = B.apply(items, g[0].ids, g[0].key, g[0].to, C);
+  assert.equal(items[0].v.laboratorio, 'Asofarma'); assert.equal(u.length, 2);
+  assert.deepEqual(B.inferCaps(items, C, caps).map(x => x.from), ['ASOFLON DUO'], 'lo ya corregido deja de aparecer');
+});
+
+test('carga masiva: actualizar solo lo que trae el archivo conserva lo demás y no pisa los campos protegidos', () => {
+  const old = { marca: 'Tempra', principio: 'Paracetamol', concentracion: '500 mg', indicaciones: 'Alivio del dolor', receta: 'no', via: 'Oral' };
+  const file = { marca: 'Tempra Forte', principio: 'Paracetamol', concentracion: '650 mg', indicaciones: 'Otra cosa', receta: 'si', posologia: '1 cada 8 horas', via: '' };
+  const r = B.mergeUpdate(old, file, 'actualizar');
+  assert.equal(r.v.marca, 'Tempra Forte'); assert.equal(r.v.concentracion, '650 mg');
+  assert.equal(r.v.indicaciones, 'Alivio del dolor', 'las indicaciones capturadas no se pisan');
+  assert.equal(r.v.receta, 'no', 'la receta no se pisa');
+  assert.equal(r.v.via, 'Oral', 'lo que el archivo trae vacío se conserva');
+  assert.equal(r.v.posologia, '1 cada 8 horas', 'un campo protegido vacío sí se completa');
+  assert.deepEqual(r.changed.map(c => c.field).sort(), ['concentracion', 'marca']);
+  assert.deepEqual(r.filled.map(c => c.field), ['posologia']);
+  assert.deepEqual(r.kept.map(c => c.field).sort(), ['indicaciones', 'receta']);
+  assert.equal(old.marca, 'Tempra', 'no modifica el original');
+});
+
+test('carga masiva: completar solo los campos vacíos no cambia nada de lo que ya hay', () => {
+  const r = B.mergeUpdate({ marca: 'Tempra', via: '' }, { marca: 'Otra', via: 'Oral', forma: 'Tabletas' }, 'completar');
+  assert.deepEqual(r.v, { marca: 'Tempra', via: 'Oral', forma: 'Tabletas' });
+  assert.equal(r.changed.length, 0);
+});
+
+test('carga masiva: el plan distingue filas nuevas, actualizaciones, omitidas y cambios de categoría', () => {
+  const lote = [{ id: '1', sku: 'A-1', cat: 'med', v: { marca: 'X' } }, { id: '2', sku: 'B-2', cat: 'sup', v: { marca: 'Y' } }];
+  const rows = [{ sku: 'a-1', cat: 'med', v: { marca: 'Z' } }, { sku: 'B-2', cat: 'med', v: { marca: 'W' } }, { sku: 'C-3', cat: 'med', v: {} }, { sku: '', cat: 'med', v: {} }];
+  assert.deepEqual(B.planRows(rows, lote, 'actualizar').map(p => p.kind), ['actualiza', 'categoria', 'nueva', 'nueva']);
+  assert.deepEqual(B.planRows(rows, lote, 'omitir').map(p => p.kind), ['omitida', 'omitida', 'nueva', 'nueva']);
+  assert.ok(B.PROTECTED.includes('receta') && B.PROTECTED.includes('indicaciones'));
+});

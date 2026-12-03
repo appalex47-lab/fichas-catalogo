@@ -1291,6 +1291,9 @@ function computeFor(catId, raw, keep, metaCfg, flags) {
 }
 
 
+/* Un texto en mayúsculas sostenidas, con mayúsculas y minúsculas normales (respeta las marcas protegidas). Lo que ya viene con minúsculas no se toca. */
+const titleCaps = (t, keep) => fixCaps(String(t == null ? '' : t), keep || new Set(), 'title');
+
 /* ---------- Correcciones automáticas de formato (carga masiva) ----------
  * Usa lo mismo que ya se aplica al armar los textos —unidades, abreviaturas de forma y presentación, vía— pero sobre el dato guardado.
  * Solo campos de formato; nunca marca, sustancia, laboratorio, claims ni datos regulatorios. */
@@ -2326,7 +2329,7 @@ const api = {
   CONT,
   COS_ACT,
   COUNT_NOUN_RE,
-  TITLE_MAX, autoFix, VIA_MAP, MC_HEADER, MC_DESC_MAX, merchantFeed, merchantText,
+  TITLE_MAX, autoFix, VIA_MAP, titleCaps, MC_HEADER, MC_DESC_MAX, merchantFeed, merchantText,
   dupBrand,
   CP1252_EXTRA,
   DIS_TECH,
