@@ -97,6 +97,23 @@ function mergeGroups(list) {
   return [...out.values()].sort((a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label));
 }
 
+
+/* ---------- Mayúsculas sostenidas en marca y laboratorio ----------
+ * «ASOFARMA» → «Asofarma». Se propone en grupos que la persona aprueba; nunca se aplica sola. caps(texto) devuelve el texto con
+ * mayúsculas y minúsculas normales (respeta las marcas protegidas) y el mismo texto si no hay nada que cambiar. */
+function inferCaps(items, CATS, caps) {
+  const groups = new Map();
+  items.forEach(it => ['marca', 'laboratorio'].forEach(key => {
+    const def = byKey(key), field = targetField(def, it, CATS); if (!field) return;
+    const from = str((it.v || {})[field]); if (!from) return;
+    const to = str(caps(from)); if (!to || to === from) return;
+    const gk = `caps|${key}|${from}|${to}`;
+    if (!groups.has(gk)) groups.set(gk, { id: gk, key, field, label: def.label, from, to, ids: [], reg: false, evidence: ['Está escrito en mayúsculas sostenidas, que se leen como gritadas'] });
+    const g = groups.get(gk); if (!g.ids.includes(it.id)) g.ids.push(it.id);
+  }));
+  return [...groups.values()].sort((a, b) => b.ids.length - a.ids.length || a.from.localeCompare(b.from));
+}
+
 /* ---------- Vía y receta con evidencia del propio lote ----------
  * Mismo principio activo, concentración y forma: si los demás productos con el dato coinciden todos, se propone a los que no lo traen.
  * Si no coinciden, no se propone nada. */
@@ -146,6 +163,6 @@ function conflicts(items, ids, key, value) {
   return out;
 }
 
-const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, conflicts };
+const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, inferCaps, conflicts };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasBulk = api;
 })(typeof self !== 'undefined' ? self : this);

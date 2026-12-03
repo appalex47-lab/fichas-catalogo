@@ -85,3 +85,14 @@ test('masivo: la misma propuesta desde Conocimiento y desde el lote se junta en 
   assert.ok(via[0].reg);
   assert.ok(via[0].evidence.length >= 2, 'junta la evidencia de las dos fuentes');
 });
+
+test('masivo: las mayúsculas sostenidas de marca y laboratorio se proponen en grupos y respetan las marcas protegidas', () => {
+  const caps = t => F.titleCaps(t, new Set(['gnc']));
+  const items = [med('a', { marca: 'ASOFLON DUO', laboratorio: 'ASOFARMA' }), med('b', { marca: 'Avastin', laboratorio: 'ASOFARMA' }), sup('c', { marca: 'GNC', fabricante: 'GNC' }), med('d', { marca: 'Tempra', laboratorio: 'Genomma' })];
+  const g = B.inferCaps(items, C, caps);
+  assert.deepEqual(g.map(x => [x.key, x.from, x.to, x.ids]), [['laboratorio', 'ASOFARMA', 'Asofarma', ['a', 'b']], ['marca', 'ASOFLON DUO', 'Asoflon Duo', ['a']]]);
+  assert.ok(g.every(x => x.reg === false && x.evidence.length === 1));
+  const u = B.apply(items, g[0].ids, g[0].key, g[0].to, C);
+  assert.equal(items[0].v.laboratorio, 'Asofarma'); assert.equal(u.length, 2);
+  assert.deepEqual(B.inferCaps(items, C, caps).map(x => x.from), ['ASOFLON DUO'], 'lo ya corregido deja de aparecer');
+});

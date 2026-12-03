@@ -8,6 +8,7 @@ const {
   CATS,
   TITLE_MAX,
   autoFix,
+  titleCaps,
   MC_DESC_MAX,
   merchantFeed,
   merchantText,
@@ -3294,7 +3295,8 @@ if (typeof IntersectionObserver !== 'undefined') {
  * Lo regulatorio (vía y receta) nunca se aplica sin que la persona marque producto por producto y confirme. */
 function bulkGroups() {
   if (!Bulk) return [];
-  return Bulk.mergeGroups([...Bulk.groupSuggestions(state.lote, state.ksugById, CATS), ...Bulk.inferFromLote(state.lote)]).filter(g => !state.bulkDismissed.has(g.id));
+  const keep = keepSet();
+  return Bulk.mergeGroups([...Bulk.groupSuggestions(state.lote, state.ksugById, CATS), ...Bulk.inferFromLote(state.lote), ...Bulk.inferCaps(state.lote, CATS, t => titleCaps(t, keep))]).filter(g => !state.bulkDismissed.has(g.id));
 }
 function bulkPanelHtml(all) {
   if (!Bulk || !all.length) return '';

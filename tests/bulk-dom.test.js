@@ -128,3 +128,17 @@ test('carga masiva: si las correcciones seguras están apagadas en Conocimiento,
   const l = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'));
   assert.equal(l.find(x => x.sku === 'A1').v.concentracion, '2.5MG');
 });
+
+test('masivo: las mayúsculas sostenidas se proponen en el resumen y se aplican con un clic', { skip }, async () => {
+  const mk = (id, sku, marca, lab) => ({ id, sku, cat: 'med', img: '', ai: {}, v: { marca, concentracion: '10 mg', principio: 'Omeprazol', forma: 'Cápsulas', contenido: '14', laboratorio: lab, via: 'Oral', receta: 'no' } });
+  const a = boot({ 'fichas.lote.v1': JSON.stringify([mk('1', 'A1', 'ASOFLON DUO', 'ASOFARMA'), mk('2', 'A2', 'Avastin', 'ASOFARMA')]) });
+  await wait(1200);
+  assert.match(a.text('#lote-body .bulk-box'), /2 producto\(s\) dicen ASOFARMA → Asofarma/);
+  assert.match(a.text('#lote-body .bulk-box'), /mayúsculas sostenidas/);
+  const btn = [...a.d.querySelectorAll('#lote-body .fix')].find(f => /ASOFARMA/.test(f.textContent)).querySelector('[data-bk="apply"]');
+  btn.click(); await wait(300);
+  const l = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'));
+  assert.deepEqual(l.map(x => x.v.laboratorio), ['Asofarma', 'Asofarma']);
+  assert.equal(l[0].v.marca, 'ASOFLON DUO', 'la marca no cambia hasta que se apruebe su grupo');
+  assert.deepEqual(a.errors, []);
+});
