@@ -12,7 +12,7 @@ test('UX: al abrir la app se ve dónde estoy, qué producto y qué hacer', { ski
   assert.deepEqual(nav, ['Captura', 'Validación', 'Contenido', 'Productos', 'Exportar']);
   assert.ok(a.d.querySelector('.railutil [data-nav="conocimiento"]'), 'Conocimiento vive en la bandeja de utilidades');
   assert.equal(a.d.querySelector('#mainnav [aria-current="true"]').dataset.nav, 'captura');
-  assert.match(a.text('#prod-bar'), /PRODUCTO/);
+  assert.match(a.text('#prod-bar'), /Producto/);
   assert.match(a.text('#prod-bar .status'), /BORRADOR/i);
   assert.match(a.text('#prod-guide'), /Empieza por capturar la marca/);
   assert.match(a.text('#live'), /Aquí aparecerán el título/);
@@ -48,13 +48,15 @@ test('UX: «Corregir» lleva al campo, lo enfoca, lo resalta y abre la explicaci
   assert.deepEqual(a.errors, []);
 });
 
-test('UX: una contradicción forma↔vía marca los dos campos con ❌ y aria-invalid, y el botón lleva a ellos', { skip }, () => {
+test('UX: una contradicción forma↔vía marca los dos campos como error y aria-invalid, y el botón lleva a ellos', { skip }, () => {
   const a = boot();
   a.fillMed('Tempra', '30', 'A1', { via: 'Subcutánea' });
-  assert.match(a.text('#fm-forma'), /❌ Error/);
+  assert.ok(a.d.querySelector('#fm-forma .fchip--bad'));
+  assert.match(a.text('#fm-forma'), /Error/);
   assert.equal(a.d.getElementById('f-forma').getAttribute('aria-invalid'), 'true');
   assert.equal(a.d.getElementById('f-marca').getAttribute('aria-invalid'), 'false');
-  assert.match(a.text('#fm-marca'), /✓ Correcto/);
+  assert.ok(a.d.querySelector('#fm-marca .fchip--ok'));
+  assert.match(a.text('#fm-marca'), /Correcto/);
   assert.match(a.d.getElementById('f-forma').getAttribute('aria-describedby'), /fm-forma/);
   assert.match(a.text('#prod-guide .nba'), /Inconsistencia/);
   a.d.querySelector('#prod-guide .nba [data-goto]').click();
