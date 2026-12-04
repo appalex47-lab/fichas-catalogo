@@ -62,11 +62,11 @@ test('lote: el estado de persistencia se actualiza al agregar y al vaciar', { sk
   const a = boot();
   assert.match(a.status(), /No hay productos/);
   a.addMed('A1', 'Tempra', '30');
-  assert.match(a.status(), /1 producto\(s\)/);
+  assert.match(a.status(), /1 producto\b/);
   assert.doesNotMatch(a.status(), /No hay productos/);
   // Fase 10: eliminar un producto pide confirmación (antes se borraba al primer clic).
   const del = a.d.querySelector('[data-del]'); del.click();
-  assert.match(a.status(), /1 producto\(s\)/, 'sin confirmar no se borra nada');
+  assert.match(a.status(), /1 producto\b/, 'sin confirmar no se borra nada');
   a.d.querySelector('#confirm-dlg [data-cd="yes"]').click();
   await new Promise(r => setTimeout(r, 20));
   assert.match(a.status(), /No hay productos/);
