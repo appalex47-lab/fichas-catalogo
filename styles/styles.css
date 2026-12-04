@@ -642,3 +642,5 @@ table.lote-table .rowmenu{display:inline-block;vertical-align:middle}
 .lote-table--compact td.cat{font-size:inherit}
 .lote-table--compact td[data-label="Estado"]{max-width:280px}
 table.lote-table .btn--quiet{background:transparent}
+#cg-save{margin-bottom:12px}
+table.lote-table td[data-label="Estado"] .status{vertical-align:baseline;line-height:inherit;font-size:inherit}

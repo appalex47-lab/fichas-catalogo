@@ -88,7 +88,7 @@ test('categorías: la lista muestra el estado de cada una y los filtros cuentan'
   a.d.getElementById('cg-new').click();
   type(a, 'cg-nombre', 'Gastroenterología'); type(a, 'cg-incluye', 'medicamentos para el aparato digestivo y la digestión de adultos en distintas presentaciones de uso común en farmacia');
   a.d.getElementById('cg-save').click();
-  const estado = nombre => a.text(`#cg-list tr:has(b)`) && [...a.d.querySelectorAll('#cg-list tbody tr')].find(r => r.textContent.includes(nombre)).querySelector('.status').textContent;
+  const estado = nombre => a.text(`#cg-list tr:has(b)`) && [...a.d.querySelectorAll('#cg-list tbody tr')].find(r => r.textContent.includes(nombre)).querySelector('.status').textContent.trim();
   assert.equal(estado('Analgésicos'), 'Con avisos', 'sin «Qué incluye» hay avisos');
   assert.match(a.text('#cg-filters'), /Todas \(2\)/);
   assert.match(a.text('#cg-filters'), /Con avisos \(1\)/, 'un texto corto solo informa y no deja la categoría con avisos');
@@ -105,16 +105,16 @@ test('categorías: «Ya la cargué a Magento» marca la categoría y avisa si ca
   const done = a.d.getElementById('cg-done');
   done.checked = true; done.dispatchEvent(new a.w.Event('change', { bubbles: true }));
   assert.equal(saved(a).length, 1, 'marcar guarda la categoría');
-  assert.equal(a.d.querySelector('#cg-list .status').textContent, 'Cargada a Magento');
+  assert.equal(a.d.querySelector('#cg-list .status').textContent.trim(), 'Cargada a Magento');
   assert.ok(saved(a)[0].cargada);
   type(a, 'cg-incluye', 'medicamentos del aparato digestivo y la digestión');
   a.d.getElementById('cg-save').click();
-  assert.equal(a.d.querySelector('#cg-list .status').textContent, 'Cambió después de cargar');
+  assert.equal(a.d.querySelector('#cg-list .status').textContent.trim(), 'Cambió después de cargar');
   assert.equal(a.d.getElementById('cg-done').checked, false);
   done.checked = true; done.dispatchEvent(new a.w.Event('change', { bubbles: true }));
-  assert.equal(a.d.querySelector('#cg-list .status').textContent, 'Cargada a Magento');
+  assert.equal(a.d.querySelector('#cg-list .status').textContent.trim(), 'Cargada a Magento');
   done.checked = false; done.dispatchEvent(new a.w.Event('change', { bubbles: true }));
-  assert.notEqual(a.d.querySelector('#cg-list .status').textContent, 'Cargada a Magento');
+  assert.notEqual(a.d.querySelector('#cg-list .status').textContent.trim(), 'Cargada a Magento');
   assert.deepEqual(a.errors, []);
 });
 

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/styles.css?v=45.0">
+<link rel="stylesheet" href="styles/styles.css?v=45.1">
 </head>
 <body>
 <a class="skip" href="#h-prod">Saltar al contenido</a>
@@ -31,18 +31,18 @@
 
   <div class="raildock">
     <nav class="mainnav" id="mainnav" aria-label="Secciones principales">
-      <button class="mnav" data-nav="captura" aria-current="true"><span class="mnav-ico" aria-hidden="true">✎</span><span class="mnav-t">Captura</span></button>
-      <button class="mnav" data-nav="validacion"><span class="mnav-ico" aria-hidden="true">✓</span><span class="mnav-t">Validación</span></button>
-      <button class="mnav" data-nav="contenido"><span class="mnav-ico" aria-hidden="true">¶</span><span class="mnav-t">Contenido</span></button>
-      <button class="mnav" data-nav="lote"><span class="mnav-ico" aria-hidden="true">▤</span><span class="mnav-t">Productos</span> <span class="mnav-count" id="lote-count" aria-label="productos">0</span></button>
-      <button class="mnav" data-nav="exportacion"><span class="mnav-ico" aria-hidden="true">⇩</span><span class="mnav-t">Exportar</span></button>
+      <button class="mnav" data-nav="captura" aria-current="true"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span><span class="mnav-t">Captura</span></button>
+      <button class="mnav" data-nav="validacion"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span class="mnav-t">Validación</span></button>
+      <button class="mnav" data-nav="contenido"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></span><span class="mnav-t">Contenido</span></button>
+      <button class="mnav" data-nav="lote"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg></span><span class="mnav-t">Productos</span> <span class="mnav-count" id="lote-count" aria-label="productos">0</span></button>
+      <button class="mnav" data-nav="exportacion"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span><span class="mnav-t">Exportar</span></button>
     </nav>
     <nav class="railutil" aria-label="Utilidades">
       <a class="mnav" href="#masiva"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></span><span class="mnav-t">Carga masiva</span></a>
-      <button class="mnav" type="button" data-nav="catalogo"><span class="mnav-ico" aria-hidden="true">⌘</span><span class="mnav-t">Vínculos</span></button>
-      <button class="mnav" type="button" data-nav="categorias"><span class="mnav-ico" aria-hidden="true">▦</span><span class="mnav-t">Categorías</span></button>
-      <button class="mnav" type="button" data-nav="conocimiento"><span class="mnav-ico" aria-hidden="true">✦</span><span class="mnav-t">Conocimiento</span></button>
-      <button class="mnav" type="button" data-nav="respaldo"><span class="mnav-ico" aria-hidden="true">⛁</span><span class="mnav-t">Respaldo</span></button>
+      <button class="mnav" type="button" data-nav="catalogo"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="mnav-t">Vínculos</span></button>
+      <button class="mnav" type="button" data-nav="categorias"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="mnav-t">Categorías</span></button>
+      <button class="mnav" type="button" data-nav="conocimiento"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><span class="mnav-t">Conocimiento</span></button>
+      <button class="mnav" type="button" data-nav="respaldo"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg></span><span class="mnav-t">Respaldo</span></button>
       <button class="mnav" type="button" id="rules-open" aria-haspopup="dialog" aria-label="Reglas de construcción de fichas"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span><span class="mnav-t">Reglas</span></button>
       <button class="mnav" type="button" id="set-open" aria-haspopup="dialog" aria-label="Ajustes"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="mnav-t">Configuración</span></button>
     </nav>
@@ -495,30 +495,30 @@
   <div class="asst-form"><textarea id="asst-in" placeholder="Pregunta cómo usar la herramienta" aria-label="Pregunta"></textarea><button class="btn btn--primary" id="asst-send">Enviar</button></div>
   <p class="asst-note">Las respuestas de IA pueden fallar. Para temas regulatorios, consulta a Regulatorio.</p>
 </aside>
-<script src="js/logic.js?v=45.0"></script>
-<script src="js/catalog.js?v=45.0"></script>
-<script src="js/clasif.js?v=45.0"></script>
-<script src="js/quality.js?v=45.0"></script>
-<script src="js/normalization.js?v=45.0"></script>
-<script src="js/anomalies.js?v=45.0"></script>
-<script src="js/canonical.js?v=45.0"></script>
-<script src="js/health.js?v=45.0"></script>
-<script src="js/integration.js?v=45.0"></script>
-<script src="js/sync.js?v=45.0"></script>
-<script src="js/connector.js?v=45.0"></script>
-<script src="js/assist.js?v=45.0"></script>
-<script src="js/ai.js?v=45.0"></script>
-<script src="js/rules.js?v=45.0"></script>
-<script src="js/seo.js?v=45.0"></script>
-<script src="js/content.js?v=45.0"></script>
-<script src="js/magento-readiness.js?v=45.0"></script>
-<script src="js/score360.js?v=45.0"></script>
-<script src="js/knowledge-db.js?v=45.0"></script>
-<script src="js/knowledge.js?v=45.0"></script>
-<script src="js/bulk.js?v=45.0"></script>
-<script src="js/backup.js?v=45.0"></script>
-<script src="js/categorias.js?v=45.0"></script>
-<script src="js/ux.js?v=45.0"></script>
-<script src="js/app.js?v=45.0"></script>
+<script src="js/logic.js?v=45.1"></script>
+<script src="js/catalog.js?v=45.1"></script>
+<script src="js/clasif.js?v=45.1"></script>
+<script src="js/quality.js?v=45.1"></script>
+<script src="js/normalization.js?v=45.1"></script>
+<script src="js/anomalies.js?v=45.1"></script>
+<script src="js/canonical.js?v=45.1"></script>
+<script src="js/health.js?v=45.1"></script>
+<script src="js/integration.js?v=45.1"></script>
+<script src="js/sync.js?v=45.1"></script>
+<script src="js/connector.js?v=45.1"></script>
+<script src="js/assist.js?v=45.1"></script>
+<script src="js/ai.js?v=45.1"></script>
+<script src="js/rules.js?v=45.1"></script>
+<script src="js/seo.js?v=45.1"></script>
+<script src="js/content.js?v=45.1"></script>
+<script src="js/magento-readiness.js?v=45.1"></script>
+<script src="js/score360.js?v=45.1"></script>
+<script src="js/knowledge-db.js?v=45.1"></script>
+<script src="js/knowledge.js?v=45.1"></script>
+<script src="js/bulk.js?v=45.1"></script>
+<script src="js/backup.js?v=45.1"></script>
+<script src="js/categorias.js?v=45.1"></script>
+<script src="js/ux.js?v=45.1"></script>
+<script src="js/app.js?v=45.1"></script>
 </body>
 </html>

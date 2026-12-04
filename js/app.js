@@ -1605,7 +1605,7 @@ function renderExport(assessed) {
      con los mismos números (ass.magSum / ass.s360Sum). Aquí solo se referencian, no se repiten. */
   const readiness = `<div class="exp-compact">`
     + `<p>${ass.magSum.blocked ? `<strong>${esc(ass.magSum.blocked)}</strong> bloqueado(s) para Magento. ` : ''}Mismas métricas de Health, SEO, Contenido, Magento y Score 360° que en Productos.</p>`
-    + `<a href="#h-lote">Ver resumen completo en Productos ↑</a>`
+    + `<a href="#h-lote">Ver el resumen completo en Productos</a>`
     + `</div>`;
   box.innerHTML = readiness + `<p><strong>${ex.rows.length} de ${ex.total}</strong> productos se exportan.${ex.rows.length ? '' : ' No hay productos listos para exportar.'}</p>`
     + (reasons.length ? `<div class="note note--warn"><p><strong>No se exportan</strong> <button class="linkbtn why" data-why="exportreasons">¿Por qué?</button></p><ul>${reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '')
@@ -3097,8 +3097,8 @@ const scheduleBackup = () => { clearTimeout(bkTimer); bkTimer = setTimeout(rende
 async function renderBackup() {
   const box = $('#bk-parts'); if (!box || !Backup) return;
   const k = await bkCounts();
-  const unit = { lote: 'producto(s)', catalogo: 'producto(s)', conocimiento: 'dato(s)', clasif: 'fila(s)', categorias: 'categoría(s)', ajustes: 'conjunto' };
-  box.innerHTML = Backup.PARTS.map(p => `<label class="check"><input type="checkbox" data-bkpart="${p}"${bkSel.has(p) ? ' checked' : ''}${p === 'conocimiento' && !Knowledge ? ' disabled' : ''}><span><b>${esc(Backup.LABEL[p])}</b> <span class="hint">${esc(Backup.HINT[p])}</span></span><span class="tag tag--info">${k[p]} ${unit[p]}</span></label>`).join('');
+  const unit = { lote: ['producto', 'productos'], catalogo: ['producto', 'productos'], conocimiento: ['dato', 'datos'], clasif: ['fila', 'filas'], categorias: ['categoría', 'categorías'], ajustes: ['conjunto', 'conjuntos'] };
+  box.innerHTML = Backup.PARTS.map(p => `<label class="check"><input type="checkbox" data-bkpart="${p}"${bkSel.has(p) ? ' checked' : ''}${p === 'conocimiento' && !Knowledge ? ' disabled' : ''}><span><b>${esc(Backup.LABEL[p])}</b> <span class="hint">${esc(Backup.HINT[p])}</span></span><span class="tag tag--info">${pl(k[p], unit[p][0], unit[p][1])}</span></label>`).join('');
   bkSum();
 }
 function bkSum() {
@@ -3297,7 +3297,7 @@ function renderCgList() {
   if (!shown.length) { box.innerHTML = '<p class="empty-state">Ninguna categoría coincide con este filtro.</p>'; return; }
   box.innerHTML = `<div class="tablewrap"><table class="lote-table lote-table--compact"><thead><tr><th>Categoría</th><th>Tipo</th><th>Estado</th><th>Avisos</th><th></th></tr></thead><tbody>${shown.map(({ c, st }) => {
     const w = cgWarns(c);
-    return `<tr class="click${state.cg.id === c.id && state.cgOpen ? ' sel' : ''}" data-cgid="${esc(c.id)}"><td data-label="Categoría">${esc(c.padre ? c.padre + ' › ' : '')}<b>${esc(c.nombre)}</b></td><td data-label="Tipo">${esc((Cat.TIPOS[c.tipo] || Cat.TIPOS.otro).label)}</td><td data-label="Estado"><span class="status status--${CG_STATE[st][0]}">${esc(CG_STATE[st][1])}</span></td><td data-label="Avisos">${w.length ? esc(w[0].msg.length > 60 ? w[0].msg.slice(0, 59) + '…' : w[0].msg) + (w.length > 1 ? ` (+${w.length - 1})` : '') : '—'}</td><td class="ops"><button type="button" class="btn btn--quiet" data-cgopen="${esc(c.id)}">Abrir</button><button type="button" class="btn btn--quiet" data-cgdel="${esc(c.id)}">Quitar</button></td></tr>`;
+    return `<tr class="click${state.cg.id === c.id && state.cgOpen ? ' sel' : ''}" data-cgid="${esc(c.id)}"><td data-label="Categoría">${esc(c.padre ? c.padre + ' › ' : '')}<b>${esc(c.nombre)}</b></td><td data-label="Tipo">${esc((Cat.TIPOS[c.tipo] || Cat.TIPOS.otro).label)}</td><td data-label="Estado"><span class="status status--${CG_STATE[st][0]}"><span class="sdot" aria-hidden="true"></span> ${esc(CG_STATE[st][1])}</span></td><td data-label="Avisos">${w.length ? esc(w[0].msg.length > 60 ? w[0].msg.slice(0, 59) + '…' : w[0].msg) + (w.length > 1 ? ` (+${w.length - 1})` : '') : '—'}</td><td class="ops"><button type="button" class="btn btn--quiet" data-cgopen="${esc(c.id)}">Abrir</button><button type="button" class="btn btn--quiet" data-cgdel="${esc(c.id)}">Quitar</button></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 document.addEventListener('input', e => {
