@@ -520,7 +520,7 @@ function create(opts) {
       if (p.canonical !== raw && p.rule !== 'existing.bare-number→piezas' && !suggestions.some(s => s.field === field)) {
         const seed = p.rule.startsWith('seed.');
         const d = decideCorrection({ field, type: 'presentation', kind: seed ? 'seed' : 'alias', rec: seed ? {} : { confidence: 0.6, status: STATUS.OBSERVED } }, state.settings);
-        suggestions.push({ kind: 'presentation', field, type: 'presentation', from: raw, to: p.canonical, rule: p.rule, confidence: 1, level: d.level, levelName: d.name, critical: false, reasons: d.reasons, why: `Regla ${p.rule}: «${raw}» se escribe «${p.canonical}».` });
+        suggestions.push({ kind: 'presentation', field, type: 'presentation', from: raw, to: p.canonical, rule: p.rule, confidence: 1, level: d.level, levelName: d.name, critical: false, reasons: d.reasons, why: `Formato: «${raw}» se escribe «${p.canonical}».` });
       }
     });
     /* Relaciones: marca → laboratorio, marca → sustancia. */

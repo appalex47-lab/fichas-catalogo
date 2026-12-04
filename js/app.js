@@ -787,12 +787,12 @@ function renderProductBar() {
     metric('magento', 'Magento', mg ? `${mg[0]} ${mg[1]}` : '—', mg ? mg[2] : 'info'),
     metric('s360', 'Global 360°', val(g && g.score), g && g.band === 'bloqueado' ? 'bad' : scoreTone(g && g.score))
   ].join('');
-  bar.innerHTML = `<div class="pbar-row"><div class="pbar-id"><span class="pbar-k">PRODUCTO</span>`
+  bar.innerHTML = `<div class="pbar-row"><div class="pbar-id"><span class="pbar-k">Producto</span>`
     + `<span class="pbar-f"><span class="lbl">SKU</span><b>${esc(item.sku || 'sin SKU')}</b></span>`
     + `<span class="pbar-f"><span class="lbl">Marca</span><b>${esc(String(state.v.marca || '').trim() || '—')}</b></span>`
     + `<span class="pbar-f pbar-opt"><span class="lbl">Producto</span><b>${esc(productName(c) || '—')}</b></span>`
     + `<span class="pbar-f pbar-opt"><span class="lbl">Categoría</span><b>${c.emoji} ${esc(c.name)}</b></span></div>`
-    + `<div class="pbar-id"><span class="status status--${st.tone}" title="${esc(st.why)}"><span aria-hidden="true">${st.icon}</span> ${esc(st.label)}</span>${g && g.score != null ? `<span class="pbar-360" title="Score 360°">360° <b>${esc(g.score)}</b></span>` : ''}<span id="save-state" class="save-state" role="status"></span></div></div>`
+    + `<div class="pbar-id"><span class="status status--${st.tone}" title="${esc(st.why)}"><span class="sdot" aria-hidden="true"></span> ${esc(st.label)}</span>${g && g.score != null ? `<span class="pbar-360" title="Score 360°">360° <b>${esc(g.score)}</b></span>` : ''}<span id="save-state" class="save-state" role="status"></span></div></div>`
     + `<p class="hint pbar-why">${esc(st.why)}</p>`;
   const mbox = $('#prod-metrics');
   if (mbox) mbox.innerHTML = `<div class="pbar-metrics" role="group" aria-label="Evaluación del producto">${metrics}</div>`;
@@ -843,7 +843,7 @@ function renderFieldMeta() {
     const st = has ? states[fd.key] : null, val = String(state.v[fd.key] || '').trim();
     let html = '', meta = '';
     if (st) {
-      html += `<span class="fchip fchip--${st.key}"><span aria-hidden="true">${st.icon}</span> ${esc(st.label)}</span>`;
+      html += `<span class="fchip fchip--${st.key}"><span class="sdot sdot--${st.key}" aria-hidden="true"></span> ${esc(st.label)}</span>`;
       if (st.issues.length) html += `<details class="fwhy" data-fopen="${fd.key}"${state.fOpen[fd.key] ? ' open' : ''}><summary>¿Por qué?</summary>${st.issues.slice(0, 3).map(explainBlock).join('')}</details>`;
     }
     if (val) {
@@ -863,7 +863,7 @@ function renderFieldMeta() {
   /* SKU e imagen principal */
   const recs = has && a ? a.s360.recommendations : [];
   const forKind = k => recs.filter(r => { const t = UX.targetFor(r, uxCtx()); return t && t.kind === k; });
-  const chip = (key, icon, label) => `<span class="fchip fchip--${key}"><span aria-hidden="true">${icon}</span> ${esc(label)}</span>`;
+  const chip = (key, icon, label) => `<span class="fchip fchip--${key}"><span class="sdot sdot--${key}" aria-hidden="true"></span> ${esc(label)}</span>`;
   const sk = $('#fm-sku'), im = $('#fm-img');
   if (sk) {
     const iss = forKind('sku');
@@ -1348,7 +1348,7 @@ function renderBulk() {
     ${b.running ? `<p class="status" role="status">${esc(b.progress)}</p>` : ''}
     ${(b.rows.some(r => r.sugg && r.sugg.length)) ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="bulk-apply-sugg" ${b.applySugg ? 'checked' : ''}><span>Aplicar las sugerencias de IA (marca, laboratorio y tipo) al agregar. Quedan marcadas como «IA sin confirmar».</span></label>` : ''}
     <div class="actions">
-      ${aiCand.length && !b.running ? `<button class="btn btn--ai" data-bulk="ai">🤖 Completar ${aiCand.length} filas con IA (≈${Math.ceil(aiCand.length / AI.BATCH)} llamadas)</button>` : ''}
+      ${aiCand.length && !b.running ? `<button class="btn btn--ai" data-bulk="ai">Completar ${aiCand.length} filas con IA (≈${Math.ceil(aiCand.length / AI.BATCH)} llamadas)</button>` : ''}
       ${b.running ? `<button class="btn" data-bulk="cancel">Detener</button>` : ''}
       <button class="btn btn--primary" data-bulk="add" ${ready.length && !b.running ? '' : 'disabled'}>Agregar ${ready.length} a Productos</button>
       <button class="btn btn--quiet" data-bulk="discard" ${b.running ? 'disabled' : ''}>Descartar archivo</button>
@@ -1546,7 +1546,7 @@ function panelEval(a) {
     `<p>${esc(g.global.explain)}</p><div class="tablewrap"><table class="eval-table"><thead><tr><th>Eje</th><th>Valor</th><th>Peso</th><th>Aporte</th></tr></thead><tbody>${rows}</tbody></table></div><p class="hint">${esc(g.global.formula)}</p>`,
     recs.length ? `<ol class="seo-rules">${recs.map(r => recItemHTML(r, null)).join('')}</ol>` : '<p class="hint">Sin recomendaciones: la ficha cumple todo lo evaluado.</p>');
   const num = v => v == null ? '—' : `${v}/100`;
-  return `<div class="seo-box eval-box"><div class="seo-head"><strong>EVALUACIÓN DEL PRODUCTO</strong> ${s360Tag(g)}</div>
+  return `<div class="seo-box eval-box"><div class="seo-head"><strong>Evaluación del producto</strong> ${s360Tag(g)}</div>
     <p class="hint">Cada eje se calcula con reglas verificables, sin IA. Abre uno para ver por qué y qué corregir.</p>
     ${evalSection('health', `Health ${num(h.score)} · ${esc(h.band || '')}`, healthBody)}
     ${evalSection('seo', `SEO ${num(s && s.score.total)} · ${esc(s ? s.statusLabel : 'sin evaluar')}`, seoBody)}

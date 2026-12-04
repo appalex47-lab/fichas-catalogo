@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/styles.css?v=45.1">
+<link rel="stylesheet" href="styles/styles.css?v=45.2">
 </head>
 <body>
 <a class="skip" href="#h-prod">Saltar al contenido</a>
@@ -56,7 +56,7 @@
     <summary>¿Cómo se usa esta herramienta?</summary>
     <div class="help-body">
       <p><b>1.</b> Elige la categoría. <b>2.</b> Captura los datos, o pega el SKU sucio en «Rellenar desde datos crudos». <b>3.</b> Revisa las pestañas Título, Merchant Center, Magento y Meta y alt. <b>4.</b> Pulsa «Agregar a Productos». <b>5.</b> Exporta el CSV para Magento.</p>
-      <p>Abajo a la derecha tienes el botón <b>🤖 Asistente</b> para resolver dudas de uso. Junto a cada aviso, el botón <b>¿Por qué?</b> te lo explica al momento, sin usar la IA. El botón <b>Reglas</b> (libro, junto al engrane) abre el documento con las reglas de construcción de las fichas, para Regulatorio. La IA necesita tu llave de Cohere, que se agrega en el engrane de arriba a la derecha (Ajustes, pestaña IA).</p>
+      <p>Abajo a la derecha tienes el botón <b>Asistente</b> para resolver dudas de uso. Junto a cada aviso, el botón <b>¿Por qué?</b> te lo explica al momento, sin usar la IA. El botón <b>Reglas</b> (libro, junto al engrane) abre el documento con las reglas de construcción de las fichas, para Regulatorio. La IA necesita tu llave de Cohere, que se agrega en el engrane de arriba a la derecha (Ajustes, pestaña IA).</p>
     </div>
   </details>
 
@@ -83,8 +83,8 @@
         <div class="thumbs" id="photo-thumbs"></div>
         <div class="actions" style="margin-top:0">
           <button class="btn" id="extract">Extraer campos</button>
-          <button class="btn btn--ai" id="ai-extract">🤖 Completar con IA</button>
-          <button class="btn btn--ai" id="ai-photo" disabled>🤖 Extraer de las fotos</button>
+          <button class="btn btn--ai" id="ai-extract">Completar con IA</button>
+          <button class="btn btn--ai" id="ai-photo" disabled>Extraer de las fotos</button>
         </div>
         <p class="status" id="extract-status" role="status" aria-live="polite"></p>
         <div class="ai-suggest" id="ai-suggest"></div>
@@ -487,38 +487,38 @@
     </section>
   </div>
 </aside>
-<button class="btn btn--ai ai-fab" id="asst-open">🤖 Asistente</button>
+<button class="btn btn--ai ai-fab" id="asst-open"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg> Asistente</button>
 <aside class="asst" id="asst" hidden aria-label="Asistente de uso">
-  <div class="asst-head"><span>🤖 Asistente de uso <span class="asst-count" id="asst-count"></span></span><button class="btn btn--quiet" id="asst-close" aria-label="Cerrar el asistente">✕</button></div>
+  <div class="asst-head"><span>Asistente de uso <span class="asst-count" id="asst-count"></span></span><button class="btn btn--quiet" id="asst-close" aria-label="Cerrar el asistente">✕</button></div>
   <div class="asst-msgs" id="asst-msgs" aria-live="polite"></div>
   <div class="asst-chips" id="asst-chips"></div>
   <div class="asst-form"><textarea id="asst-in" placeholder="Pregunta cómo usar la herramienta" aria-label="Pregunta"></textarea><button class="btn btn--primary" id="asst-send">Enviar</button></div>
   <p class="asst-note">Las respuestas de IA pueden fallar. Para temas regulatorios, consulta a Regulatorio.</p>
 </aside>
-<script src="js/logic.js?v=45.1"></script>
-<script src="js/catalog.js?v=45.1"></script>
-<script src="js/clasif.js?v=45.1"></script>
-<script src="js/quality.js?v=45.1"></script>
-<script src="js/normalization.js?v=45.1"></script>
-<script src="js/anomalies.js?v=45.1"></script>
-<script src="js/canonical.js?v=45.1"></script>
-<script src="js/health.js?v=45.1"></script>
-<script src="js/integration.js?v=45.1"></script>
-<script src="js/sync.js?v=45.1"></script>
-<script src="js/connector.js?v=45.1"></script>
-<script src="js/assist.js?v=45.1"></script>
-<script src="js/ai.js?v=45.1"></script>
-<script src="js/rules.js?v=45.1"></script>
-<script src="js/seo.js?v=45.1"></script>
-<script src="js/content.js?v=45.1"></script>
-<script src="js/magento-readiness.js?v=45.1"></script>
-<script src="js/score360.js?v=45.1"></script>
-<script src="js/knowledge-db.js?v=45.1"></script>
-<script src="js/knowledge.js?v=45.1"></script>
-<script src="js/bulk.js?v=45.1"></script>
-<script src="js/backup.js?v=45.1"></script>
-<script src="js/categorias.js?v=45.1"></script>
-<script src="js/ux.js?v=45.1"></script>
-<script src="js/app.js?v=45.1"></script>
+<script src="js/logic.js?v=45.2"></script>
+<script src="js/catalog.js?v=45.2"></script>
+<script src="js/clasif.js?v=45.2"></script>
+<script src="js/quality.js?v=45.2"></script>
+<script src="js/normalization.js?v=45.2"></script>
+<script src="js/anomalies.js?v=45.2"></script>
+<script src="js/canonical.js?v=45.2"></script>
+<script src="js/health.js?v=45.2"></script>
+<script src="js/integration.js?v=45.2"></script>
+<script src="js/sync.js?v=45.2"></script>
+<script src="js/connector.js?v=45.2"></script>
+<script src="js/assist.js?v=45.2"></script>
+<script src="js/ai.js?v=45.2"></script>
+<script src="js/rules.js?v=45.2"></script>
+<script src="js/seo.js?v=45.2"></script>
+<script src="js/content.js?v=45.2"></script>
+<script src="js/magento-readiness.js?v=45.2"></script>
+<script src="js/score360.js?v=45.2"></script>
+<script src="js/knowledge-db.js?v=45.2"></script>
+<script src="js/knowledge.js?v=45.2"></script>
+<script src="js/bulk.js?v=45.2"></script>
+<script src="js/backup.js?v=45.2"></script>
+<script src="js/categorias.js?v=45.2"></script>
+<script src="js/ux.js?v=45.2"></script>
+<script src="js/app.js?v=45.2"></script>
 </body>
 </html>
