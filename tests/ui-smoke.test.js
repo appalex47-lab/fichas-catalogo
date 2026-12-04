@@ -177,7 +177,7 @@ test('SEO: lote con promedio, mínimo, máximo y filtros por estado', { skip }, 
   const a = boot();
   a.addMed('S1', 'Tempra', '30'); a.addMed('S2', 'Dolofin', '20'); a.addMed('S3', 'Dolo Neurobion', '10');
   assert.match(a.d.querySelector('.seo-health').textContent, /promedio \d+\/100/);
-  assert.match(a.d.querySelector('.seo-health').textContent, /Mínimo \d+, máximo \d+/);
+  assert.match(a.d.querySelector('.seo-health').textContent, /mínimo \d+, máximo \d+/);
   const chips = [...a.d.querySelectorAll('.chip')].map(c => c.textContent);
   for (const t of ['SEO crítico', 'SEO por revisar', 'SEO pendiente', 'SEO sin evaluar']) assert.ok(chips.some(c => c.startsWith(t)), t);
   assert.ok(a.rows().every(r => /\d+/.test((r.querySelector('.lmetrics span[title="SEO"]') || {}).textContent || '')), 'cada fila lleva su SEO');

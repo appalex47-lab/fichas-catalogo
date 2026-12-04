@@ -18,7 +18,6 @@ const DIMENSIONS = Object.freeze({
 });
 
 function clamp(n, min = 0, max = 100) { return Math.max(min, Math.min(max, Number.isFinite(n) ? n : min)); }
-function countBy(reports, predicate) { return reports.reduce((n, r) => n + (predicate(r) ? 1 : 0), 0); }
 
 function dimensionPenalty(issues, codes) {
   return (issues || []).reduce((sum, issue) => {

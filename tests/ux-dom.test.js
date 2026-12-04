@@ -13,7 +13,7 @@ test('UX: al abrir la app se ve dónde estoy, qué producto y qué hacer', { ski
   assert.ok(a.d.querySelector('.railutil [data-nav="conocimiento"]'), 'Conocimiento vive en la bandeja de utilidades');
   assert.equal(a.d.querySelector('#mainnav [aria-current="true"]').dataset.nav, 'captura');
   assert.match(a.text('#prod-bar'), /PRODUCTO/);
-  assert.match(a.text('#prod-bar .status'), /BORRADOR/);
+  assert.match(a.text('#prod-bar .status'), /BORRADOR/i);
   assert.match(a.text('#prod-guide'), /Empieza por capturar la marca/);
   assert.match(a.text('#live'), /Aquí aparecerán el título/);
   assert.deepEqual(a.errors, []);
@@ -36,7 +36,7 @@ test('UX: producto incompleto muestra estado, scores y «Qué hacer ahora» con 
 test('UX: «Corregir» lleva al campo, lo enfoca, lo resalta y abre la explicación', { skip }, () => {
   const a = boot();
   a.fillMed('Tempra', '30', null);                 // completo pero sin SKU → bloqueo de Magento
-  assert.match(a.text('#prod-bar .status'), /BORRADOR/);
+  assert.match(a.text('#prod-bar .status'), /BORRADOR/i);
   assert.match(a.text('#prod-guide .nba'), /SKU/);
   a.d.querySelector('#prod-guide .nba [data-goto]').click();
   assert.equal(a.d.activeElement.id, 'sku');
@@ -81,7 +81,7 @@ test('UX: el estado de guardado cambia de «sin guardar» a «Guardado» y el pr
   assert.match(a.toast(), /Producto guardado\./);
   await wait(30);
   assert.match(a.text('#save-state'), /Guardado/);
-  assert.match(a.text('#lote-body tbody tr .status'), /LISTO PARA APROBACIÓN/);
+  assert.match(a.text('#lote-body tbody tr .status'), /LISTO PARA APROBACIÓN/i);
   assert.match(a.text('#lote-body tbody tr .lmetrics'), /H\s*\d+\s*S\s*\d+\s*C\s*\d+\s*M\s*\S+\s*360°\s*\d+/);
   assert.deepEqual(a.errors, []);
 });
@@ -90,7 +90,7 @@ test('UX: producto bloqueado en Productos queda BLOQUEADO, cuenta como error y n
   const a = boot();
   a.addMed('', 'Tempra', '30');                     // sin SKU
   a.d.querySelector('[data-edit]').click();
-  assert.match(a.text('#lote-body tbody tr .status'), /BLOQUEADO/);
+  assert.match(a.text('#lote-body tbody tr .status'), /BLOQUEADO/i);
   assert.equal(a.d.querySelectorAll('#lote-body [data-approve]').length, 0);
   a.d.querySelector('#lote-body [data-filter="ux_errores"]').click();
   assert.equal(a.rows().length, 1);
@@ -101,14 +101,14 @@ test('UX: aprobar, retirar al editar y volver a aprobar', { skip }, async () => 
   a.addMed('A1', 'Tempra', '30');
   a.d.querySelector('#lote-body [data-approve]').click();
   assert.match(a.toast(), /Producto aprobado/);
-  assert.match(a.text('#lote-body tbody tr .status'), /APROBADO/);
+  assert.match(a.text('#lote-body tbody tr .status'), /APROBADO/i);
   a.d.querySelector('[data-edit]').click();
-  assert.match(a.text('#prod-bar .status'), /APROBADO/);
+  assert.match(a.text('#prod-bar .status'), /APROBADO/i);
   a.fill('f-contenido', '31');
-  assert.match(a.text('#prod-bar .status'), /BORRADOR/, 'al cambiar un dato la aprobación deja de valer');
+  assert.match(a.text('#prod-bar .status'), /BORRADOR/i, 'al cambiar un dato la aprobación deja de valer');
   assert.match(a.text('#prod-guide'), /Ver historial/);
   a.d.getElementById('add').click();
-  assert.match(a.text('#lote-body tbody tr .status'), /LISTO PARA APROBACIÓN/);
+  assert.match(a.text('#lote-body tbody tr .status'), /LISTO PARA APROBACIÓN/i);
 });
 
 test('UX: eliminar pide confirmación y se puede cancelar', { skip }, async () => {
@@ -216,7 +216,7 @@ test('UX: «Ver» expande el detalle del producto con qué hacer y Corregir lo l
   a.addMed('', 'Tempra', '30');
   a.d.querySelector('#lote-body [data-toggle]').click();
   assert.equal(a.d.querySelectorAll('#lote-body .lrow-detail').length, 1);
-  assert.match(a.text('#lote-body .lrow-detail'), /BLOQUEADO/);
+  assert.match(a.text('#lote-body .lrow-detail'), /BLOQUEADO/i);
   assert.match(a.text('#lote-body .lrow-detail'), /Qué hacer ahora/);
   a.d.querySelector('#lote-body [data-fix]').click();
   assert.equal(a.d.activeElement.id, 'sku');
@@ -380,7 +380,7 @@ test('UX: cargar. El lote, la edición y la aprobación sobreviven a una recarga
   a.d.querySelector('#lote-body [data-approve]').click();
   const b = boot(a.ls());
   assert.equal(b.count(), '1');
-  assert.match(b.text('#lote-body tbody tr .status'), /APROBADO/);
+  assert.match(b.text('#lote-body tbody tr .status'), /APROBADO/i);
   assert.deepEqual(b.errors, []);
 });
 

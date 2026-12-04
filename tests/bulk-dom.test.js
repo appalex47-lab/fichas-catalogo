@@ -20,7 +20,7 @@ const click = (a, sel) => a.d.querySelector(sel).click();
 test('masivo: el resumen propone la vía con la evidencia de Productos y exige confirmar el dato regulatorio', { skip }, async () => {
   const a = await setup();
   assert.ok(a.d.querySelector('#lote-body .bulk-box'), 'aparece el resumen');
-  assert.match(a.text('#lote-body .bulk-box'), /2 producto\(s\) sin vía de administración/);
+  assert.match(a.text('#lote-body .bulk-box'), /2 productos sin vía de administración/);
   assert.equal(a.d.querySelector('[data-bk="apply"]'), null, 'vía no tiene «aplicar a todos»');
   click(a, '[data-bk="list"]');
   const dlg = a.d.getElementById('bulk-dlg');
@@ -78,7 +78,7 @@ test('masivo: Conocimiento propone el laboratorio de una marca conocida y se apl
   await wait(1500);
   const btn = a.d.querySelector('[data-bk="apply"]');
   assert.ok(btn, 'aparece «Aplicar» para el laboratorio');
-  assert.match(a.text('#lote-body .bulk-box'), /2 producto\(s\) sin laboratorio/);
+  assert.match(a.text('#lote-body .bulk-box'), /2 productos sin laboratorio/);
   btn.click(); await wait(200);
   assert.equal(labOf(a, 'K2'), 'Genomma'); assert.equal(labOf(a, 'K3'), 'Genomma');
   assert.match(a.text('#lote-body .bulk-box'), /Último cambio masivo/);
@@ -133,7 +133,7 @@ test('masivo: las mayúsculas sostenidas se proponen en el resumen y se aplican 
   const mk = (id, sku, marca, lab) => ({ id, sku, cat: 'med', img: '', ai: {}, v: { marca, concentracion: '10 mg', principio: 'Omeprazol', forma: 'Cápsulas', contenido: '14', laboratorio: lab, via: 'Oral', receta: 'no' } });
   const a = boot({ 'fichas.lote.v1': JSON.stringify([mk('1', 'A1', 'ASOFLON DUO', 'ASOFARMA'), mk('2', 'A2', 'Avastin', 'ASOFARMA')]) });
   await wait(1200);
-  assert.match(a.text('#lote-body .bulk-box'), /2 producto\(s\) dicen ASOFARMA → Asofarma/);
+  assert.match(a.text('#lote-body .bulk-box'), /2 productos dicen ASOFARMA → Asofarma/);
   assert.match(a.text('#lote-body .bulk-box'), /mayúsculas sostenidas/);
   const btn = [...a.d.querySelectorAll('#lote-body .fix')].find(f => /ASOFARMA/.test(f.textContent)).querySelector('[data-bk="apply"]');
   btn.click(); await wait(300);

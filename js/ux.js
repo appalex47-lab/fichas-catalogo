@@ -24,11 +24,11 @@ const asArr = x => Array.isArray(x) ? x : [];
 
 /* ---------- 1. Estado visual DERIVADO del producto ---------- */
 const STATUS = Object.freeze({
-  BORRADOR: { key: 'BORRADOR', label: 'BORRADOR', icon: '✎', tone: 'info' },
-  EN_REVISION: { key: 'EN_REVISION', label: 'EN REVISIÓN', icon: '⚠', tone: 'warn' },
-  LISTO_PARA_APROBACION: { key: 'LISTO_PARA_APROBACION', label: 'LISTO PARA APROBACIÓN', icon: '✓', tone: 'ok' },
-  APROBADO: { key: 'APROBADO', label: 'APROBADO', icon: '✔', tone: 'ok' },
-  BLOQUEADO: { key: 'BLOQUEADO', label: 'BLOQUEADO', icon: '⛔', tone: 'bad' }
+  BORRADOR: { key: 'BORRADOR', label: 'Borrador', icon: '✎', tone: 'info' },
+  EN_REVISION: { key: 'EN_REVISION', label: 'En revisión', icon: '●', tone: 'warn' },
+  LISTO_PARA_APROBACION: { key: 'LISTO_PARA_APROBACION', label: 'Listo para aprobación', icon: '✓', tone: 'ok' },
+  APROBADO: { key: 'APROBADO', label: 'Aprobado', icon: '✔', tone: 'ok' },
+  BLOQUEADO: { key: 'BLOQUEADO', label: 'Bloqueado', icon: '●', tone: 'bad' }
 });
 
 /* Clases de recomendación (las mismas de Score 360) y su orden para «qué hacer ahora». */
