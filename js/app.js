@@ -442,10 +442,26 @@ function evalItem(it, keep, resIn) {
   const health = Health.scoreReport(quality, canonical);
   return { res, tag: statusOf(res), lang: langCount(L), ia: unconfirmed(it.ai), quality, canonical, health };
 }
-const tagsHTML = e => `<span class="tag tag--${e.tag[0]}">${esc(e.tag[1])}</span>` + (e.quality.status !== 'listo' ? ` <span class="tag tag--${e.quality.status === 'critico' ? 'bad' : 'warn'}">Calidad: ${e.quality.counts.error} errores / ${e.quality.counts.warning} avisos</span>` : '') + (e.lang ? ` <span class="tag tag--warn">Revisar lenguaje</span>` : '') + (e.ia ? ` <span class="tag tag--ai">IA sin confirmar</span>` : '') + (e.canonical?.schema ? ` <span class="tag tag--quiet" title="Modelo canónico ${esc(e.canonical.version || '')}">Modelo canónico</span>` : '');
+const tagsHTML = e => `<span class="tag tag--${e.tag[0]}">${esc(e.tag[1])}</span>` + (e.quality.status !== 'listo' ? ` <span class="tag tag--${e.quality.status === 'critico' ? 'bad' : 'warn'}">${qualityText(e.quality.counts)}</span>` : '') + (e.lang ? ` <span class="tag tag--warn">Revisar lenguaje</span>` : '') + (e.ia ? ` <span class="tag tag--ai">IA sin confirmar</span>` : '') + (e.canonical?.schema ? ` <span class="tag tag--quiet" title="Modelo canónico ${esc(e.canonical.version || '')}">Modelo canónico</span>` : '');
 /* Productos que se ven: el filtro de estado, la búsqueda por SKU o nombre (sin importar mayúsculas ni acentos) y el orden elegido.
  * «Más nuevos» es el orden en que se agregaron: el último agregado va primero. */
 const loteFold = t => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/* Iconos de línea (un solo trazo y tamaño) para las categorías de la tabla. */
+const CAT_ICON = (() => {
+  const p = d => `<svg class="ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return {
+    med: p('<path d="M10.5 3.5a4 4 0 0 1 5.7 5.7l-7 7a4 4 0 0 1-5.7-5.7z"/><path d="M7 7l5.5 5.5"/>'),
+    dis: p('<path d="M2.5 10h4l2-4.5 3 9 2-4.5h4"/>'),
+    cos: p('<rect x="7" y="2.5" width="6" height="3" rx="1"/><path d="M6 8.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v7.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/>'),
+    sup: p('<path d="M4 16c0-7 4-11 12-12 0 8-4 12-11 12z"/><path d="M4 16c3-4 5-6 8-8"/>'),
+    beb: p('<path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/>'),
+    hig: p('<circle cx="7" cy="12.5" r="3"/><circle cx="13.5" cy="8" r="2"/><circle cx="14" cy="14.5" r="1.5"/>'),
+    acc: p('<path d="M3 6l7-3 7 3v8l-7 3-7-3z"/><path d="M3 6l7 3 7-3M10 9v8"/>')
+  };
+})();
+const catIcon = (id, fallback) => CAT_ICON[id] || fallback;
+const qualityText = c => { const a = [c.error ? pl(c.error, 'error', 'errores') : '', c.warning ? pl(c.warning, 'aviso', 'avisos') : ''].filter(Boolean); return a.length ? `Calidad: ${a.join(' y ')}` : 'Calidad por revisar'; };
 /* Marcas de carga: dónde ya está implementado cada SKU (con la fecha) y cuándo se creó. Son solo para control: no cambian datos ni la aprobación. */
 const IMPL = { magento: 'Magento', merchant: 'Merchant Center' };
 const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -598,7 +614,7 @@ function renderLote() {
   const num = v => (v == null ? '—' : v);
   const metricsFull = e => `<div class="lmetrics"><span>Health <b>${num(e.health.score)}</b></span><span>SEO <b>${num(e.seo && e.seo.score && e.seo.score.total)}</b></span><span>Contenido <b>${num(e.content && e.content.score && e.content.score.total)}</b></span><span>Magento <b>${e.magento ? esc((MAG_SHORT[e.magento.state] || [])[1] || '—') : '—'}</b></span><span>360° <b>${num(e.s360 && e.s360.global && e.s360.global.score)}</b></span></div>`;
   /* Compacta: letras con el nombre completo al pasar el cursor, para que quepa en una línea. */
-  const metricsCompact = e => { const ms = e.magento ? (MAG_SHORT[e.magento.state] || []) : []; return `<div class="lmetrics lmetrics--c"><span title="Health">H <b>${num(e.health.score)}</b></span><span title="SEO">S <b>${num(e.seo && e.seo.score && e.seo.score.total)}</b></span><span title="Contenido">C <b>${num(e.content && e.content.score && e.content.score.total)}</b></span><span title="Magento: ${esc(ms[1] || '—')}">M <b>${esc(ms[0] || '—')}</b></span><span title="Score 360°">360° <b>${num(e.s360 && e.s360.global && e.s360.global.score)}</b></span></div>`; };
+  const metricsCompact = e => { const ms = e.magento ? (MAG_SHORT[e.magento.state] || []) : []; return `<div class="lmetrics lmetrics--c"><span title="Health">H <b>${num(e.health.score)}</b></span><span title="SEO">S <b>${num(e.seo && e.seo.score && e.seo.score.total)}</b></span><span title="Contenido">C <b>${num(e.content && e.content.score && e.content.score.total)}</b></span><span title="Magento: ${esc(ms[1] || '—')}">M <b>${ms[0] ? `<span class="sdot sdot--${esc(ms[2])}" aria-hidden="true"></span><span class="sr-only">${esc(ms[1])}</span>` : '—'}</b></span><span title="Score 360°">360° <b>${num(e.s360 && e.s360.global && e.s360.global.score)}</b></span></div>`; };
   const metrics = e => state.dens === 'compact' ? metricsCompact(e) : metricsFull(e);
   const relLine = it => {
     const r = relMap.get(String(it.sku || '').toLowerCase());
@@ -624,8 +640,8 @@ function renderLote() {
   const rowHTML = x => {
     const compact = state.dens === 'compact';
     const { it, e } = x, open = drawerMode() ? state.loteDrawer === it.id : state.loteOpen.has(it.id);
-    return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${e.res.c.emoji}</span>` : `${e.res.c.emoji} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}${implTags(it)}${createdOf(it) ? `<div class="hint">Creado ${esc(dmy(createdOf(it)))}</div>` : ''}</td>`
-      + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span aria-hidden="true">${e.ux.icon}</span> ${esc(e.ux.label)}</span> ${tagsHTML(e)}${waitTag(it)}</td>`
+    return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${catIcon(it.cat, e.res.c.emoji)}</span>` : `${catIcon(it.cat, e.res.c.emoji)} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}${implTags(it)}${createdOf(it) ? `<div class="hint">Creado ${esc(dmy(createdOf(it)))}</div>` : ''}</td>`
+      + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span class="sdot" aria-hidden="true"></span> ${esc(e.ux.label)}</span> ${tagsHTML(e)}${waitTag(it)}</td>`
       + `<td data-label="Evaluación">${metrics(e)}</td><td data-label="Avisos">${anomTags(e)}</td>`
       + `<td class="ops">${e.ia ? `<button type="button" class="btn btn--ai" data-aiok="${it.id}">Confirmar IA</button>` : ''}`
       + `<button type="button" class="btn btn--quiet" data-toggle="${esc(it.id)}" aria-expanded="${open}">${open ? 'Ocultar' : 'Ver'}</button>`
@@ -657,9 +673,13 @@ function renderLote() {
       kpi('Contenido', contentSum.average) +
       kpi('Score 360°', s360Sum.average) +
     `</div>` +
-    `<p class="mag-line"><strong>Magento:</strong> ${magSum.ready} listo(s), ${magSum.readyWithWarnings} con advertencias, ${magSum.blocked} bloqueado(s)${s360Sum.magento == null ? '' : ` · promedio de diagnóstico ${s360Sum.magento}`}</p>` +
-    `<p class="hint seo-health" aria-label="SEO de los productos">${healthSummary.total ? `Health: rango ${healthSummary.min}–${healthSummary.max}. ${healthSummary.bands.critica} crítica(s), ${healthSummary.bands.revisar} para revisar, ${healthSummary.bands.buena + healthSummary.bands.excelente} en buen estado. ` : 'Health: sin productos evaluados. '}SEO: ${seoSum.average == null ? '—' : `promedio ${seoSum.average}/100`}. ${seoSum.evaluados ? `Mínimo ${seoSum.min}, máximo ${seoSum.max}. ` : 'Sin productos evaluados. '}${seoSum.byStatus.critico} crítico(s), ${seoSum.byStatus.revisar} por revisar, ${seoSum.byStatus.pendiente} pendiente(s), ${seoSum.byStatus.sin_evaluar} sin evaluar.</p>` +
-    `<p class="hint">Contenido: ${contentSum.average == null ? '—' : `promedio ${contentSum.average}/100`}, ${contentSum.byStatus.critico} con contenido crítico. Score 360°: ${s360Sum.average == null ? '—' : `promedio ${s360Sum.average}/100`}, ${s360Sum.bands.critica || 0} con 360 crítico.</p>` +
+    `<p class="mag-line"><strong>Magento:</strong> ${pl(magSum.ready, 'listo', 'listos')}, ${magSum.readyWithWarnings} con advertencias, ${pl(magSum.blocked, 'bloqueado', 'bloqueados')}${s360Sum.magento == null ? '' : ` · promedio de diagnóstico ${s360Sum.magento}`}</p>` +
+    `<dl class="readout" aria-label="Detalle de la calidad de los productos">` +
+      `<dt>Health</dt><dd>${healthSummary.total ? `rango ${healthSummary.min}–${healthSummary.max} · ${pl(healthSummary.bands.critica, 'crítico', 'críticos')} · ${healthSummary.bands.revisar} para revisar · ${healthSummary.bands.buena + healthSummary.bands.excelente} en buen estado` : 'sin productos evaluados'}</dd>` +
+      `<dt>SEO</dt><dd class="seo-health">${seoSum.average == null ? '—' : `promedio ${seoSum.average}/100`}${seoSum.evaluados ? ` · mínimo ${seoSum.min}, máximo ${seoSum.max}` : ' · sin productos evaluados'} · ${pl(seoSum.byStatus.critico, 'crítico', 'críticos')} · ${seoSum.byStatus.revisar} por revisar · ${pl(seoSum.byStatus.pendiente, 'pendiente', 'pendientes')} · ${seoSum.byStatus.sin_evaluar} sin evaluar</dd>` +
+      `<dt>Contenido</dt><dd>${contentSum.average == null ? '—' : `promedio ${contentSum.average}/100`} · ${contentSum.byStatus.critico} con contenido crítico</dd>` +
+      `<dt>Score 360°</dt><dd>${s360Sum.average == null ? '—' : `promedio ${s360Sum.average}/100`} · ${s360Sum.bands.critica || 0} en estado crítico</dd>` +
+    `</dl>` +
     `</div>`;
   body.innerHTML =
     `<details class="plain audit-box"><summary>Trazabilidad de los productos (${state.audit.length} eventos guardados)</summary><p class="hint">La trazabilidad registra cambios relevantes sin almacenar valores sensibles adicionales.</p>${auditRows ? `<ul>${auditRows}</ul>` : '<p class="hint">Todavía no hay eventos.</p>'}</details>` +
@@ -3421,7 +3441,7 @@ function bulkPanelHtml(all) {
   const groups = bulkGroups();
   const rows = groups.map(g => {
     const def = Bulk.byKey(g.key), k = g.ids.length;
-    const what = g.from ? `<b>${k} producto(s)</b> dicen <code>${esc(g.from)}</code> → <code>${esc(Bulk.show(def, g.to))}</code>` : `<b>${k} producto(s)</b> sin ${esc(def.label.toLowerCase())} → <code>${esc(Bulk.show(def, g.to))}</code>`;
+    const what = g.from ? `<b>${pl(k, 'producto', 'productos')}</b> ${k === 1 ? 'dice' : 'dicen'} <code>${esc(g.from)}</code> → <code>${esc(Bulk.show(def, g.to))}</code>` : `<b>${pl(k, 'producto', 'productos')}</b> sin ${esc(def.label.toLowerCase())} → <code>${esc(Bulk.show(def, g.to))}</code>`;
     const ev = g.evidence && g.evidence.length ? g.evidence.join('. ') + '.' : (g.why || '');
     const reg = g.reg || def.reg;
     return `<div class="fix" data-g="${esc(g.id)}"><span class="tag tag--${reg ? 'warn' : 'info'}">${esc(def.label)}</span><div>${what}<div class="hint">${esc(ev)}${reg ? ' Dato regulatorio: se revisa producto por producto y se confirma.' : ''}</div></div>`
@@ -3431,14 +3451,14 @@ function bulkPanelHtml(all) {
   const autoHtml = autoRows.length ? `<details class="plain"><summary>Se corrigieron solas (${state.kAuto.length})</summary><div class="tablewrap"><table class="lote-table"><thead><tr><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Después</th><th scope="col">Productos</th></tr></thead><tbody>${autoRows.slice(0, 15).map(r => `<tr><td data-label="Campo">${esc(((Object.values(CATS).map(c => c.fields.find(x => x.key === r.c.field)).find(Boolean)) || { label: r.c.field }).label)}</td><td data-label="Antes"><code>${esc(r.c.original)}</code></td><td data-label="Después"><code>${esc(r.c.corrected)}</code></td><td data-label="Productos">${r.n}</td></tr>`).join('')}</tbody></table></div><p class="hint">Reglas seguras y equivalencias que ya confirmaste. Se pueden revertir desde la pestaña Conocimiento.</p></details>` : '';
   const undo = state.bulkUndo ? `<p class="hint">Último cambio masivo: ${esc(state.bulkUndo.label)}. <button type="button" class="linkbtn" data-bk="undo">Deshacer</button></p>` : '';
   return `<details class="plain bulk-box" open><summary>Resumen de productos y correcciones</summary>`
-    + `<p class="mag-line"><strong>${n.bloqueado}</strong> bloqueado(s) · <strong>${n.revisar}</strong> por revisar · <strong>${n.listo}</strong> listos para aprobar · <strong>${n.aprobado}</strong> aprobado(s) · <strong>${falta}</strong> con datos faltantes</p>`
+    + `<p class="mag-line"><strong>${n.bloqueado}</strong> ${n.bloqueado === 1 ? 'bloqueado' : 'bloqueados'} · <strong>${n.revisar}</strong> por revisar · <strong>${n.listo}</strong> ${n.listo === 1 ? 'listo' : 'listos'} para aprobar · <strong>${n.aprobado}</strong> ${n.aprobado === 1 ? 'aprobado' : 'aprobados'} · <strong>${falta}</strong> con datos faltantes</p>`
     + (groups.length ? `<h3>Correcciones sugeridas (${groups.length})</h3><p class="hint">Salen de lo que Conocimiento sabe y de los demás productos de estos productos. Nada se aplica solo: tú eliges.</p><div class="fixes">${rows}</div>` : '<p class="hint">Conocimiento no tiene correcciones sugeridas para estos productos.</p>')
     + autoHtml + undo + `</details>`;
 }
 function bulkBarHtml(rows) {
   if (!Bulk || !state.lote.length) return '';
   const k = state.sel.size;
-  return `<div class="bk-bar" role="group" aria-label="Cambios masivos"><span id="bk-count" role="status">${k} marcado(s)</span>`
+  return `<div class="bk-bar" role="group" aria-label="Cambios masivos"><span id="bk-count" role="status">${pl(k, 'marcado', 'marcados')}</span>`
     + `<button type="button" class="btn btn--quiet" data-bk="selfilt">Marcar los ${rows.length} filtrados</button>`
     + `<button type="button" class="btn btn--quiet" data-bk="clearsel"${k ? '' : ' disabled'}>Quitar marcas</button>`
     + `<button type="button" class="btn" data-bk="change"${k ? '' : ' disabled'}>Cambiar un campo…</button>`
@@ -3560,7 +3580,7 @@ $('#lote-body').addEventListener('toggle', e => { const g = e.target.closest && 
 $('#lote-body').addEventListener('change', e => {
   const c = e.target.closest && e.target.closest('input[data-bksel]'); if (!c) return;
   c.checked ? state.sel.add(c.dataset.bksel) : state.sel.delete(c.dataset.bksel);
-  const n = $('#bk-count'); if (n) n.textContent = `${state.sel.size} marcado(s)`;
+  const n = $('#bk-count'); if (n) n.textContent = pl(state.sel.size, 'marcado', 'marcados');
   document.querySelectorAll('#lote-body [data-bk="clearsel"],#lote-body [data-bk="change"],#lote-body [data-bk="approve"],#lote-body [data-bk="impl"]').forEach(b => { b.disabled = !state.sel.size; });
 });
 $('#lote-body').addEventListener('click', e => {
