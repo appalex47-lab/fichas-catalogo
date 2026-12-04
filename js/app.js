@@ -1433,11 +1433,6 @@ function metaShortUI(m) {
 const metaWarns = m => m.warns.length ? `<div class="note note--warn"><p><strong>Revisar</strong></p><ul>${m.warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : '';
 const SEV_LABEL = { error: 'Error', warning: 'Aviso', info: 'Informativo' };
 const seoStatusCls = st => ({ critico: 'bad', revisar: 'warn', pendiente: 'info', listo: 'ok', sin_evaluar: 'info' }[st] || 'info');
-const seoTag = ev => ev ? `<span class="tag tag--${seoStatusCls(ev.status)}" title="${esc(ev.statusLabel)}">SEO ${ev.score.total == null ? '—' : ev.score.total}</span>` : '';
-const contentStatusCls = st => ({ critico: 'bad', revisar: 'warn', listo: 'ok', sin_evaluar: 'info' }[st] || 'info');
-const contentTag = ev => ev ? `<span class="tag tag--${contentStatusCls(ev.status)}" title="${esc(ev.statusLabel)}">Contenido ${ev.score.total == null ? '—' : ev.score.total}</span>` : '';
-const MAG_CLS = { READY: 'ok', READY_WITH_WARNINGS: 'warn', BLOCKED: 'bad' };
-const magentoTag = m => m ? `<span class="tag tag--${MAG_CLS[m.state] || 'info'}" title="Score diagnóstico ${m.score}/100. El estado manda sobre el score.">Magento: ${esc(m.stateLabel)}</span>` : '';
 const s360Cls = b => ({ excelente: 'ok', buena: 'ok', revisar: 'warn', critica: 'bad', bloqueado: 'bad' }[b] || 'info');
 const s360Tag = r => r && r.global ? `<span class="tag tag--${s360Cls(r.global.band)}" title="${esc(r.global.explain)}">360° ${r.global.score == null ? '—' : r.global.score}</span>` : '';
 const pts = n => String(Math.round(n * 10) / 10);
@@ -2752,7 +2747,6 @@ $('#cl-body').addEventListener('click', async e => {
 const saveCatalog = () => persist('fichas.catalog.v1', state.catalog);
 const catalogNow = () => new Date().toISOString();
 const catalogRes = it => { try { return computeFor(it.cat, it.v, keepSet(), state.meta); } catch (e) { return null; } };
-const catalogTitle = it => { const r = catalogRes(it); return r ? r.title.title : ((it.v && it.v.marca) || it.sku); };
 function catalogSync(items) {
   const touched = [];
   items.forEach(it => {
