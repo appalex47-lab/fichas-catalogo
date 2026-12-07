@@ -133,8 +133,8 @@ test('masivo: las mayúsculas sostenidas se proponen en el resumen y se aplican 
   const mk = (id, sku, marca, lab) => ({ id, sku, cat: 'med', img: '', ai: {}, v: { marca, concentracion: '10 mg', principio: 'Omeprazol', forma: 'Cápsulas', contenido: '14', laboratorio: lab, via: 'Oral', receta: 'no' } });
   const a = boot({ 'fichas.lote.v1': JSON.stringify([mk('1', 'A1', 'ASOFLON DUO', 'ASOFARMA'), mk('2', 'A2', 'Avastin', 'ASOFARMA')]) });
   await wait(1200);
-  assert.match(a.text('#lote-body .bulk-box'), /2 productos dicen ASOFARMA → Asofarma/);
-  assert.match(a.text('#lote-body .bulk-box'), /mayúsculas sostenidas/);
+  assert.match(a.text('#lote-body .bulk-box'), /2 productos tienen ASOFARMA → Asofarma/);
+  assert.match(a.text('#lote-body .bulk-box'), /todo en mayúsculas/);
   const btn = [...a.d.querySelectorAll('#lote-body .fix')].find(f => /ASOFARMA/.test(f.textContent)).querySelector('[data-bk="apply"]');
   btn.click(); await wait(300);
   const l = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'));
@@ -168,7 +168,7 @@ test('carga masiva: al actualizar pide confirmación, conserva lo que el archivo
   const b = await seed(); await wait(300);
   await loadCsv(b, CSV_UPD);
   b.d.querySelector('[data-bulk="add"]').click(); await wait(100);
-  assert.match(b.text('#confirm-dlg h3'), /Actualizar 1 producto\(s\) que ya existen/);
+  assert.match(b.text('#confirm-dlg h3'), /Actualizar 1 producto que ya existe/);
   await b.confirm(false); await wait(100);
   assert.equal(lotes(b).length, 1, 'cancelar no cambia nada');
   b.d.querySelector('[data-bulk="add"]').click(); await wait(100);

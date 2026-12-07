@@ -108,7 +108,7 @@ function inferCaps(items, CATS, caps) {
     const from = str((it.v || {})[field]); if (!from) return;
     const to = str(caps(from)); if (!to || to === from) return;
     const gk = `caps|${key}|${from}|${to}`;
-    if (!groups.has(gk)) groups.set(gk, { id: gk, key, field, label: def.label, from, to, ids: [], reg: false, evidence: ['Está escrito en mayúsculas sostenidas, que se leen como gritadas'] });
+    if (!groups.has(gk)) groups.set(gk, { id: gk, key, field, label: def.label, from, to, ids: [], reg: false, evidence: ['Está escrito todo en mayúsculas'] });
     const g = groups.get(gk); if (!g.ids.includes(it.id)) g.ids.push(it.id);
   }));
   return [...groups.values()].sort((a, b) => b.ids.length - a.ids.length || a.from.localeCompare(b.from));
