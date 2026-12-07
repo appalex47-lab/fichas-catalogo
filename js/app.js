@@ -611,7 +611,7 @@ function renderLote() {
   const pages = Math.max(1, Math.ceil(rows.length / state.lotePageSize));
   if (state.lotePage >= pages) state.lotePage = pages - 1;
   const from = state.lotePage * state.lotePageSize, shown = rows.slice(from, from + state.lotePageSize);
-  const auditRows = state.audit.slice(-8).reverse().map(x => `<li><strong>${esc(auditLabel(x.action))}</strong> · ${esc(x.sku || 'sin SKU')} · ${esc(new Date(x.at).toLocaleString())}</li>`).join('');
+  const auditRows = state.audit.slice(-8).reverse().map(x => `<li><strong>${esc(auditLabel(x.action))}</strong> · ${esc(x.sku || 'sin SKU')}${x.details && x.details.duplicadoDe ? ` (copia de ${esc(x.details.duplicadoDe)})` : ''} · ${esc(new Date(x.at).toLocaleString())}</li>`).join('');
   const filterLabel = k => (UX.PRIMARY_FILTERS[k] || UX.MORE_FILTERS[k] || FILTERS[k] || '');
   const primary = Object.entries(UX.PRIMARY_FILTERS).map(([k, l]) => {
     const n = cnt[k], off = k !== 'todos' && !n && state.loteFilter !== k;
@@ -657,7 +657,8 @@ function renderLote() {
       + `<td class="ops">${e.ia ? `<button type="button" class="btn btn--ai" data-aiok="${it.id}">Confirmar IA</button>` : ''}`
       + `<button type="button" class="btn btn--quiet" data-toggle="${esc(it.id)}" aria-expanded="${open}">${open ? 'Ocultar' : 'Ver'}</button>`
       + `<button type="button" class="btn btn--quiet" data-edit="${it.id}">Editar</button>`
-      + (compact ? `<details class="rowmenu"><summary class="btn btn--quiet" aria-label="Más acciones de ${esc(it.sku || 'producto')}">⋯</summary><div class="rowmenu-pop">` : '')
+      + (compact ? '' : `<button type="button" class="btn btn--quiet" data-dup="${it.id}">Duplicar</button>`)
+      + (compact ? `<details class="rowmenu"><summary class="btn btn--quiet" aria-label="Más acciones de ${esc(it.sku || 'producto')}">⋯</summary><div class="rowmenu-pop"><button type="button" class="btn btn--quiet" data-dup="${it.id}">Duplicar</button>` : '')
       + (e.ux.canApprove ? `<button type="button" class="btn btn--quiet" data-approve="${esc(it.id)}">Aprobar</button>` : '')
       + `<button type="button" class="btn btn--quiet" data-del="${it.id}">Eliminar</button>${compact ? '</div></details>' : ''}</td></tr>` + (open && !drawerMode() ? detail(x) : '');
   };
@@ -1102,11 +1103,12 @@ document.addEventListener('click', e => {
   if (t.dataset.bulk === 'discard') { state.bulk = null; state.bulkText = ''; $('#bulk-status').textContent = ''; renderBulk(); }
   if (t.dataset.del) confirmDelete(t.dataset.del);
   if (t.dataset.edit) startEdit(t.dataset.edit);
+  if (t.dataset.dup) startDuplicate(t.dataset.dup);
 });
 function startEdit(id, then) {
   const it = state.lote.find(x => x.id === id);
   if (!it) { notify('No encontré ese producto en Productos.', 'warn'); return false; }
-  state.cat = it.cat; state.v = { ...it.v }; state.sku = it.sku || ''; state._editingProvenance = it.provenance || {}; state._editingId = it.id; state.img = it.img || ''; state.aiFlags = { ...(it.ai || {}) }; state.mtShort = !!it.mtShort; state.aiSuggest = [];
+  state.cat = it.cat; state.v = { ...it.v }; state.sku = it.sku || ''; state._editingProvenance = it.provenance || {}; state._dupFrom = null; state._editingId = it.id; state.img = it.img || ''; state.aiFlags = { ...(it.ai || {}) }; state.mtShort = !!it.mtShort; state.aiSuggest = [];
   catOpen = false;
   resetTracking();
   // El producto permanece en Productos hasta que se guarden los cambios: si se cierra la página o se limpia el formulario no se pierde.
@@ -1117,8 +1119,28 @@ function startEdit(id, then) {
   return true;
 }
 
+/* Duplicar: abre el formulario con los datos del producto como uno NUEVO. No se guarda nada hasta «Agregar»; el SKU queda vacío (es la llave de Magento). */
+function startDuplicate(id) {
+  const it = state.lote.find(x => x.id === id);
+  if (!it) { notify('No encontré ese producto en Productos.', 'warn'); return false; }
+  state.cat = it.cat; state.v = { ...it.v }; state.sku = ''; state._editingProvenance = null; state._editingId = null; state.img = it.img || ''; state.aiFlags = { ...(it.ai || {}) }; state.mtShort = !!it.mtShort; state.aiSuggest = [];
+  state._dupFrom = { id: it.id, sku: it.sku || '' };
+  catOpen = false;
+  resetTracking();
+  renderCats(); renderForm(); renderOutputs(); renderLote(); syncAddButton();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const f = $('#sku'); if (f) { f.value = ''; f.focus(); }
+  notify(`Copia de ${it.sku ? 'SKU ' + it.sku : 'un producto sin SKU'}. Cambia lo que sea distinto, escribe el SKU nuevo y pulsa «Agregar a Productos». Hasta entonces no se guarda nada.`, 'info');
+  return true;
+}
+
 $('#add').addEventListener('click', () => {
   applyClasif();
+  if (state._dupFrom) {
+    const nsku = state.sku.trim();
+    if (!nsku) { notify('Escribe el SKU de la copia antes de agregarla.', 'warn'); const f = $('#sku'); if (f) f.focus(); return; }
+    if (state.lote.some(x => x.sku && x.sku.trim() === nsku)) { notify(`El SKU ${nsku} ya existe en Productos. La copia necesita uno nuevo.`, 'warn'); const f = $('#sku'); if (f) f.focus(); return; }
+  }
   const c = CATS[state.cat];
   if (!hasAny(c)) { notify('Captura al menos la marca para agregar el producto.', 'warn'); const f = $('#f-marca'); if (f) f.focus(); return; }
   const v = {};
@@ -1133,12 +1155,13 @@ $('#add').addEventListener('click', () => {
   const editIdx = state._editingId ? state.lote.findIndex(x => x.id === state._editingId) : -1;
   const action = state._editingId ? 'producto_actualizado' : 'producto_agregado';
   if (editIdx >= 0) state.lote[editIdx] = newItem; else state.lote.push(newItem);
-  state.audit.push(Anomalies.event(action, newItem, { fields: Object.keys(v), itemId: newItem.id }));
+  const dupFrom = !state._editingId && state._dupFrom ? state._dupFrom : null;
+  state.audit.push(Anomalies.event(action, newItem, { fields: Object.keys(v), itemId: newItem.id, ...(dupFrom ? { duplicadoDe: dupFrom.sku || dupFrom.id } : {}) }));
   state.audit = trimAudit(state.audit);
   const saved = persist('fichas.lote.v1', state.lote); persist('fichas.audit.v1', state.audit);
   try { saveQualitySnapshot(state._editingId ? 'producto_actualizado' : 'producto_agregado'); } catch (err) { if (window.console) console.error(err); }
   const wasEditing = !!state._editingId;
-  state.v = {}; state.sku = ''; state.img = ''; state.mtShort = false; state.aiFlags = {}; state.aiSuggest = []; state._editingId = null; state._editingProvenance = null;
+  state.v = {}; state.sku = ''; state.img = ''; state.mtShort = false; state.aiFlags = {}; state.aiSuggest = []; state._editingId = null; state._editingProvenance = null; state._dupFrom = null;
   resetTracking();
   renderForm(); renderOutputs(); renderLote(); renderAiSuggest(); resetPhotos(); syncAddButton();
   learnFromSave(newItem, prevItem, autoFix);
@@ -1153,7 +1176,7 @@ $('#clear').addEventListener('click', async () => {
     const ok = await confirmDialog({ title: '¿Limpiar el formulario?', message: state._editingId ? 'Perderás los cambios sin guardar. El producto conserva su versión anterior en Productos.' : 'Perderás lo capturado, que todavía no está en Productos.', confirmLabel: 'Limpiar', danger: true });
     if (!ok) return;
   }
-  state.v = {}; state.sku = ''; state.img = ''; state.mtShort = false; state.aiFlags = {}; state.aiSuggest = []; state._editingId = null; state._editingProvenance = null;
+  state.v = {}; state.sku = ''; state.img = ''; state.mtShort = false; state.aiFlags = {}; state.aiSuggest = []; state._editingId = null; state._editingProvenance = null; state._dupFrom = null;
   resetTracking();
   renderForm(); renderOutputs(); renderAiSuggest(); resetPhotos(); syncAddButton();
   notify('Formulario limpio.', 'ok');

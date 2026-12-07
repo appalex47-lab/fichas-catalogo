@@ -533,3 +533,34 @@ test('Filtro «Meta title sobre el límite» muestra solo los productos cuyo met
   assert.match(a.rows()[0].textContent, /A2/);
   assert.deepEqual(a.errors, []);
 });
+
+test('Duplicar: abre la copia como producto nuevo con el SKU vacío, sin aprobación ni marcas, y exige un SKU nuevo', { skip }, async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30'); await a.wait(50);
+  const lote = JSON.parse(a.w.localStorage.getItem('fichas.lote.v1')); lote[0].impl = { magento: '2026-12-03' };
+  a.w.localStorage.setItem('fichas.lote.v1', JSON.stringify(lote));
+  const b = boot(a.ls());
+  const row = () => b.d.querySelector('#lote-body tr[data-id]');
+  const orig = JSON.parse(b.w.localStorage.getItem('fichas.lote.v1'))[0];
+  row().querySelector('[data-dup]').click(); await wait(50);
+  assert.equal(b.d.getElementById('sku').value, '', 'el SKU queda vacío');
+  assert.equal(b.d.getElementById('f-marca').value, 'Tempra', 'trae los datos del original');
+  assert.equal(b.d.getElementById('add').textContent, 'Agregar a Productos', 'es un producto nuevo, no una edición');
+  assert.equal(b.d.activeElement.id, 'sku', 'el cursor queda en el SKU');
+  assert.equal(JSON.parse(b.w.localStorage.getItem('fichas.lote.v1')).length, 1, 'no se guarda nada todavía');
+  b.d.getElementById('add').click(); await wait(50);                      // sin SKU: no agrega
+  assert.equal(b.rows().length, 1); assert.match(b.toast(), /Escribe el SKU de la copia/);
+  b.fill('sku', 'A1'); b.d.getElementById('add').click(); await wait(50);   // SKU repetido: no agrega
+  assert.equal(b.rows().length, 1); assert.match(b.toast(), /ya existe/);
+  b.fill('f-contenido', '60'); b.fill('sku', 'A2'); b.d.getElementById('add').click(); await wait(100);
+  const l = JSON.parse(b.w.localStorage.getItem('fichas.lote.v1'));
+  assert.equal(l.length, 2);
+  const copia = l.find(x => x.sku === 'A2');
+  assert.notEqual(copia.id, orig.id); assert.equal(copia.v.contenido, '60'); assert.equal(copia.v.marca, 'Tempra');
+  assert.equal(copia.impl, undefined, 'no hereda las marcas de carga'); assert.notEqual(copia.createdAt, undefined);
+  assert.equal(l.find(x => x.sku === 'A1').v.contenido, '30', 'el original no cambia');
+  const ev = JSON.parse(b.w.localStorage.getItem('fichas.audit.v1')).filter(e => e.action === 'producto_agregado' && e.sku === 'A2').pop();
+  assert.equal(ev.details.duplicadoDe, 'A1');
+  assert.equal(b.d.getElementById('add').textContent, 'Agregar a Productos');
+  assert.deepEqual(b.errors, []);
+});
