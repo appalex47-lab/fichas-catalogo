@@ -651,3 +651,7 @@ table.lote-table td[data-label="Estado"] .status{vertical-align:baseline;line-he
 .cloud-form .actions{grid-column:1/-1}
 #cloud-who{margin:0 0 8px}
 .cloud-err{color:var(--bad,#b42318)}
+
+/* Familias de productos */
+.tagbtn{cursor:pointer;font:inherit;border:0}.tagbtn:hover{filter:brightness(.95)}
+.tagbtn:focus-visible{outline:2px solid var(--accent,#0f766e);outline-offset:2px}
