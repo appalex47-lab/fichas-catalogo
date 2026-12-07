@@ -40,6 +40,7 @@ const Clasif = window.FichasClasif;
 const Bulk = window.FichasBulk || null;
 const Backup = window.FichasBackup || null;
 const Cloud = window.FichasCloud || null;
+const Fam = window.FichasFamilias || null;
 var cloudS = null;   // estado de la nube; se crea más abajo (var: persist() puede llamar antes)
 const Cat = window.FichasCategorias || null;
 const Anomalies = window.FichasAnomalies || { provenanceFor: () => ({}), detectBatch: () => [], summarize: () => ({ total:0,error:0,warning:0,info:0,byType:{} }), event: () => ({}) };
@@ -140,7 +141,7 @@ async function hydratePersistentState(){
   renderPersistenceStatus();
 }
 const state = {
-  sel: new Set(), offView: {}, loteQ: '', loteImpl: 'todos', loteFrom: '', loteTo: '', loteSort: (() => { try { return localStorage.getItem('fichas.sort') || 'nuevos'; } catch (_) { return 'nuevos'; } })(), loteGroup: false, loteGroupOpen: {}, catFilter: 'todos', catQ: '', catPage: 0, catOpen: new Set(), catDrawer: '', catInboxAll: false, lotePage: 0, lotePageSize: 25, loteDrawer: '', dens: (() => { try { return localStorage.getItem('fichas.dens') || 'compact'; } catch (_) { return 'compact'; } })(), bellTab: '', kAuto: [], kAutoSig: '', bulkUndo: null, bulkDismissed: new Set((() => { const l = store.get('fichas.bulk.dismissed.v1', []); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; })()), ksugById: new Map(),
+  sel: new Set(), offView: {}, loteQ: '', loteImpl: 'todos', loteFrom: '', loteTo: '', loteSort: (() => { try { return localStorage.getItem('fichas.sort') || 'nuevos'; } catch (_) { return 'nuevos'; } })(), loteGroup: false, loteGroupOpen: {}, catFilter: 'todos', catQ: '', catPage: 0, catOpen: new Set(), catDrawer: '', catInboxAll: false, lotePage: 0, lotePageSize: 25, loteDrawer: '', dens: (() => { try { return localStorage.getItem('fichas.dens') || 'compact'; } catch (_) { return 'compact'; } })(), bellTab: '', kAuto: [], kAutoSig: '', bulkUndo: null, loteFam: 'todos', famView: null, famDismissed: new Set((() => { const l = store.get('fichas.fam.dismissed.v1', []); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; })()), bulkDismissed: new Set((() => { const l = store.get('fichas.bulk.dismissed.v1', []); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; })()), ksugById: new Map(),
   cat: 'med', v: {}, sku: '', img: '', tab: 'titulo', mgView: 'preview',
   lote: store.get('fichas.lote.v1', []),
   catalog: Catalog.normalize(store.get('fichas.catalog.v1', null)),
@@ -450,7 +451,7 @@ const tagsHTML = e => `<span class="tag tag--${e.tag[0]}">${esc(e.tag[1])}</span
  * «Más nuevos» es el orden en que se agregaron: el último agregado va primero. */
 const loteFold = t => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 /* Eventos de la trazabilidad con nombre legible; los que no se conocen se muestran sin guiones bajos y en minúsculas normales. */
-const AUDIT_LABEL = { producto_agregado: 'Producto agregado', producto_actualizado: 'Producto actualizado', producto_eliminado: 'Producto eliminado', producto_aprobado: 'Producto aprobado', aprobacion_retirada: 'Aprobación retirada', producto_agregado_masivo: 'Producto agregado por carga masiva', producto_actualizado_masivo: 'Producto actualizado por carga masiva', cambio_masivo: 'Cambio masivo', cambio_masivo_deshecho: 'Cambio masivo deshecho', lote_vaciado: 'Productos vaciados', respaldo_cargado: 'Respaldo cargado', ia_confirmada: 'Datos de IA confirmados', area_aplicada_desde_ia: 'Área aplicada desde IA', clasificacion_desde_diccionario: 'Clasificación desde el diccionario', clasificacion_verificada: 'Clasificación verificada', complemento_vinculado: 'Complemento vinculado', complemento_desvinculado: 'Complemento desvinculado', integration_import: 'Importación desde un conector', KNOWLEDGE_CREATED: 'Conocimiento creado', KNOWLEDGE_UPDATED: 'Conocimiento actualizado', KNOWLEDGE_CONFIRMED: 'Conocimiento confirmado', KNOWLEDGE_REJECTED: 'Conocimiento rechazado', KNOWLEDGE_CONFLICT: 'Conflicto de conocimiento', KNOWLEDGE_SUGGESTION: 'Sugerencia de conocimiento', AUTO_CORRECTION: 'Corrección automática', MANUAL_CORRECTION: 'Corrección manual' };
+const AUDIT_LABEL = { producto_agregado: 'Producto agregado', producto_actualizado: 'Producto actualizado', producto_eliminado: 'Producto eliminado', familia_confirmada: 'Familia de productos confirmada', familia_producto_retirado: 'Producto sacado de su familia', familia_deshecha: 'Familia de productos deshecha', producto_aprobado: 'Producto aprobado', aprobacion_retirada: 'Aprobación retirada', producto_agregado_masivo: 'Producto agregado por carga masiva', producto_actualizado_masivo: 'Producto actualizado por carga masiva', cambio_masivo: 'Cambio masivo', cambio_masivo_deshecho: 'Cambio masivo deshecho', lote_vaciado: 'Productos vaciados', respaldo_cargado: 'Respaldo cargado', ia_confirmada: 'Datos de IA confirmados', area_aplicada_desde_ia: 'Área aplicada desde IA', clasificacion_desde_diccionario: 'Clasificación desde el diccionario', clasificacion_verificada: 'Clasificación verificada', complemento_vinculado: 'Complemento vinculado', complemento_desvinculado: 'Complemento desvinculado', integration_import: 'Importación desde un conector', KNOWLEDGE_CREATED: 'Conocimiento creado', KNOWLEDGE_UPDATED: 'Conocimiento actualizado', KNOWLEDGE_CONFIRMED: 'Conocimiento confirmado', KNOWLEDGE_REJECTED: 'Conocimiento rechazado', KNOWLEDGE_CONFLICT: 'Conflicto de conocimiento', KNOWLEDGE_SUGGESTION: 'Sugerencia de conocimiento', AUTO_CORRECTION: 'Corrección automática', MANUAL_CORRECTION: 'Corrección manual' };
 const auditLabel = a => AUDIT_LABEL[a] || (String(a || '').replaceAll('_', ' ').toLowerCase().replace(/^./, c => c.toUpperCase()));
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /* Iconos de línea (un solo trazo y tamaño) para las categorías de la tabla. */
@@ -491,6 +492,7 @@ function visibleRows(all) {
   const words = loteFold(state.loteQ).trim().split(/\s+/).filter(Boolean);
   let rows = all.filter(x => passFilter(x.e, state.loteFilter));
   if (state.loteImpl !== 'todos') { const [k, w] = state.loteImpl.split(':'); rows = rows.filter(x => { const im = x.it.impl || {}; return w === 'off' ? !!im.magentoOff : w === 'si' ? !!im[k] : !im[k] && !(k === 'magento' && im.magentoOff); }); }
+  if (state.famView) rows = rows.filter(x => state.famView.ids.has(x.it.id)); else if (state.loteFam === 'si') rows = rows.filter(x => !!x.it.familia); else if (state.loteFam === 'no') rows = rows.filter(x => !x.it.familia);
   if (state.loteFrom || state.loteTo) rows = rows.filter(x => { const d = createdOf(x.it); return d && (!state.loteFrom || d >= state.loteFrom) && (!state.loteTo || d <= state.loteTo); });
   if (words.length) rows = rows.filter(x => { const v = x.it.v || {}, t = loteFold([x.it.sku, x.e.res.title.title, v.marca, v.producto, v.tipo, v.componente, v.modelo, v.principio].filter(Boolean).join(' ')); return words.every(w => t.includes(w)); });
   const pos = new Map(state.lote.map((it, i) => [it.id, i])), name = x => loteFold(x.e.res.title.title || x.it.sku), cmp = (a, b) => a.localeCompare(b, 'es');
@@ -633,6 +635,14 @@ function renderLote() {
     const l = (t, a) => a.length ? `<li><strong>${t}:</strong> ${a.map(esc).join(', ')}</li>` : '';
     return `<p class="hint"><strong>Productos relacionados que se exportan a Magento</strong> (solo si están en el mismo archivo):</p><ul class="seo-rules">${l('Alternativas (mismo principio activo, concentración y presentación)', r.upsell)}${l('Relacionados (misma marca o laboratorio)', r.related)}${l('Compatibles (los que capturaste)', r.crosssell)}</ul>`;
   };
+  const famN = new Map(); state.lote.forEach(it => { if (it.familia) famN.set(it.familia, (famN.get(it.familia) || 0) + 1); });
+  const famTag = it => it.familia && Fam ? ` <button type="button" class="tag tag--info tagbtn" data-fam="filter" data-fid="${esc(it.familia)}" title="Ver solo esta familia">Familia · ${famN.get(it.familia) || 1}</button>` : '';
+  const famLine = it => {
+    if (!it.familia || !Fam) return '';
+    const mem = Fam.members(state.lote, it.familia), diff = Fam.differences(mem, CATS);
+    const txt = x => diff.map(d => str1((x.v || {})[d.key])).filter(Boolean).join(' · ');
+    return `<p class="hint"><strong>Familia de ${mem.length}:</strong> ${mem.map(x => `${x.id === it.id ? '<b>' : ''}${esc(x.sku || 'sin SKU')}${txt(x) ? ' (' + esc(txt(x)) + ')' : ''}${x.id === it.id ? '</b>' : ''}`).join(' · ')} <button type="button" class="linkbtn" data-fam="leave" data-id="${esc(it.id)}">Sacar de la familia</button> <button type="button" class="linkbtn" data-fam="dissolve" data-fid="${esc(it.familia)}">Deshacer la familia</button></p>`;
+  };
   const detailBody = ({ it, e }) => {
     const recs = (e.s360 && e.s360.recommendations) || [];
     const nba = UX.nextBestAction(e, { CATS, cat: it.cat, values: it.v, humanReview: humanReviewOf(it) });
@@ -642,7 +652,7 @@ function renderLote() {
       + `<p class="hint">${esc(e.s360.global.explain)}</p>`
       + (nba.kind === 'accion' ? `<div class="nba nba--${esc(nba.clase)}"><h3>Qué hacer ahora · ${esc(nba.claseLabel)}</h3><p class="nba-main">${esc(nba.texto)}</p>${nba.impacto ? `<p class="nba-sub">${esc(nba.impacto)}</p>` : ''}</div>` : '')
       + (topRecs ? `<ul class="seo-rules">${topRecs}</ul>${recs.length > 4 ? `<p class="hint">y ${recs.length - 4} más. Edita el producto para verlas todas.</p>` : ''}` : '<p class="hint">Sin recomendaciones pendientes.</p>')
-      + relLine(it)
+      + relLine(it) + famLine(it)
       + (e.ux.canRevoke ? `<button type="button" class="btn" data-revoke="${esc(it.id)}">Retirar aprobación</button>` : '');
   };
   const detail = x => `<tr class="lrow-detail"><td colspan="7">${detailBody(x)}</td></tr>`;
@@ -652,7 +662,7 @@ function renderLote() {
     const compact = state.dens === 'compact';
     const { it, e } = x, open = drawerMode() ? state.loteDrawer === it.id : state.loteOpen.has(it.id);
     return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${catIcon(it.cat, e.res.c.emoji)}</span>` : `${catIcon(it.cat, e.res.c.emoji)} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}${createdOf(it) ? `<div class="hint">Creado ${esc(dmy(createdOf(it)))}</div>` : ''}</td>`
-      + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span class="sdot" aria-hidden="true"></span> ${esc(e.ux.label)}</span> ${implTags(it)}${tagsHTML(e)}${waitTag(it)}</td>`
+      + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span class="sdot" aria-hidden="true"></span> ${esc(e.ux.label)}</span> ${implTags(it)}${famTag(it)}${tagsHTML(e)}${waitTag(it)}</td>`
       + `<td data-label="Evaluación">${metrics(e)}</td><td data-label="Avisos">${anomTags(e)}</td>`
       + `<td class="ops">${e.ia ? `<button type="button" class="btn btn--ai" data-aiok="${it.id}">Confirmar IA</button>` : ''}`
       + `<button type="button" class="btn btn--quiet" data-toggle="${esc(it.id)}" aria-expanded="${open}">${open ? 'Ocultar' : 'Ver'}</button>`
@@ -699,6 +709,7 @@ function renderLote() {
     bulkPanelHtml(all) +
     `<div class="lote-search"><label class="sr-only" for="lote-q">Buscar por SKU o nombre de producto</label><input type="search" id="lote-q" placeholder="Buscar por SKU o nombre de producto" value="${esc(state.loteQ)}" autocomplete="off"><label class="hint" for="lote-sort">Ordenar</label><select id="lote-sort">${Object.entries(LOTE_SORTS).map(([k, l]) => `<option value="${k}"${state.loteSort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` +
     `<div class="lote-search lote-search--impl"><label class="hint" for="lote-impl">Carga</label><select id="lote-impl">${Object.entries(LOTE_IMPL).map(([k, l]) => `<option value="${k}"${state.loteImpl === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
+      + (Fam ? `<label class="hint" for="lote-fam">Familia</label><select id="lote-fam"><option value="todos"${!state.famView && state.loteFam === 'todos' ? ' selected' : ''}>Todos</option><option value="si"${!state.famView && state.loteFam === 'si' ? ' selected' : ''}>En familia</option><option value="no"${!state.famView && state.loteFam === 'no' ? ' selected' : ''}>Sin familia</option>${state.famView ? `<option value="vista" selected>${esc(state.famView.label)}</option>` : ''}</select>` : '')
       + `<label class="hint" for="lote-from">Creados desde</label><input type="date" id="lote-from" value="${esc(state.loteFrom)}"><label class="hint" for="lote-to">hasta</label><input type="date" id="lote-to" value="${esc(state.loteTo)}">`
       + `<button type="button" class="btn btn--quiet" data-dayset="today">Hoy</button>${state.loteFrom || state.loteTo ? '<button type="button" class="btn btn--quiet" data-dayset="clear">Quitar fechas</button>' : ''}</div>` +
     `<div class="filters" role="group" aria-label="Filtrar productos">${primary}</div>` +
@@ -1147,7 +1158,7 @@ $('#add').addEventListener('click', () => {
   c.fields.forEach(fd => { if (state.v[fd.key]) v[fd.key] = state.v[fd.key]; });
   const newItem = { id: state._editingId || uid(), sku: state.sku.trim(), img: state.img.trim(), cat: state.cat, v, ai: { ...state.aiFlags }, mtShort: !!state.mtShort };
   const prevItem = state._editingId ? state.lote.find(x => x.id === state._editingId) : null;
-  if (prevItem) { if (prevItem.createdAt) newItem.createdAt = prevItem.createdAt; if (prevItem.impl) newItem.impl = prevItem.impl; } else newItem.createdAt = new Date().toISOString();
+  if (prevItem) { if (prevItem.createdAt) newItem.createdAt = prevItem.createdAt; if (prevItem.impl) newItem.impl = prevItem.impl; if (prevItem.familia) newItem.familia = prevItem.familia; } else newItem.createdAt = new Date().toISOString();
   /* Autocorrección segura (nivel 3): solo reglas deterministas o equivalencias confirmadas, nunca datos críticos. El original queda guardado y se puede revertir. */
   const autoFix = Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(newItem) : [];
   if (autoFix.length) newItem.v = Knowledge.applyCorrections(newItem.v, autoFix);
@@ -3544,7 +3555,7 @@ async function bulkImpl() {
 }
 document.addEventListener('change', e => {
   const t = e.target; if (!t.closest) return;
-  if (t.closest('#lote-impl')) state.loteImpl = t.value; else if (t.closest('#lote-from,#exp-from')) state.loteFrom = t.value; else if (t.closest('#lote-to,#exp-to')) state.loteTo = t.value; else return;
+  if (t.closest('#lote-fam')) { if (t.value !== 'vista') { state.famView = null; state.loteFam = t.value; } } else if (t.closest('#lote-impl')) state.loteImpl = t.value; else if (t.closest('#lote-from,#exp-from')) state.loteFrom = t.value; else if (t.closest('#lote-to,#exp-to')) state.loteTo = t.value; else return;
   state.lotePage = 0; renderLote();
 });
 document.addEventListener('click', e => {
@@ -3588,6 +3599,34 @@ function bulkGroups(withDismissed) {
   }).filter(g => g.to !== g.from);
   return Bulk.mergeGroups([...fromKnow, ...Bulk.inferFromLote(state.lote), ...Bulk.inferCaps(state.lote, CATS, t => titleCaps(t, keep))]).filter(g => withDismissed || !state.bulkDismissed.has(g.id));
 }
+/* ---------- Familias de productos (misma ficha, otra concentración o contenido) ---------- */
+const str1 = x => String(x == null ? '' : x).trim();
+const famGroups = withDismissed => Fam ? Fam.suggest(state.lote, CATS, { dismissed: withDismissed ? new Set() : state.famDismissed }) : [];
+function famPanelHtml() {
+  if (!Fam) return '';
+  const groups = famGroups(false), nDismissed = famGroups(true).length - groups.length;
+  const rows = groups.map(g => `<div class="fix" data-fg="${esc(g.key)}"><span class="tag tag--info">Familia</span><div><b>${esc(g.label)}</b>: ${pl(g.ids.length, 'producto', 'productos')}, ${esc(g.text)}.<div class="hint">${esc(g.skus.filter(Boolean).join(', ') || 'sin SKU')}${g.nuevos < g.ids.length ? ` · ${pl(g.ids.length - g.nuevos, 'ya está', 'ya están')} en una familia` : ''}</div></div><div class="ops"><button type="button" class="btn btn--quiet" data-fam="list" data-fg="${esc(g.key)}">Ver</button><button type="button" class="btn btn--primary" data-fam="confirm" data-fg="${esc(g.key)}">Confirmar familia</button><button type="button" class="btn btn--quiet" data-fam="dismiss" data-fg="${esc(g.key)}">Descartar</button></div></div>`).join('');
+  if (!groups.length && !nDismissed) return '';
+  return (groups.length ? `<h3>Familias sugeridas (${groups.length})</h3><p class="hint">Productos que son el mismo y solo cambian la concentración o el contenido. Confirmar una familia no cambia los datos ni la exportación: solo los agrupa aquí.</p><div class="fixes">${rows}</div>` : '')
+    + (nDismissed ? `<p class="hint">${pl(nDismissed, 'familia descartada', 'familias descartadas')}. <button type="button" class="linkbtn" data-fam="undismiss">Volver a mostrarlas</button></p>` : '');
+}
+function famSave(action, details) {
+  state.audit.push(Anomalies.event(action, null, details || {}));
+  state.audit = trimAudit(state.audit);
+  persist('fichas.lote.v1', state.lote); persist('fichas.audit.v1', state.audit);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-fam]'); if (!t || !Fam) return;
+  const act = t.dataset.fam, g = t.dataset.fg ? famGroups(false).find(x => x.key === t.dataset.fg) : null;
+  if (act === 'filter') { const mem = Fam.members(state.lote, t.dataset.fid); state.famView = { label: `Familia de ${mem.length}`, ids: new Set(mem.map(x => x.id)) }; return renderLote(); }
+  if (act === 'list' && g) { state.famView = { label: `Familia sugerida (${g.ids.length})`, ids: new Set(g.ids) }; return renderLote(); }
+  if (act === 'confirm' && g) { const id = Fam.confirm(state.lote, g.ids, uid()); famSave('familia_confirmada', { productos: g.ids.length, familia: id, skus: g.skus.filter(Boolean).slice(0, 20) }); notify(`Familia confirmada: ${pl(g.ids.length, 'producto', 'productos')}. No cambia los datos ni la exportación.`, 'ok'); return renderLote(); }
+  if (act === 'dismiss' && g) { state.famDismissed.add(g.key); persist('fichas.fam.dismissed.v1', [...state.famDismissed]); return renderLote(); }
+  if (act === 'undismiss') { state.famDismissed.clear(); persist('fichas.fam.dismissed.v1', []); return renderLote(); }
+  if (act === 'leave') { const it = state.lote.find(x => x.id === t.dataset.id); const n = Fam.leave(state.lote, t.dataset.id); if (n) { famSave('familia_producto_retirado', { itemId: t.dataset.id, sku: it && it.sku || '' }); state.famView = null; notify(n > 1 ? 'Producto sacado. La familia se deshizo porque quedaba uno solo.' : 'Producto sacado de su familia.', 'ok'); renderLote(); } return; }
+  if (act === 'dissolve') { const n = Fam.dissolve(state.lote, t.dataset.fid); if (n) { famSave('familia_deshecha', { productos: n }); state.famView = null; notify(`Familia deshecha: ${pl(n, 'producto queda', 'productos quedan')} sin familia.`, 'ok'); renderLote(); } return; }
+});
+
 function bulkPanelHtml(all) {
   if (!Bulk || !all.length) return '';
   const n = { bloqueado: 0, revisar: 0, listo: 0, aprobado: 0 };
@@ -3609,7 +3648,7 @@ function bulkPanelHtml(all) {
     + `<p class="mag-line"><strong>${n.bloqueado}</strong> ${n.bloqueado === 1 ? 'bloqueado' : 'bloqueados'} · <strong>${n.revisar}</strong> por revisar · <strong>${n.listo}</strong> ${n.listo === 1 ? 'listo' : 'listos'} para aprobar · <strong>${n.aprobado}</strong> ${n.aprobado === 1 ? 'aprobado' : 'aprobados'} · <strong>${falta}</strong> con datos faltantes</p>`
     + (groups.length ? `<h3>Correcciones sugeridas (${groups.length})</h3><p class="hint">Vienen de Conocimiento y de los demás productos de la lista. Nada se aplica solo: tú eliges.</p><div class="fixes">${rows}</div>` : '<p class="hint">Conocimiento no tiene correcciones sugeridas para estos productos.</p>')
     + (nDismissed ? `<p class="hint">${pl(nDismissed, 'sugerencia descartada', 'sugerencias descartadas')}. <button type="button" class="linkbtn" data-bk="undismiss">Volver a mostrarlas</button></p>` : '')
-    + autoHtml + undo + `</details>`;
+    + famPanelHtml() + autoHtml + undo + `</details>`;
 }
 function bulkBarHtml(rows) {
   if (!Bulk || !state.lote.length) return '';

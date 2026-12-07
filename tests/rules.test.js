@@ -53,7 +53,7 @@ test('documento: las plantillas se generan con marcadores y el HTML sale escapad
   const d = build().html;
   assert.ok(d.includes('&lt;strong&gt;[Marca] ([Principio activo]) [Concentración] / [Volumen]&lt;/strong&gt;'));
   assert.ok(!d.includes('<strong>[Marca]'), 'no debe haber HTML sin escapar dentro de las plantillas');
-  assert.ok(d.includes('[Marca] [Concentración] / [Volumen] | [Principio activo] | [Forma farmacéutica], [Presentación o piezas] | Laboratorio [Laboratorio]'));
+  assert.ok(d.includes('[Marca] [Concentración] / [Volumen] | [Principio activo] | [Forma farmacéutica] con [Presentación o piezas] | Laboratorio [Laboratorio]'));
 });
 
 test('documento: qué campos bloquean Magento y dónde se usa cada dato', () => {
