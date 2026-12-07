@@ -70,3 +70,18 @@ test('nube: contraseña incorrecta y sin internet muestran un mensaje claro', { 
   assert.match(a.text('#cloud-status'), /No hay conexión/);
   assert.equal(a.d.getElementById('cloud-form').hidden, false);
 });
+
+test('nube: con el proyecto preconfigurado en js/cloud-config.js solo se pide correo y contraseña', { skip }, async () => {
+  const a = boot(); const fake = fakeSupabase();
+  a.w.FichasCloudConfig = { url: URL_, anonKey: KEY };
+  a.w.fetch = fake.fetch; a.addMed('A1', 'Tempra', '30');
+  a.d.querySelector('[data-nav="respaldo"]').click(); await wait(100);
+  a.d.getElementById('cloud-email').value = 'yo@x.mx'; a.d.getElementById('cloud-pass').value = 'secreto';
+  a.d.getElementById('cloud-login').click(); await wait(500);
+  assert.equal(fake.tables.productos.size, 1);
+  a.d.getElementById('cloud-out').click(); await wait(50);
+  assert.equal(a.d.getElementById('cloud-f-url').hidden, true);
+  assert.match(a.text('#cloud-preset'), /abc\.supabase\.co/);
+  assert.equal(a.d.getElementById('cloud-email').value, 'yo@x.mx', 'recuerda el correo, nunca la contraseña');
+  assert.deepEqual(a.errors, []);
+});

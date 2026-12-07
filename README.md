@@ -458,7 +458,7 @@ Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de 
 2. En *SQL Editor* pega y ejecuta `supabase/schema.sql`. Crea las tablas `productos`, `eventos`, `datos`, `conocimiento` y `versiones`, los permisos (solo usuarios con sesión) y el historial de cambios.
 3. En *Authentication → Users* crea tu usuario con correo y contraseña. En *Sign In / Providers* desactiva «Allow new users to sign up».
 4. En *Project Settings → API* copia la **Project URL** y la clave **anon / publishable**. Nunca la `service_role`: la app la rechaza.
-5. En la app, pega la dirección y la clave, escribe tu correo y contraseña y pulsa «Conectar y sincronizar». La contraseña no se guarda; la sesión se renueva sola.
+5. Para no pegarlas en cada navegador, ponlas en `js/cloud-config.js` (`url` y `anonKey`): la pantalla solo pedirá correo y contraseña, y recuerda el correo. Es seguro dejarlas en el repositorio; la contraseña nunca se guarda. Si no lo haces, en la app pega la dirección y la clave, escribe tu correo y contraseña y pulsa «Conectar y sincronizar». La contraseña no se guarda; la sesión se renueva sola.
 
 **Cómo se sincroniza:** la primera vez sube todo lo que hay en el navegador. En otra computadora, conecta con el mismo proyecto y baja lo que ya hay. Con «Sincronizar solo» activo, los productos y la trazabilidad suben unos segundos después de cada cambio; «Sincronizar ahora» además une ajustes y conocimiento.
 - Cada producto guarda la huella de su última versión sincronizada. Si cambió solo un lado, gana ese lado. Si cambiaron los dos antes de sincronizar, gana el cambio local y la versión anterior queda en la tabla `versiones` de Supabase.
