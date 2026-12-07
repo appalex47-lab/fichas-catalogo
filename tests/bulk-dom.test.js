@@ -219,3 +219,20 @@ test('masivo: no se propone en mayúsculas lo que otra sugerencia pide escribir 
   assert.equal(a.d.querySelector('[data-bk="apply"]'), null, 'ya no queda nada por aplicar');
   assert.deepEqual(a.errors, []);
 });
+
+test('masivo: Aplicar y Descartar se conservan al recargar; las descartadas se pueden volver a mostrar', { skip }, async () => {
+  const mk = (id, sku, marca, lab) => ({ id, sku, cat: 'med', img: '', ai: {}, v: { marca, concentracion: '10 mg', principio: 'Omeprazol', forma: 'Cápsulas', contenido: '14', laboratorio: lab, via: 'Oral', receta: 'no' } });
+  const a = boot({ 'fichas.lote.v1': JSON.stringify([mk('1', 'A1', 'ASOFLON DUO', 'ASOFARMA'), mk('2', 'A2', 'Avastin', 'ASOFARMA')]) });
+  await wait(1200);
+  const fix = (x, re) => [...x.d.querySelectorAll('#lote-body .fix')].find(f => re.test(f.textContent));
+  assert.ok(fix(a, /ASOFARMA/) && fix(a, /ASOFLON DUO/));
+  fix(a, /ASOFARMA/).querySelector('[data-bk="apply"]').click(); await wait(300);        // Aplicar
+  fix(a, /ASOFLON DUO/).querySelector('[data-bk="dismiss"]').click(); await wait(100);   // Descartar
+  const b = boot(a.ls()); await wait(1200);
+  assert.equal(fix(b, /ASOFARMA/), undefined, 'lo aplicado no vuelve');
+  assert.equal(fix(b, /ASOFLON DUO/), undefined, 'lo descartado no vuelve');
+  assert.match(b.text('#lote-body .bulk-box'), /1 sugerencia descartada/);
+  b.d.querySelector('#lote-body [data-bk="undismiss"]').click(); await wait(100);
+  assert.ok(fix(b, /ASOFLON DUO/), 'volver a mostrarla');
+  assert.deepEqual(b.errors, []);
+});

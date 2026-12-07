@@ -14,7 +14,7 @@
 (function (root) {
 'use strict';
 
-const DATA_KEYS = Object.freeze(['fichas.catalog.v1', 'fichas.clasif.v1', 'fichas.categorias.v1', 'fichas.canonical.v1', 'fichas.dic.v1', 'fichas.content.v1', 'fichas.exp.v2', 'fichas.keep.v1', 'fichas.logo.v1', 'fichas.meta.v2', 'fichas.mc.v1', 'fichas.quality.v1', 'fichas.seo.v1', 'fichas.score360.v1', 'fichas.magento.readiness.v1']);
+const DATA_KEYS = Object.freeze(['fichas.catalog.v1', 'fichas.clasif.v1', 'fichas.categorias.v1', 'fichas.canonical.v1', 'fichas.dic.v1', 'fichas.content.v1', 'fichas.exp.v2', 'fichas.keep.v1', 'fichas.bulk.dismissed.v1', 'fichas.k.dismissed.v1', 'fichas.logo.v1', 'fichas.meta.v2', 'fichas.mc.v1', 'fichas.quality.v1', 'fichas.seo.v1', 'fichas.score360.v1', 'fichas.magento.readiness.v1']);
 const SYNC_KEYS = Object.freeze(['fichas.lote.v1', 'fichas.audit.v1', ...DATA_KEYS]);
 const PAGE = 500;
 

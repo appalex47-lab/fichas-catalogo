@@ -140,7 +140,7 @@ async function hydratePersistentState(){
   renderPersistenceStatus();
 }
 const state = {
-  sel: new Set(), offView: {}, loteQ: '', loteImpl: 'todos', loteFrom: '', loteTo: '', loteSort: (() => { try { return localStorage.getItem('fichas.sort') || 'nuevos'; } catch (_) { return 'nuevos'; } })(), loteGroup: false, loteGroupOpen: {}, catFilter: 'todos', catQ: '', catPage: 0, catOpen: new Set(), catDrawer: '', catInboxAll: false, lotePage: 0, lotePageSize: 25, loteDrawer: '', dens: (() => { try { return localStorage.getItem('fichas.dens') || 'compact'; } catch (_) { return 'compact'; } })(), bellTab: '', kAuto: [], kAutoSig: '', bulkUndo: null, bulkDismissed: new Set(), ksugById: new Map(),
+  sel: new Set(), offView: {}, loteQ: '', loteImpl: 'todos', loteFrom: '', loteTo: '', loteSort: (() => { try { return localStorage.getItem('fichas.sort') || 'nuevos'; } catch (_) { return 'nuevos'; } })(), loteGroup: false, loteGroupOpen: {}, catFilter: 'todos', catQ: '', catPage: 0, catOpen: new Set(), catDrawer: '', catInboxAll: false, lotePage: 0, lotePageSize: 25, loteDrawer: '', dens: (() => { try { return localStorage.getItem('fichas.dens') || 'compact'; } catch (_) { return 'compact'; } })(), bellTab: '', kAuto: [], kAutoSig: '', bulkUndo: null, bulkDismissed: new Set((() => { const l = store.get('fichas.bulk.dismissed.v1', []); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; })()), ksugById: new Map(),
   cat: 'med', v: {}, sku: '', img: '', tab: 'titulo', mgView: 'preview',
   lote: store.get('fichas.lote.v1', []),
   catalog: Catalog.normalize(store.get('fichas.catalog.v1', null)),
@@ -2303,7 +2303,7 @@ const Knowledge = (window.FichasKnowledge && window.FichasKnowledgeDB) ? window.
 const kIssues = new Map();            // id (o '__form') → advertencias de conocimiento que alimentan a Quality/Health (no cambian su score)
 const kLoteSig = new Map();
 const kWhyCache = new Map();
-Object.assign(state, { kRev: 0, kA: null, kASig: '', kIssSig: '', kOpen: new Set(), ksugs: [], kDismissed: new Set(), kReady: false, kFilter: { text: '', type: '', status: '' } });
+Object.assign(state, { kRev: 0, kA: null, kASig: '', kIssSig: '', kOpen: new Set(), ksugs: [], kDismissed: new Set((() => { const l = store.get('fichas.k.dismissed.v1', []); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; })()), kReady: false, kFilter: { text: '', type: '', status: '' } });
 let kTimer = null, kLoteTimer = null, kRenderSeq = 0;
 const fieldLabel = key => { const f = CATS[state.cat].fields.find(x => x.key === key); return f ? f.label : key; };
 
@@ -2475,6 +2475,7 @@ async function bulkConfirmKnowledge(ids) {
 async function dismissSuggestion(s) {
   try {
     state.kDismissed.add(`${s.field}|${s.from}|${s.to}`);
+    persist('fichas.k.dismissed.v1', [...state.kDismissed].slice(-2000));
     if (s.relationId) await Knowledge.reject(s.relationId, { productRef: state.sku, note: 'sugerencia rechazada' });
     state.kRev++; renderFieldMeta();
     notify(s.relationId ? 'Entendido: no volveré a sugerir esa relación con tanta confianza.' : 'Sugerencia descartada.', 'ok');
@@ -3538,7 +3539,7 @@ async function bulkApprove() {
 /* ---------- Cambios masivos de Productos ----------
  * Panel de resumen con correcciones sugeridas (Conocimiento y el propio lote) y cambios que elige la persona.
  * Lo regulatorio (vía y receta) nunca se aplica sin que la persona marque producto por producto y confirme. */
-function bulkGroups() {
+function bulkGroups(withDismissed) {
   if (!Bulk) return [];
   const keep = keepSet();
   /* Conocimiento puede haber aprendido una marca o laboratorio en mayúsculas; no se propone gritado lo que la otra regla pide escribir normal (si no, al aplicar vuelve a salir). */
@@ -3546,14 +3547,14 @@ function bulkGroups() {
     if (g.key !== 'marca' && g.key !== 'laboratorio') return g;
     const to = titleCaps(g.to, keep); return to === g.to ? g : { ...g, to, id: `${g.field}|${g.from}|${to}` };
   }).filter(g => g.to !== g.from);
-  return Bulk.mergeGroups([...fromKnow, ...Bulk.inferFromLote(state.lote), ...Bulk.inferCaps(state.lote, CATS, t => titleCaps(t, keep))]).filter(g => !state.bulkDismissed.has(g.id));
+  return Bulk.mergeGroups([...fromKnow, ...Bulk.inferFromLote(state.lote), ...Bulk.inferCaps(state.lote, CATS, t => titleCaps(t, keep))]).filter(g => withDismissed || !state.bulkDismissed.has(g.id));
 }
 function bulkPanelHtml(all) {
   if (!Bulk || !all.length) return '';
   const n = { bloqueado: 0, revisar: 0, listo: 0, aprobado: 0 };
   all.forEach(x => { const b = UX.bucketOf(x.e); if (b) n[b]++; });
   const falta = all.filter(x => x.e.res.title.missing.length).length;
-  const groups = bulkGroups();
+  const groups = bulkGroups(), nDismissed = bulkGroups(true).length - groups.length;
   const rows = groups.map(g => {
     const def = Bulk.byKey(g.key), k = g.ids.length;
     const what = g.from ? `<b>${pl(k, 'producto', 'productos')}</b> ${k === 1 ? 'tiene' : 'tienen'} <code>${esc(g.from)}</code> → <code>${esc(Bulk.show(def, g.to))}</code>` : `<b>${pl(k, 'producto', 'productos')}</b> sin ${esc(def.label.toLowerCase())} → <code>${esc(Bulk.show(def, g.to))}</code>`;
@@ -3568,6 +3569,7 @@ function bulkPanelHtml(all) {
   return `<details class="plain bulk-box" open><summary>Resumen de productos y correcciones</summary>`
     + `<p class="mag-line"><strong>${n.bloqueado}</strong> ${n.bloqueado === 1 ? 'bloqueado' : 'bloqueados'} · <strong>${n.revisar}</strong> por revisar · <strong>${n.listo}</strong> ${n.listo === 1 ? 'listo' : 'listos'} para aprobar · <strong>${n.aprobado}</strong> ${n.aprobado === 1 ? 'aprobado' : 'aprobados'} · <strong>${falta}</strong> con datos faltantes</p>`
     + (groups.length ? `<h3>Correcciones sugeridas (${groups.length})</h3><p class="hint">Vienen de Conocimiento y de los demás productos de la lista. Nada se aplica solo: tú eliges.</p><div class="fixes">${rows}</div>` : '<p class="hint">Conocimiento no tiene correcciones sugeridas para estos productos.</p>')
+    + (nDismissed ? `<p class="hint">${pl(nDismissed, 'sugerencia descartada', 'sugerencias descartadas')}. <button type="button" class="linkbtn" data-bk="undismiss">Volver a mostrarlas</button></p>` : '')
     + autoHtml + undo + `</details>`;
 }
 function bulkBarHtml(rows) {
@@ -3712,7 +3714,8 @@ $('#lote-body').addEventListener('click', e => {
   if (act === 'impl') return bulkImpl();
   if (act === 'change') return openBulk({ ids: [...state.sel], title: 'Cambiar un campo', intro: `Se aplica a los ${pl(state.sel.size, 'producto', 'productos')} marcados. Verás el antes y el después antes de aplicar.` });
   if (act === 'replace') return openBulk({ mode: 'replace', ids: [], title: 'Buscar y reemplazar', intro: 'Cambia un valor exacto en todos los productos.' });
-  if (act === 'dismiss' && g) { state.bulkDismissed.add(g.id); return renderLote(); }
+  if (act === 'dismiss' && g) { state.bulkDismissed.add(g.id); persist('fichas.bulk.dismissed.v1', [...state.bulkDismissed]); return renderLote(); }
+  if (act === 'undismiss') { state.bulkDismissed.clear(); persist('fichas.bulk.dismissed.v1', []); return renderLote(); }
   if (act === 'list' && g) { const def = Bulk.byKey(g.key); return openBulk({ key: g.key, value: g.to, locked: true, ids: g.ids, preChecked: !def.reg, title: `${def.label}: ${pl(g.ids.length, 'producto', 'productos')}`, intro: (g.evidence && g.evidence.length ? g.evidence.join('. ') + '.' : g.why) || '', source: 'sugerencia' }); }
   if (act === 'apply' && g) { commitBulk(g.key, g.ids, g.to, 'sugerencia').then(n => toast(`Aplicado a ${pl(n, 'producto', 'productos')}. Puedes deshacerlo desde el resumen de Productos.`)); }
 });
