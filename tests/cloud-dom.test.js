@@ -8,7 +8,7 @@ const { fakeSupabase } = require('./helpers/fake-supabase');
 const URL_ = 'https://abc.supabase.co', KEY = 'sb_publishable_' + 'x'.repeat(20);
 async function connect(a, fake, over) {
   a.w.fetch = fake.fetch; a.w.FichasCloudConfig = (over && over.preset) || { url: '', anonKey: '' };   // la prueba no depende del proyecto real de cloud-config.js
-  a.d.querySelector('[data-nav="respaldo"]').click(); await wait(100);
+  a.d.getElementById('set-open').click(); a.d.querySelector('[data-settab="nube"]').click(); await wait(100);
   const set = (id, v) => { a.d.getElementById(id).value = v; };
   set('cloud-url', (over && over.url) || URL_); set('cloud-key', (over && over.key) || KEY); set('cloud-email', 'yo@x.mx'); set('cloud-pass', (over && over.pass) || 'secreto');
   a.d.getElementById('cloud-login').click();
@@ -16,7 +16,7 @@ async function connect(a, fake, over) {
   await wait(100);
 }
 
-test('nube: el panel está en Respaldo y rechaza una clave service_role y datos incompletos', { skip }, async () => {
+test('nube: el panel está en Ajustes y rechaza una clave service_role y datos incompletos', { skip }, async () => {
   const a = boot(); const fake = fakeSupabase();
   assert.ok(a.d.getElementById('cloud-form'));
   const srv = 'h.' + Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url') + '.s' + 'x'.repeat(20);
@@ -75,7 +75,7 @@ test('nube: con el proyecto preconfigurado en js/cloud-config.js solo se pide co
   const a = boot(); const fake = fakeSupabase();
   a.w.FichasCloudConfig = { url: URL_, anonKey: KEY };
   a.w.fetch = fake.fetch; a.addMed('A1', 'Tempra', '30');
-  a.d.querySelector('[data-nav="respaldo"]').click(); await wait(100);
+  a.d.getElementById('set-open').click(); a.d.querySelector('[data-settab="nube"]').click(); await wait(100);
   a.d.getElementById('cloud-email').value = 'yo@x.mx'; a.d.getElementById('cloud-pass').value = 'secreto';
   a.d.getElementById('cloud-login').click(); await wait(500);
   assert.equal(fake.tables.productos.size, 1);

@@ -68,22 +68,30 @@ create or replace function public.fichas_touch() returns trigger
 language plpgsql as $$
 begin
   new.updated_at := now();
-  if to_jsonb(new) ? 'updated_by' then new.updated_by := auth.uid(); end if;
+  new.updated_by := auth.uid();
   return new;
 end $$;
 
+-- Igual, para la tabla que no lleva «updated_by».
+create or replace function public.fichas_touch_simple() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+
+-- Guarda la versión anterior de un producto o de un dato cuando cambia. Usa to_jsonb para no depender de las columnas de cada tabla.
 create or replace function public.fichas_version() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v jsonb; k text;
+declare o jsonb := to_jsonb(old); n jsonb := to_jsonb(new);
 begin
-  v := case when tg_table_name = 'productos' then old.data else to_jsonb(old) -> 'value' end;
-  k := case when tg_table_name = 'productos' then old.id else to_jsonb(old) ->> 'key' end;
   if tg_table_name = 'productos' then
-    if old.data is distinct from new.data or old.deleted is distinct from new.deleted then
-      insert into public.versiones (tabla, clave, data) values (tg_table_name, k, jsonb_build_object('deleted', old.deleted, 'data', v));
+    if (o -> 'data') is distinct from (n -> 'data') or (o -> 'deleted') is distinct from (n -> 'deleted') then
+      insert into public.versiones (tabla, clave, data)
+      values (tg_table_name, o ->> 'id', jsonb_build_object('deleted', o -> 'deleted', 'data', o -> 'data'));
     end if;
-  elsif old.value is distinct from new.value then
-    insert into public.versiones (tabla, clave, data) values (tg_table_name, k, v);
+  elsif (o -> 'value') is distinct from (n -> 'value') then
+    insert into public.versiones (tabla, clave, data) values (tg_table_name, o ->> 'key', o -> 'value');
   end if;
   return new;
 end $$;
@@ -99,7 +107,7 @@ drop trigger if exists datos_version on public.datos;
 create trigger datos_version before update on public.datos for each row execute function public.fichas_version();
 
 drop trigger if exists conocimiento_touch on public.conocimiento;
-create trigger conocimiento_touch before insert or update on public.conocimiento for each row execute function public.fichas_touch();
+create trigger conocimiento_touch before insert or update on public.conocimiento for each row execute function public.fichas_touch_simple();
 
 -- ---------- Permisos (RLS) ----------
 

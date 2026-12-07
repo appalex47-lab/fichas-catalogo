@@ -449,7 +449,7 @@ La aplicación aprende del catálogo que procesa (sustancias, marcas, laboratori
 
 ## Nube (Supabase)
 
-Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Respaldo → Nube (Supabase)**.
+Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Ajustes → Nube**.
 
 **Qué se guarda:** productos completos (aprobación, marcas de carga, deshabilitado para Magento, fecha de creación), trazabilidad sin el tope de 500 eventos, conocimiento aprendido (marcas, laboratorios, alias, evidencia, correcciones) y los datos sueltos (vínculos, diccionario ATC, categorías, textos de categoría, ajustes de exportación y de meta, marcas protegidas, logo, calidad y SEO). Las llaves de IA, la conexión a hojas de cálculo y las preferencias de pantalla (orden y densidad) no se suben.
 

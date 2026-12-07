@@ -646,7 +646,7 @@ table.lote-table .btn--quiet{background:transparent}
 table.lote-table td[data-label="Estado"] .status{vertical-align:baseline;line-height:inherit;font-size:inherit}
 
 /* Nube (Supabase) */
-.cloud{margin-top:22px;padding-top:16px;border-top:1px solid var(--line,#e5e7eb)}
+.cloud{margin:0}
 .cloud-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 14px;max-width:760px}
 .cloud-form .actions{grid-column:1/-1}
 #cloud-who{margin:0 0 8px}

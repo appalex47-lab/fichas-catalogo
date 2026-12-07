@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/styles.css?v=46.1">
+<link rel="stylesheet" href="styles/styles.css?v=46.2">
 </head>
 <body>
 <a class="skip" href="#h-prod">Saltar al contenido</a>
@@ -311,25 +311,6 @@
         <p class="hint" id="bk-status" role="status" aria-live="polite"></p>
       </div>
     </div>
-    <div class="cloud" id="cloud">
-      <h3>Nube (Supabase)</h3>
-      <p class="hint" id="cloud-intro">Guarda una copia de todo en tu proyecto de Supabase: productos con sus aprobaciones y marcas de carga, trazabilidad, conocimiento y ajustes. La app sigue funcionando en el navegador aunque no haya internet. Las llaves de IA nunca se suben. Los pasos para crear el proyecto están en <code>supabase/schema.sql</code>.</p>
-      <div id="cloud-form" class="cloud-form" role="group" aria-label="Conectar con Supabase">
-        <div class="field" id="cloud-f-url"><label for="cloud-url">Dirección del proyecto</label><input type="text" id="cloud-url" placeholder="https://xxxx.supabase.co" inputmode="url" spellcheck="false"></div>
-        <div class="field" id="cloud-f-key"><label for="cloud-key">Clave pública (anon o publishable)</label><input type="text" id="cloud-key" spellcheck="false"><div class="hint">Nunca pegues la clave service_role.</div></div>
-        <p class="hint" id="cloud-preset" hidden></p>
-        <div class="field"><label for="cloud-email">Correo</label><input type="email" id="cloud-email" autocomplete="username"></div>
-        <div class="field"><label for="cloud-pass">Contraseña</label><input type="password" id="cloud-pass" autocomplete="current-password"></div>
-        <div class="actions"><button type="button" class="btn btn--primary" id="cloud-login">Conectar y sincronizar</button></div>
-      </div>
-      <div id="cloud-conn" hidden>
-        <p id="cloud-who"></p>
-        <label class="check"><input type="checkbox" id="cloud-auto" checked><span><b>Sincronizar solo</b> <span class="hint">unos segundos después de cada cambio</span></span></label>
-        <div class="actions"><button type="button" class="btn btn--primary" id="cloud-sync">Sincronizar ahora</button><button type="button" class="btn btn--quiet" id="cloud-out">Salir</button></div>
-        <p class="hint">La primera vez sube todo lo que tienes en este navegador. En otra computadora, conecta con el mismo proyecto y baja lo que ya hay. Si dos personas cambian el mismo SKU, gana el cambio más reciente en sincronizar y la versión anterior queda en el historial de Supabase. Vaciar los productos aquí no borra la nube.</p>
-      </div>
-      <p class="hint" id="cloud-status" role="status" aria-live="polite"></p>
-    </div>
   </section>
 
   <section class="panel" id="categorias" aria-labelledby="h-cg">
@@ -380,6 +361,7 @@
     <button class="stab" role="tab" data-settab="ia" aria-selected="false">IA</button>
     <button class="stab" role="tab" data-settab="conexiones" aria-selected="false">Conexiones</button>
     <button class="stab" role="tab" data-settab="magento" aria-selected="false">Magento</button>
+    <button class="stab" role="tab" data-settab="nube" aria-selected="false">Nube</button>
     <button class="stab" role="tab" data-settab="apariencia" aria-selected="false">Apariencia</button>
   </div>
   <div class="settings-body">
@@ -489,6 +471,26 @@
       <h3>Estructura de meta etiquetas y alt</h3>
       <div id="meta-body"></div>
     </section>
+    <section data-setpanel="nube" hidden>
+    <div class="cloud" id="cloud">
+      <p class="sub" id="cloud-intro" style="margin-bottom:12px">Guarda una copia de todo en tu proyecto de Supabase: productos con sus aprobaciones y marcas de carga, trazabilidad, conocimiento y ajustes. La app sigue funcionando en el navegador aunque no haya internet. Las llaves de IA nunca se suben. Los pasos para crear el proyecto están en <code>supabase/schema.sql</code>.</p>
+      <div id="cloud-form" class="cloud-form" role="group" aria-label="Conectar con Supabase">
+        <div class="field" id="cloud-f-url"><label for="cloud-url">Dirección del proyecto</label><input type="text" id="cloud-url" placeholder="https://xxxx.supabase.co" inputmode="url" spellcheck="false"></div>
+        <div class="field" id="cloud-f-key"><label for="cloud-key">Clave pública (anon o publishable)</label><input type="text" id="cloud-key" spellcheck="false"><div class="hint">Nunca pegues la clave service_role.</div></div>
+        <p class="hint" id="cloud-preset" hidden></p>
+        <div class="field"><label for="cloud-email">Correo</label><input type="email" id="cloud-email" autocomplete="username"></div>
+        <div class="field"><label for="cloud-pass">Contraseña</label><input type="password" id="cloud-pass" autocomplete="current-password"></div>
+        <div class="actions"><button type="button" class="btn btn--primary" id="cloud-login">Conectar y sincronizar</button></div>
+      </div>
+      <div id="cloud-conn" hidden>
+        <p id="cloud-who"></p>
+        <label class="check"><input type="checkbox" id="cloud-auto" checked><span><b>Sincronizar solo</b> <span class="hint">unos segundos después de cada cambio</span></span></label>
+        <div class="actions"><button type="button" class="btn btn--primary" id="cloud-sync">Sincronizar ahora</button><button type="button" class="btn btn--quiet" id="cloud-out">Salir</button></div>
+        <p class="hint">La primera vez sube todo lo que tienes en este navegador. En otra computadora, conecta con el mismo proyecto y baja lo que ya hay. Si dos personas cambian el mismo SKU, gana el cambio más reciente en sincronizar y la versión anterior queda en el historial de Supabase. Vaciar los productos aquí no borra la nube.</p>
+      </div>
+      <p class="hint" id="cloud-status" role="status" aria-live="polite"></p>
+    </div>
+    </section>
     <section data-setpanel="apariencia" hidden>
       <p class="sub" style="margin-bottom:12px">El logotipo aparece junto al nombre de la herramienta, en el encabezado.</p>
       <div class="field">
@@ -514,32 +516,32 @@
   <div class="asst-form"><textarea id="asst-in" placeholder="Pregunta cómo usar la herramienta" aria-label="Pregunta"></textarea><button class="btn btn--primary" id="asst-send">Enviar</button></div>
   <p class="asst-note">Las respuestas de IA pueden fallar. Para temas regulatorios, consulta a Regulatorio.</p>
 </aside>
-<script src="js/logic.js?v=46.1"></script>
-<script src="js/catalog.js?v=46.1"></script>
-<script src="js/clasif.js?v=46.1"></script>
-<script src="js/quality.js?v=46.1"></script>
-<script src="js/normalization.js?v=46.1"></script>
-<script src="js/anomalies.js?v=46.1"></script>
-<script src="js/canonical.js?v=46.1"></script>
-<script src="js/health.js?v=46.1"></script>
-<script src="js/integration.js?v=46.1"></script>
-<script src="js/sync.js?v=46.1"></script>
-<script src="js/connector.js?v=46.1"></script>
-<script src="js/assist.js?v=46.1"></script>
-<script src="js/ai.js?v=46.1"></script>
-<script src="js/rules.js?v=46.1"></script>
-<script src="js/seo.js?v=46.1"></script>
-<script src="js/content.js?v=46.1"></script>
-<script src="js/magento-readiness.js?v=46.1"></script>
-<script src="js/score360.js?v=46.1"></script>
-<script src="js/knowledge-db.js?v=46.1"></script>
-<script src="js/knowledge.js?v=46.1"></script>
-<script src="js/bulk.js?v=46.1"></script>
-<script src="js/backup.js?v=46.1"></script>
-<script src="js/cloud-config.js?v=46.1"></script>
-<script src="js/cloud.js?v=46.1"></script>
-<script src="js/categorias.js?v=46.1"></script>
-<script src="js/ux.js?v=46.1"></script>
-<script src="js/app.js?v=46.1"></script>
+<script src="js/logic.js?v=46.2"></script>
+<script src="js/catalog.js?v=46.2"></script>
+<script src="js/clasif.js?v=46.2"></script>
+<script src="js/quality.js?v=46.2"></script>
+<script src="js/normalization.js?v=46.2"></script>
+<script src="js/anomalies.js?v=46.2"></script>
+<script src="js/canonical.js?v=46.2"></script>
+<script src="js/health.js?v=46.2"></script>
+<script src="js/integration.js?v=46.2"></script>
+<script src="js/sync.js?v=46.2"></script>
+<script src="js/connector.js?v=46.2"></script>
+<script src="js/assist.js?v=46.2"></script>
+<script src="js/ai.js?v=46.2"></script>
+<script src="js/rules.js?v=46.2"></script>
+<script src="js/seo.js?v=46.2"></script>
+<script src="js/content.js?v=46.2"></script>
+<script src="js/magento-readiness.js?v=46.2"></script>
+<script src="js/score360.js?v=46.2"></script>
+<script src="js/knowledge-db.js?v=46.2"></script>
+<script src="js/knowledge.js?v=46.2"></script>
+<script src="js/bulk.js?v=46.2"></script>
+<script src="js/backup.js?v=46.2"></script>
+<script src="js/cloud-config.js?v=46.2"></script>
+<script src="js/cloud.js?v=46.2"></script>
+<script src="js/categorias.js?v=46.2"></script>
+<script src="js/ux.js?v=46.2"></script>
+<script src="js/app.js?v=46.2"></script>
 </body>
 </html>
