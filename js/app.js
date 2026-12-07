@@ -3125,7 +3125,8 @@ document.addEventListener('change', e => {
 /* ---------- Nube (Supabase) ---------- */
 const CLOUD_CFG = 'fichas.cloud.v1', CLOUD_ST = 'fichas.cloud.state.v1';
 cloudS = { busy: false, timer: 0, dirtyData: false, applying: false, last: '', err: '', client: null };
-const cloudCfg = () => store.get(CLOUD_CFG, null) || {};
+const cloudPreset = () => { const c = window.FichasCloudConfig || {}; return Cloud && c.url && c.anonKey && !Cloud.validConfig(c) ? { url: Cloud.cleanUrl(c.url), anonKey: String(c.anonKey).trim() } : null; };
+const cloudCfg = () => { const c = store.get(CLOUD_CFG, null) || {}, pre = cloudPreset(); return pre ? { ...c, ...pre } : c; };
 const cloudHM = iso => { try { return new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 function cloudClient() {
   const cfg = cloudCfg(); if (!Cloud || !cfg.url || !cfg.anonKey) return null;
@@ -3156,6 +3157,10 @@ function cloudIO() {
 function cloudRender() {
   const f = $('#cloud-form'); if (!f) return;
   const cfg = cloudCfg(), on = !!cfg.session;
+  const pre = cloudPreset();
+  $('#cloud-f-url').hidden = !!pre; $('#cloud-f-key').hidden = !!pre;
+  $('#cloud-preset').hidden = !pre; if (pre) $('#cloud-preset').innerHTML = `Proyecto configurado: <code>${esc(pre.url)}</code>. Solo falta tu correo y tu contraseña.`;
+  if (!$('#cloud-email').value && cfg.email) $('#cloud-email').value = cfg.email;
   f.hidden = on; $('#cloud-conn').hidden = !on;
   if (!on) { if (!$('#cloud-url').value) $('#cloud-url').value = cfg.url || ''; if (!$('#cloud-key').value) $('#cloud-key').value = cfg.anonKey || ''; }
   else { $('#cloud-who').innerHTML = `Conectado como <strong>${esc(cfg.session.user && cfg.session.user.email || '')}</strong> a <code>${esc(cfg.url)}</code>.`; $('#cloud-auto').checked = cfg.auto !== false; }
@@ -3201,13 +3206,13 @@ const cloudForm = $('#cloud-form');
 if (cloudForm) {
   $('#cloud-login').addEventListener('click', async () => {
     if (!Cloud) return;
-    const cfg = { url: Cloud.cleanUrl($('#cloud-url').value), anonKey: $('#cloud-key').value.trim() };
+    const cfg = cloudPreset() || { url: Cloud.cleanUrl($('#cloud-url').value), anonKey: $('#cloud-key').value.trim() };
     const bad = Cloud.validConfig(cfg); if (bad) { cloudS.err = bad; cloudRender(); return; }
     const email = $('#cloud-email').value.trim(), pass = $('#cloud-pass').value;
     if (!email || !pass) { cloudS.err = 'Escribe tu correo y tu contraseña.'; cloudRender(); return; }
     cloudS.err = ''; cloudS.busy = true; cloudRender();
     try {
-      cloudS.client = null; store.set(CLOUD_CFG, cfg);
+      cloudS.client = null; store.set(CLOUD_CFG, { ...cfg, email });
       await cloudClient().signIn(email, pass);
       $('#cloud-pass').value = ''; cloudS.busy = false;
       await cloudRun({});
