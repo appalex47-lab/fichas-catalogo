@@ -146,6 +146,16 @@ function parseNutrition(text) {
     if (l.startsWith('#') && !out.explicit && !body.length) { out.head = l.replace(/^#+\s*/, '').split(/\s*[|\t]\s*/).map(x => x.trim()); out.explicit = true; }
     else body.push(l);
   });
+  /* La primera línea es el titular de la tabla. Si trae barras y ninguna celda es una cantidad («Análisis aproximado | Unidades | por 100 ml»),
+   * la primera celda es el título y las demás son los encabezados de las columnas de valores. */
+  if (!out.explicit && body.length > 1 && /[|\t]/.test(body[0]) && !/^[-•–]/.test(body[0])) {
+    const p = body[0].split(/\s*[|\t]\s*/).map(x => x.trim()), rest = p.slice(1).filter(Boolean);
+    if (p[0] && rest.length && rest.every(x => /^(?:unidad(?:es)?|cantidad|valor(?:es)?\b.*|por\b.*|%\s*(?:vd|vrn|nrv|ir)\b.*|(?:vd|vrn|nrv|ir)\b.*|porci[oó]n.*|racion.*|ración.*|contenido.*)$/i.test(x))) {
+      const c = cap(p[0].replace(/^informaci[oó]n\s+nutri(?:mental|cional)\s*[:\-–]?\s*/i, '').replace(/[:\s]+$/, '').trim());
+      if (c) out.caption = c;
+      out.head = ['Nutriente', ...rest]; out.explicit = true; body.shift();
+    }
+  }
   body.forEach(l => {
     let sub = false;
     if (/^[-•–]\s*/.test(l)) { sub = true; l = l.replace(/^[-•–]\s*/, ''); }

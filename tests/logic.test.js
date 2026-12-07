@@ -1466,3 +1466,13 @@ test('título: la forma se une a la presentación sin coma, y el CSV de Magento 
   assert.equal(F.sanitizeMagentoCell('Pisa, S.A.', 'meta_title'), 'Pisa S.A.');
   assert.equal(F.sanitizeMagentoCell('uno, dos', 'description'), 'uno; dos', 'otros textos no cambian');
 });
+
+test('información nutrimental: la primera línea es el titular; con barras sin cantidades, son título y encabezados de columna', () => {
+  const r = F.parseNutrition('Análisis aproximado| Unidades| por 100 ml\nEnergía| kcal/kj| 103/436\nProteínas| g| 5,27\n• Maltodextrina| (81,87%)');
+  assert.equal(r.caption, 'Análisis aproximado');
+  assert.deepEqual(r.head, ['Nutriente', 'Unidades', 'por 100 ml']);
+  assert.equal(r.rows.length, 3); assert.deepEqual(r.rows[0].cells, ['kcal/kj', '103/436']);
+  assert.deepEqual(r.problems, []);
+  const sin = F.parseNutrition('Proteína | 20 g | 40 %\nGrasa | 5 g | 7 %');
+  assert.equal(sin.rows.length, 2, 'una fila con cantidades sigue siendo una fila');
+});
