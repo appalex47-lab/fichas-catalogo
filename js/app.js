@@ -476,13 +476,18 @@ function createdOf(it) {
   const ms = /^[0-9a-z]{8}[0-9a-z]{4}$/.test(String(it.id || '')) ? parseInt(String(it.id).slice(0, 8), 36) : NaN;
   return ms > 1577836800000 && ms < 4102444800000 ? dayOf(new Date(ms)) : '';
 }
-const implTags = it => Object.entries(IMPL).filter(([k]) => it.impl && it.impl[k]).map(([k, l]) => ` <span class="tag tag--ok" title="${esc(l)}: cargado el ${esc(dmy(it.impl[k]))}">${esc(l)} ✓ ${esc(dmy(it.impl[k]).slice(0, 5))}</span>`).join('');
-const LOTE_IMPL = { todos: 'Carga: todos', 'magento:no': 'Sin cargar en Magento', 'magento:si': 'Cargados en Magento', 'merchant:no': 'Sin cargar en Merchant Center', 'merchant:si': 'Cargados en Merchant Center' };
+const implTags = it => {
+  const im = it.impl || {};
+  const out = Object.entries(IMPL).filter(([k]) => im[k]).map(([k, l]) => ` <span class="tag tag--ok" title="${esc(l)}: cargado el ${esc(dmy(im[k]))}">${esc(l)} ✓ ${esc(dmy(im[k]).slice(0, 5))}</span>`);
+  if (im.magentoOff) out.push(` <span class="tag" title="Deshabilitado para Magento desde el ${esc(dmy(im.magentoOff))}">Deshabilitado en Magento ${esc(dmy(im.magentoOff).slice(0, 5))}</span>`);
+  return out.join('');
+};
+const LOTE_IMPL = { todos: 'Carga: todos', 'magento:no': 'Sin cargar en Magento', 'magento:si': 'Cargados en Magento', 'magento:off': 'Deshabilitados para Magento', 'merchant:no': 'Sin cargar en Merchant Center', 'merchant:si': 'Cargados en Merchant Center' };
 const LOTE_SORTS = { nuevos: 'Más nuevos primero', antiguos: 'Más antiguos primero', az: 'Nombre A–Z', za: 'Nombre Z–A', sku: 'SKU A–Z' };
 function visibleRows(all) {
   const words = loteFold(state.loteQ).trim().split(/\s+/).filter(Boolean);
   let rows = all.filter(x => passFilter(x.e, state.loteFilter));
-  if (state.loteImpl !== 'todos') { const [k, w] = state.loteImpl.split(':'); rows = rows.filter(x => !!(x.it.impl && x.it.impl[k]) === (w === 'si')); }
+  if (state.loteImpl !== 'todos') { const [k, w] = state.loteImpl.split(':'); rows = rows.filter(x => { const im = x.it.impl || {}; return w === 'off' ? !!im.magentoOff : w === 'si' ? !!im[k] : !im[k] && !(k === 'magento' && im.magentoOff); }); }
   if (state.loteFrom || state.loteTo) rows = rows.filter(x => { const d = createdOf(x.it); return d && (!state.loteFrom || d >= state.loteFrom) && (!state.loteTo || d <= state.loteTo); });
   if (words.length) rows = rows.filter(x => { const v = x.it.v || {}, t = loteFold([x.it.sku, x.e.res.title.title, v.marca, v.producto, v.tipo, v.componente, v.modelo, v.principio].filter(Boolean).join(' ')); return words.every(w => t.includes(w)); });
   const pos = new Map(state.lote.map((it, i) => [it.id, i])), name = x => loteFold(x.e.res.title.title || x.it.sku), cmp = (a, b) => a.localeCompare(b, 'es');
@@ -643,8 +648,8 @@ function renderLote() {
   const rowHTML = x => {
     const compact = state.dens === 'compact';
     const { it, e } = x, open = drawerMode() ? state.loteDrawer === it.id : state.loteOpen.has(it.id);
-    return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${catIcon(it.cat, e.res.c.emoji)}</span>` : `${catIcon(it.cat, e.res.c.emoji)} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}${implTags(it)}${createdOf(it) ? `<div class="hint">Creado ${esc(dmy(createdOf(it)))}</div>` : ''}</td>`
-      + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span class="sdot" aria-hidden="true"></span> ${esc(e.ux.label)}</span> ${tagsHTML(e)}${waitTag(it)}</td>`
+    return `<tr data-id="${esc(it.id)}"><td data-label="SKU">${Bulk ? `<input type="checkbox" class="bk-sel" data-bksel="${esc(it.id)}" aria-label="Marcar ${esc(it.sku || 'producto sin SKU')} para un cambio masivo"${state.sel.has(it.id) ? ' checked' : ''}> ` : ''}${esc(it.sku || 'sin SKU')}</td><td data-label="Categoría" class="cat">${compact ? `<span title="${esc(e.res.c.name)}" aria-label="${esc(e.res.c.name)}">${catIcon(it.cat, e.res.c.emoji)}</span>` : `${catIcon(it.cat, e.res.c.emoji)} ${esc(e.res.c.name)}`}</td><td class="t" data-label="Título">${esc(e.res.title.title)}${createdOf(it) ? `<div class="hint">Creado ${esc(dmy(createdOf(it)))}</div>` : ''}</td>`
+      + `<td data-label="Estado"><span class="status status--${e.ux.tone}" title="${esc(e.ux.why)}"><span class="sdot" aria-hidden="true"></span> ${esc(e.ux.label)}</span> ${implTags(it)}${tagsHTML(e)}${waitTag(it)}</td>`
       + `<td data-label="Evaluación">${metrics(e)}</td><td data-label="Avisos">${anomTags(e)}</td>`
       + `<td class="ops">${e.ia ? `<button type="button" class="btn btn--ai" data-aiok="${it.id}">Confirmar IA</button>` : ''}`
       + `<button type="button" class="btn btn--quiet" data-toggle="${esc(it.id)}" aria-expanded="${open}">${open ? 'Ocultar' : 'Ver'}</button>`
@@ -3379,16 +3384,17 @@ if (typeof IntersectionObserver !== 'undefined') {
 async function bulkImpl() {
   const marked = state.lote.filter(it => state.sel.has(it.id));
   if (!marked.length) { notify('Marca los productos que ya cargaste.', 'warn'); return; }
-  const r = await inputDialog({ title: `Marcar ${pl(marked.length, 'producto', 'productos')}`, message: 'Anota dónde ya está cargado cada SKU. Es solo una marca para tu control: no cambia los datos ni la aprobación.', confirmLabel: 'Aplicar', fields: [
-    { key: 'donde', label: 'Dónde', options: [['magento', 'Magento'], ['merchant', 'Merchant Center'], ['ambos', 'Magento y Merchant Center']] },
-    { key: 'accion', label: 'Qué hacer', options: [['marcar', 'Marcar como cargado'], ['quitar', 'Quitar la marca']] },
-    { key: 'fecha', label: 'Fecha de carga', type: 'date', value: todayISO() }],
-  validate: v => v.accion === 'marcar' && !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha) ? 'Elige la fecha de carga.' : '' });
+  const r = await inputDialog({ title: `Marcar ${pl(marked.length, 'producto', 'productos')}`, message: 'Anota dónde ya está cargado cada SKU, o márcalo como deshabilitado para Magento. Es solo una marca para tu control: no cambia los datos ni la aprobación.', confirmLabel: 'Aplicar', fields: [
+    { key: 'donde', label: 'Dónde', options: [['magento', 'Magento'], ['merchant', 'Merchant Center'], ['ambos', 'Magento y Merchant Center'], ['magentoOff', 'Deshabilitado para Magento']] },
+    { key: 'accion', label: 'Qué hacer', options: [['marcar', 'Poner la marca'], ['quitar', 'Quitar la marca']] },
+    { key: 'fecha', label: 'Fecha', type: 'date', value: todayISO() }],
+  validate: v => v.accion === 'marcar' && !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha) ? 'Elige la fecha.' : '' });
   if (!r) return;
-  const keys = r.donde === 'ambos' ? Object.keys(IMPL) : [r.donde];
-  marked.forEach(it => { const im = { ...(it.impl || {}) }; keys.forEach(k => { if (r.accion === 'marcar') im[k] = r.fecha; else delete im[k]; }); if (Object.keys(im).length) it.impl = im; else delete it.impl; });
+  const off = r.donde === 'magentoOff';
+  const keys = off ? ['magentoOff'] : r.donde === 'ambos' ? Object.keys(IMPL) : [r.donde];
+  marked.forEach(it => { const im = { ...(it.impl || {}) }; keys.forEach(k => { if (r.accion === 'marcar') { im[k] = r.fecha; if (k === 'magento') delete im.magentoOff; if (k === 'magentoOff') delete im.magento; } else delete im[k]; }); if (Object.keys(im).length) it.impl = im; else delete it.impl; });
   persist('fichas.lote.v1', state.lote); state.sel.clear(); renderLote();
-  notify(r.accion === 'marcar' ? `${pl(marked.length, 'producto', 'productos')} marcados como cargados en ${keys.map(k => IMPL[k]).join(' y ')}.` : `Se quitó la marca a ${pl(marked.length, 'producto', 'productos')}.`, 'ok');
+  notify(r.accion === 'marcar' ? `${pl(marked.length, 'producto', 'productos')} marcados ${off ? 'como deshabilitados para Magento' : `como cargados en ${keys.map(k => IMPL[k]).join(' y ')}`}.` : `Se quitó la marca a ${pl(marked.length, 'producto', 'productos')}.`, 'ok');
 }
 document.addEventListener('change', e => {
   const t = e.target; if (!t.closest) return;
@@ -3466,7 +3472,7 @@ function bulkBarHtml(rows) {
     + `<button type="button" class="btn btn--quiet" data-bk="clearsel"${k ? '' : ' disabled'}>Quitar marcas</button>`
     + `<button type="button" class="btn" data-bk="change"${k ? '' : ' disabled'}>Cambiar un campo…</button>`
     + `<button type="button" class="btn" data-bk="approve"${k ? '' : ' disabled'}>Aprobar marcados</button>`
-    + `<button type="button" class="btn" data-bk="impl"${k ? '' : ' disabled'}>Marcar cargado…</button>`
+    + `<button type="button" class="btn" data-bk="impl"${k ? '' : ' disabled'}>Marcar carga…</button>`
     + `<button type="button" class="btn" data-bk="replace">Buscar y reemplazar…</button><span class="spacer"></span><button type="button" class="btn btn--quiet" data-group="1" aria-pressed="${state.loteGroup}" title="Agrupa la lista por estado de trabajo">Agrupar por estado</button><button type="button" class="btn btn--quiet" data-dens="1" aria-pressed="${state.dens === 'compact'}" title="Cambia entre filas compactas y cómodas">Densidad: ${state.dens === 'compact' ? 'compacta' : 'cómoda'}</button></div>`;
 }
 const bulkValues = key => {
