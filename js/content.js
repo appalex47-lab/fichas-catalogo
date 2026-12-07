@@ -294,7 +294,7 @@ const hasData = v => !!v && typeof v === 'object' && Object.values(v).some(x => 
 function buildContext(item, o) {
   const cat = item.cat, c = F.CATS[cat];
   const v = item.v && typeof item.v === 'object' ? item.v : {};
-  const res = o.res || F.computeFor(cat, v, o.keep || new Set(), o.metaCfg);
+  const res = o.res || F.computeFor(cat, v, o.keep || new Set(), o.metaCfg, { famVar: item.famVar });
   const html = res.mg && res.mg.html ? res.mg.html : '';
   return { item, cat, c, v, res, html, plain: stripTags(html), val: k => squash(v[k]), mgVal: k => squash(res.vm && res.vm.v ? res.vm.v[k] : v[k]) };
 }

@@ -69,24 +69,34 @@ function suggest(items, CATS, o) {
   return out.sort((a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label, 'es'));
 }
 
+/* Variación de redacción dentro de una familia: el primero (el de menor concentración o volumen) queda como siempre (0) y los demás
+ * reciben la variación 1 o 2. Con 2 productos hay una variación; con 3 o más, dos. Se guarda en el producto (`famVar`) y no afecta la aprobación. */
+const num = x => { const m = String(x || '').replace(',', '.').match(/\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
+function assignVariants(items, famId) {
+  const mem = items.filter(it => it.familia === famId).sort((a, b) => num((a.v || {}).concentracion) - num((b.v || {}).concentracion) || num((a.v || {}).volumen) - num((b.v || {}).volumen) || String(a.sku || '').localeCompare(String(b.sku || ''), 'es', { numeric: true }));
+  const k = mem.length >= 3 ? 3 : mem.length === 2 ? 2 : 1;
+  mem.forEach((it, i) => { if (k > 1 && i % k) it.famVar = i % k; else delete it.famVar; });
+}
+
 /* Confirma: todos los productos del grupo quedan con la misma familia (la que ya tenga alguno, o una nueva). Devuelve el id usado. */
 function confirm(items, ids, newId) {
   const set = new Set(ids), mine = items.filter(it => set.has(it.id));
   const famId = (mine.find(it => it.familia) || {}).familia || newId;
   mine.forEach(it => { it.familia = famId; });
+  assignVariants(items, famId);
   return famId;
 }
 /* Saca un producto de su familia; si queda un solo miembro, la familia se deshace sola. */
 function leave(items, id) {
   const it = items.find(x => x.id === id); if (!it || !it.familia) return 0;
-  const fam = it.familia; delete it.familia;
+  const fam = it.familia; delete it.familia; delete it.famVar;
   const rest = items.filter(x => x.familia === fam);
-  if (rest.length < 2) rest.forEach(x => { delete x.familia; });
+  if (rest.length < 2) rest.forEach(x => { delete x.familia; delete x.famVar; }); else assignVariants(items, fam);
   return 1 + (rest.length < 2 ? rest.length : 0);
 }
-function dissolve(items, famId) { let n = 0; items.forEach(it => { if (it.familia === famId) { delete it.familia; n++; } }); return n; }
+function dissolve(items, famId) { let n = 0; items.forEach(it => { if (it.familia === famId) { delete it.familia; delete it.famVar; n++; } }); return n; }
 const members = (items, famId) => items.filter(it => famId && it.familia === famId);
 
-const api = { keyOf, eligible, differences, describe, suggest, confirm, leave, dissolve, members, fold };
+const api = { assignVariants, keyOf, eligible, differences, describe, suggest, confirm, leave, dissolve, members, fold };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasFamilias = api;
 })(typeof self !== 'undefined' ? self : this);
