@@ -477,6 +477,32 @@ test('Carga: «Marcar cargado…» deja la marca en el producto y se filtra por 
   assert.deepEqual(a.errors, []);
 });
 
+test('Carga: «Deshabilitado para Magento» se ve en Estado, se filtra y reemplaza a la marca de cargado', { skip }, async () => {
+  const a = boot();
+  a.addMed('A1', 'Tempra', '30'); a.addMed('A2', 'Dolofin', '20');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const row = sku => [...a.d.querySelectorAll('#lote-body tr[data-id]')].find(r => r.textContent.includes(sku));
+  const mark = async (sku, donde, accion = 'marcar') => {
+    row(sku).querySelector('[data-bksel]').click();
+    a.d.querySelector('#lote-body [data-bk="impl"]').click(); await wait(20);
+    const dlg = a.d.getElementById('input-dlg');
+    dlg.querySelector('[data-k="donde"]').value = donde; dlg.querySelector('[data-k="accion"]').value = accion;
+    dlg.querySelector('[data-id="yes"]').click(); await wait(20);
+  };
+  await mark('A1', 'magento');
+  assert.match(row('A1').querySelector('[data-label="Estado"]').textContent, /Magento ✓/, 'la marca va en la columna Estado');
+  await mark('A1', 'magentoOff');
+  const est = row('A1').querySelector('[data-label="Estado"]').textContent;
+  assert.match(est, /Deshabilitado en Magento/); assert.doesNotMatch(est, /Magento ✓/, 'deshabilitar quita el cargado');
+  const setSel = (id, v) => { const el = a.d.getElementById(id); el.value = v; el.dispatchEvent(new a.w.Event('change', { bubbles: true })); };
+  setSel('lote-impl', 'magento:off'); assert.equal(a.rows().length, 1); assert.match(a.rows()[0].textContent, /A1/);
+  setSel('lote-impl', 'magento:no'); assert.equal(a.rows().length, 1); assert.match(a.rows()[0].textContent, /A2/, 'un deshabilitado no cuenta como pendiente de cargar');
+  setSel('lote-impl', 'todos');
+  await mark('A1', 'magentoOff', 'quitar');
+  assert.doesNotMatch(row('A1').textContent, /Deshabilitado en Magento/);
+  assert.deepEqual(a.errors, []);
+});
+
 test('Exportar: el filtro de «Creados» limita lo que se exporta a Magento y a Merchant Center', { skip }, async () => {
   const a = boot();
   a.addMed('A1', 'Tempra', '30'); a.addMed('A2', 'Dolofin', '20');
