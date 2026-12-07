@@ -466,3 +466,7 @@ Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de 
 - La trazabilidad solo agrega eventos y los une por fecha; el conocimiento se une por registro, gana el más reciente y la evidencia no se sobrescribe.
 - Si la sesión caduca o no hay conexión, la app lo avisa y sigue funcionando; se reintenta en el siguiente cambio.
 - Seguridad: la clave anon queda a la vista en la página, por eso las tablas solo responden a usuarios con sesión (RLS). Sin inicio de sesión no se puede leer ni escribir nada.
+
+## Orden del menú
+
+Captura, Validación, Contenido, Productos, Categorías, Exportar, Carga masiva, Vínculos, Conocimiento, Reglas y Configuración. Las secciones de la página siguen el mismo orden y están numeradas igual (1 Producto, 2 Resultado, 3 Productos, 4 Categorías, 5 Exportar, 6 Carga masiva, 7 Conocimiento).

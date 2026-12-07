@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/styles.css?v=46.5">
+<link rel="stylesheet" href="styles/styles.css?v=46.6">
 </head>
 <body>
 <a class="skip" href="#h-prod">Saltar al contenido</a>
@@ -35,12 +35,12 @@
       <button class="mnav" data-nav="validacion"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span class="mnav-t">Validación</span></button>
       <button class="mnav" data-nav="contenido"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></span><span class="mnav-t">Contenido</span></button>
       <button class="mnav" data-nav="lote"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg></span><span class="mnav-t">Productos</span> <span class="mnav-count" id="lote-count" aria-label="productos">0</span></button>
+      <button class="mnav" data-nav="categorias"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="mnav-t">Categorías</span></button>
       <button class="mnav" data-nav="exportacion"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span><span class="mnav-t">Exportar</span></button>
     </nav>
     <nav class="railutil" aria-label="Utilidades">
       <a class="mnav" href="#masiva"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></span><span class="mnav-t">Carga masiva</span></a>
       <button class="mnav" type="button" data-nav="catalogo"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="mnav-t">Vínculos</span></button>
-      <button class="mnav" type="button" data-nav="categorias"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="mnav-t">Categorías</span></button>
       <button class="mnav" type="button" data-nav="conocimiento"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><span class="mnav-t">Conocimiento</span></button>
       <button class="mnav" type="button" id="rules-open" aria-haspopup="dialog" aria-label="Reglas de construcción de fichas"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span><span class="mnav-t">Reglas</span></button>
       <button class="mnav" type="button" id="set-open" aria-haspopup="dialog" aria-label="Ajustes"><span class="mnav-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="mnav-t">Configuración</span></button>
@@ -147,31 +147,9 @@
     </section>
   </main>
 
-  <section class="panel bulk" id="masiva" aria-labelledby="h-bulk">
-    <h2 id="h-bulk"><span class="section-num">3</span> Carga masiva por CSV</h2>
-    <p class="sub" style="margin:0 0 14px">Sube un CSV con una fila por producto. Usa las columnas SKU y Categoría, más los campos de la categoría. Si solo tienes el SKU sucio, ponlo en una columna de datos crudos y las reglas de extracción llenan los campos. Puedes completar más datos con IA.</p>
-    <details class="help"><summary>¿Qué formato debe tener el CSV?</summary><div class="help-body"><p>Una fila por producto. Columnas: SKU, Categoría, los campos de la categoría, Imagen principal y Datos crudos. Descarga la plantilla de la categoría y respeta los encabezados. Acepta coma, punto y coma o tabulador, y UTF-8 o Windows-1252.</p></div></details>
-    <div class="bulk-tools">
-      <div class="field">
-        <label for="bulk-tpl-cat">Plantilla de</label>
-        <select id="bulk-tpl-cat"></select>
-      </div>
-      <button class="btn" id="bulk-tpl">Descargar plantilla</button>
-      <div class="field">
-        <label for="bulk-def">Categoría por defecto</label>
-        <select id="bulk-def"></select>
-        <p class="hint">Se usa en las filas sin valor en la columna Categoría.</p>
-      </div>
-      <input type="file" id="bulk-file" accept=".csv,text/csv,text/plain" hidden>
-      <button class="btn btn--primary" id="bulk-pick">Elegir archivo CSV</button>
-    </div>
-    <p class="status" id="bulk-status" role="status" aria-live="polite">También puedes arrastrar el archivo a esta sección.</p>
-    <div id="bulk-preview"></div>
-  </section>
-
   <section class="panel lote" id="lote" aria-labelledby="h-lote">
     <div class="lote-head">
-      <h2 id="h-lote"><span class="section-num">4</span> Productos</h2>
+      <h2 id="h-lote"><span class="section-num">3</span> Productos</h2>
       <div class="actions" style="margin:0">
         <button class="btn btn--quiet" type="button" data-navto="respaldo">Respaldo y hoja de cálculo →</button><button class="btn btn--risk" id="lote-clear">Vaciar productos</button>
       </div>
@@ -179,11 +157,26 @@
     <div id="persistence-status" class="hint persistence-status" role="status"></div><div id="lote-body"></div>
   </section>
 
-  <section class="panel" id="catalogo" aria-labelledby="h-cat">
-    <h2 id="h-cat">Vínculos entre productos</h2>
-    <p class="sub" style="margin:0 0 12px">Aquí quedan los productos que ya guardaste, aunque vacíes la lista de productos. Cuando guardas un complemento (por ejemplo, un suero), la app propone de qué productos principales lo es. Si todavía no hay principal, queda esperando y se te pregunta cuando guardes uno. Los medicamentos con receta o de alta especialidad nunca son complemento.</p>
-    <p class="hint">Para respaldar o compartir el catálogo (y unir el de otra persona), usa <button type="button" class="linkbtn" data-navto="respaldo">Respaldo</button>.</p>
-    <div id="cat-body"></div>
+  <section class="panel" id="categorias" aria-labelledby="h-cg">
+    <h2 id="h-cg"><span class="section-num">4</span> Categorías de la tienda</h2>
+    <p class="sub" style="margin:0 0 14px">Textos para una categoría o subcategoría a la vez, con reglas fijas y sin IA. Abre o crea una categoría, escribe qué incluye, elige el tipo y copia cada pieza a Magento. El texto corto va arriba, después del título de la categoría; el texto largo y las preguntas frecuentes van hasta abajo.</p>
+    <div class="cg-bar" role="group" aria-label="Filtrar categorías"><div class="chips" id="cg-filters"></div><span class="spacer"></span><button class="btn btn--primary" id="cg-new">Nueva categoría</button></div>
+    <div id="cg-list"></div>
+    <aside class="cg-editor" id="cg-editor" aria-label="Editor de la categoría">
+      <div class="ld-head"><div><b id="cg-title">Nueva categoría</b></div><button type="button" class="btn btn--quiet" id="cg-close" aria-label="Cerrar el editor">✕</button></div>
+      <div class="ld-body">
+        <div class="field"><label for="cg-nombre">Nombre de la categoría <span class="req">*</span></label><input type="text" id="cg-nombre" autocomplete="off" placeholder="Gastroenterología"></div>
+        <div class="field"><label for="cg-padre">Categoría padre</label><input type="text" id="cg-padre" autocomplete="off" placeholder="Medicamentos Generales"><div class="hint">Opcional. Si cabe, aparece en el meta title.</div></div>
+        <div class="field"><label for="cg-tipo">Tipo de categoría</label><select id="cg-tipo"></select><div class="hint">Cambia la nota y las preguntas del texto. Se sugiere por el nombre y lo puedes cambiar.</div></div>
+        <div class="field"><label for="cg-incluye">Qué incluye</label><textarea id="cg-incluye" rows="3" placeholder="medicamentos para el aparato digestivo"></textarea><div class="hint">Una frase, tal como quieres que se lea. Sin promesas de efecto.</div></div>
+        <div class="field"><label for="cg-subs">Subcategorías</label><textarea id="cg-subs" rows="4" placeholder="Antiácidos&#10;Laxantes | https://tutienda.mx/laxantes"></textarea><div class="hint">Opcional. Una por línea; con «Nombre | enlace» el nombre sale enlazado.</div></div>
+        <p class="hint" id="cg-tienda"></p>
+        <div class="actions"><button class="btn btn--primary" id="cg-save">Guardar categoría</button></div>
+        <label class="check"><input type="checkbox" id="cg-done"><span>Ya la cargué a Magento</span></label>
+        <p class="hint" id="cg-done-hint">Es una marca tuya: la herramienta no se conecta a Magento. Si después cambias los datos, la categoría pasa a «Cambió después de cargar».</p>
+        <div id="cg-out" aria-live="polite"></div>
+      </div>
+    </aside>
   </section>
 
   <section class="panel exp" id="exportar" aria-labelledby="h-exp">
@@ -254,9 +247,38 @@
     </div>
   </section>
 
+  <section class="panel bulk" id="masiva" aria-labelledby="h-bulk">
+    <h2 id="h-bulk"><span class="section-num">6</span> Carga masiva por CSV</h2>
+    <p class="sub" style="margin:0 0 14px">Sube un CSV con una fila por producto. Usa las columnas SKU y Categoría, más los campos de la categoría. Si solo tienes el SKU sucio, ponlo en una columna de datos crudos y las reglas de extracción llenan los campos. Puedes completar más datos con IA.</p>
+    <details class="help"><summary>¿Qué formato debe tener el CSV?</summary><div class="help-body"><p>Una fila por producto. Columnas: SKU, Categoría, los campos de la categoría, Imagen principal y Datos crudos. Descarga la plantilla de la categoría y respeta los encabezados. Acepta coma, punto y coma o tabulador, y UTF-8 o Windows-1252.</p></div></details>
+    <div class="bulk-tools">
+      <div class="field">
+        <label for="bulk-tpl-cat">Plantilla de</label>
+        <select id="bulk-tpl-cat"></select>
+      </div>
+      <button class="btn" id="bulk-tpl">Descargar plantilla</button>
+      <div class="field">
+        <label for="bulk-def">Categoría por defecto</label>
+        <select id="bulk-def"></select>
+        <p class="hint">Se usa en las filas sin valor en la columna Categoría.</p>
+      </div>
+      <input type="file" id="bulk-file" accept=".csv,text/csv,text/plain" hidden>
+      <button class="btn btn--primary" id="bulk-pick">Elegir archivo CSV</button>
+    </div>
+    <p class="status" id="bulk-status" role="status" aria-live="polite">También puedes arrastrar el archivo a esta sección.</p>
+    <div id="bulk-preview"></div>
+  </section>
+
+  <section class="panel" id="catalogo" aria-labelledby="h-cat">
+    <h2 id="h-cat">Vínculos entre productos</h2>
+    <p class="sub" style="margin:0 0 12px">Aquí quedan los productos que ya guardaste, aunque vacíes la lista de productos. Cuando guardas un complemento (por ejemplo, un suero), la app propone de qué productos principales lo es. Si todavía no hay principal, queda esperando y se te pregunta cuando guardes uno. Los medicamentos con receta o de alta especialidad nunca son complemento.</p>
+    <p class="hint">Para respaldar o compartir el catálogo (y unir el de otra persona), usa <button type="button" class="linkbtn" data-navto="respaldo">Respaldo</button>.</p>
+    <div id="cat-body"></div>
+  </section>
+
   <section class="panel kno" id="conocimiento" aria-labelledby="h-kno">
     <div class="panel-head">
-      <h2 id="h-kno"><span class="section-num">6</span> Conocimiento aprendido</h2>
+      <h2 id="h-kno"><span class="section-num">7</span> Conocimiento aprendido</h2>
     </div>
     <p class="hint">La aplicación aprende de los productos que guardas: sustancias, marcas, laboratorios, formas, presentaciones y cómo se relacionan. Lo que aparece una vez solo es <strong>observado</strong>; únicamente tus confirmaciones lo vuelven <strong>confirmado</strong>. Este conocimiento vive en este navegador (IndexedDB) y es independiente de lo que tú aprendes en el curso.</p>
     <div id="k-status" class="note note--info" role="status"></div>
@@ -288,29 +310,6 @@
       <label class="check"><input type="checkbox" id="k-auto"> Aplicar correcciones seguras al guardar</label>
       <button type="button" class="btn btn--risk" id="k-reset">Reiniciar conocimiento</button>
     </div>
-  </section>
-
-
-  <section class="panel" id="categorias" aria-labelledby="h-cg">
-    <h2 id="h-cg"><span class="section-num">7</span> Categorías de la tienda</h2>
-    <p class="sub" style="margin:0 0 14px">Textos para una categoría o subcategoría a la vez, con reglas fijas y sin IA. Abre o crea una categoría, escribe qué incluye, elige el tipo y copia cada pieza a Magento. El texto corto va arriba, después del título de la categoría; el texto largo y las preguntas frecuentes van hasta abajo.</p>
-    <div class="cg-bar" role="group" aria-label="Filtrar categorías"><div class="chips" id="cg-filters"></div><span class="spacer"></span><button class="btn btn--primary" id="cg-new">Nueva categoría</button></div>
-    <div id="cg-list"></div>
-    <aside class="cg-editor" id="cg-editor" aria-label="Editor de la categoría">
-      <div class="ld-head"><div><b id="cg-title">Nueva categoría</b></div><button type="button" class="btn btn--quiet" id="cg-close" aria-label="Cerrar el editor">✕</button></div>
-      <div class="ld-body">
-        <div class="field"><label for="cg-nombre">Nombre de la categoría <span class="req">*</span></label><input type="text" id="cg-nombre" autocomplete="off" placeholder="Gastroenterología"></div>
-        <div class="field"><label for="cg-padre">Categoría padre</label><input type="text" id="cg-padre" autocomplete="off" placeholder="Medicamentos Generales"><div class="hint">Opcional. Si cabe, aparece en el meta title.</div></div>
-        <div class="field"><label for="cg-tipo">Tipo de categoría</label><select id="cg-tipo"></select><div class="hint">Cambia la nota y las preguntas del texto. Se sugiere por el nombre y lo puedes cambiar.</div></div>
-        <div class="field"><label for="cg-incluye">Qué incluye</label><textarea id="cg-incluye" rows="3" placeholder="medicamentos para el aparato digestivo"></textarea><div class="hint">Una frase, tal como quieres que se lea. Sin promesas de efecto.</div></div>
-        <div class="field"><label for="cg-subs">Subcategorías</label><textarea id="cg-subs" rows="4" placeholder="Antiácidos&#10;Laxantes | https://tutienda.mx/laxantes"></textarea><div class="hint">Opcional. Una por línea; con «Nombre | enlace» el nombre sale enlazado.</div></div>
-        <p class="hint" id="cg-tienda"></p>
-        <div class="actions"><button class="btn btn--primary" id="cg-save">Guardar categoría</button></div>
-        <label class="check"><input type="checkbox" id="cg-done"><span>Ya la cargué a Magento</span></label>
-        <p class="hint" id="cg-done-hint">Es una marca tuya: la herramienta no se conecta a Magento. Si después cambias los datos, la categoría pasa a «Cambió después de cargar».</p>
-        <div id="cg-out" aria-live="polite"></div>
-      </div>
-    </aside>
   </section>
 
 </div>
@@ -517,32 +516,32 @@
   <div class="asst-form"><textarea id="asst-in" placeholder="Pregunta cómo usar la herramienta" aria-label="Pregunta"></textarea><button class="btn btn--primary" id="asst-send">Enviar</button></div>
   <p class="asst-note">Las respuestas de IA pueden fallar. Para temas regulatorios, consulta a Regulatorio.</p>
 </aside>
-<script src="js/logic.js?v=46.5"></script>
-<script src="js/catalog.js?v=46.5"></script>
-<script src="js/clasif.js?v=46.5"></script>
-<script src="js/quality.js?v=46.5"></script>
-<script src="js/normalization.js?v=46.5"></script>
-<script src="js/anomalies.js?v=46.5"></script>
-<script src="js/canonical.js?v=46.5"></script>
-<script src="js/health.js?v=46.5"></script>
-<script src="js/integration.js?v=46.5"></script>
-<script src="js/sync.js?v=46.5"></script>
-<script src="js/connector.js?v=46.5"></script>
-<script src="js/assist.js?v=46.5"></script>
-<script src="js/ai.js?v=46.5"></script>
-<script src="js/rules.js?v=46.5"></script>
-<script src="js/seo.js?v=46.5"></script>
-<script src="js/content.js?v=46.5"></script>
-<script src="js/magento-readiness.js?v=46.5"></script>
-<script src="js/score360.js?v=46.5"></script>
-<script src="js/knowledge-db.js?v=46.5"></script>
-<script src="js/knowledge.js?v=46.5"></script>
-<script src="js/bulk.js?v=46.5"></script>
-<script src="js/backup.js?v=46.5"></script>
-<script src="js/cloud-config.js?v=46.5"></script>
-<script src="js/cloud.js?v=46.5"></script>
-<script src="js/categorias.js?v=46.5"></script>
-<script src="js/ux.js?v=46.5"></script>
-<script src="js/app.js?v=46.5"></script>
+<script src="js/logic.js?v=46.6"></script>
+<script src="js/catalog.js?v=46.6"></script>
+<script src="js/clasif.js?v=46.6"></script>
+<script src="js/quality.js?v=46.6"></script>
+<script src="js/normalization.js?v=46.6"></script>
+<script src="js/anomalies.js?v=46.6"></script>
+<script src="js/canonical.js?v=46.6"></script>
+<script src="js/health.js?v=46.6"></script>
+<script src="js/integration.js?v=46.6"></script>
+<script src="js/sync.js?v=46.6"></script>
+<script src="js/connector.js?v=46.6"></script>
+<script src="js/assist.js?v=46.6"></script>
+<script src="js/ai.js?v=46.6"></script>
+<script src="js/rules.js?v=46.6"></script>
+<script src="js/seo.js?v=46.6"></script>
+<script src="js/content.js?v=46.6"></script>
+<script src="js/magento-readiness.js?v=46.6"></script>
+<script src="js/score360.js?v=46.6"></script>
+<script src="js/knowledge-db.js?v=46.6"></script>
+<script src="js/knowledge.js?v=46.6"></script>
+<script src="js/bulk.js?v=46.6"></script>
+<script src="js/backup.js?v=46.6"></script>
+<script src="js/cloud-config.js?v=46.6"></script>
+<script src="js/cloud.js?v=46.6"></script>
+<script src="js/categorias.js?v=46.6"></script>
+<script src="js/ux.js?v=46.6"></script>
+<script src="js/app.js?v=46.6"></script>
 </body>
 </html>

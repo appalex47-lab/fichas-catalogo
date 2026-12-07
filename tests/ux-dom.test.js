@@ -9,7 +9,7 @@ const BAD = /\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b/;
 test('UX: al abrir la app se ve dónde estoy, qué producto y qué hacer', { skip }, () => {
   const a = boot();
   const nav = [...a.d.querySelectorAll('#mainnav [data-nav]')].map(b => b.querySelector('.mnav-t').textContent);
-  assert.deepEqual(nav, ['Captura', 'Validación', 'Contenido', 'Productos', 'Exportar']);
+  assert.deepEqual(nav, ['Captura', 'Validación', 'Contenido', 'Productos', 'Categorías', 'Exportar']);
   assert.ok(a.d.querySelector('.railutil [data-nav="conocimiento"]'), 'Conocimiento vive en la bandeja de utilidades');
   assert.equal(a.d.querySelector('#mainnav [aria-current="true"]').dataset.nav, 'captura');
   assert.match(a.text('#prod-bar'), /Producto/);
