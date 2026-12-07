@@ -449,9 +449,9 @@ La aplicación aprende del catálogo que procesa (sustancias, marcas, laboratori
 
 ## Nube (Supabase)
 
-Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Ajustes → Nube**.
+Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Ajustes → Nube** (el Respaldo también vive en Ajustes, en su propia pestaña).
 
-**Qué se guarda:** productos completos (aprobación, marcas de carga, deshabilitado para Magento, fecha de creación), trazabilidad sin el tope de 500 eventos, conocimiento aprendido (marcas, laboratorios, alias, evidencia, correcciones) y los datos sueltos (vínculos, diccionario ATC, categorías, textos de categoría, ajustes de exportación y de meta, marcas protegidas, logo, calidad y SEO). Las llaves de IA, la conexión a hojas de cálculo y las preferencias de pantalla (orden y densidad) no se suben.
+**Qué se guarda:** productos completos (aprobación, marcas de carga, deshabilitado para Magento, fecha de creación), trazabilidad sin el tope de 500 eventos, conocimiento aprendido (marcas, laboratorios, alias, evidencia, correcciones) y los datos sueltos (vínculos, diccionario ATC, categorías, textos de categoría, ajustes de exportación y de meta, marcas protegidas, logo, calidad y SEO). La conexión a hojas de cálculo y las preferencias de pantalla (orden y densidad) no se suben. **La llave de IA (Cohere) sí se puede guardar** en una tabla aparte (`secretos`) para no pegarla en cada computadora: viene activado en Nube y se apaga con «Guardar también mi llave de IA»; «Quitar la llave de la nube» la borra de Supabase. Cualquier persona con sesión en el proyecto, y quien lo administre, puede verla; el archivo de Respaldo nunca la incluye.
 
 **Cómo se prepara (una vez):**
 1. Crea un proyecto nuevo en supabase.com.

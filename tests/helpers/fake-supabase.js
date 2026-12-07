@@ -2,8 +2,8 @@
 /* Supabase simulado en memoria: auth por contraseña, REST con filtros gt./in., upsert, PATCH, updated_at del servidor y versiones. */
 function fakeSupabase(o) {
   o = o || {};
-  const tables = { productos: new Map(), eventos: new Map(), datos: new Map(), conocimiento: new Map(), versiones: [] };
-  const pk = { productos: ['id'], eventos: ['id'], datos: ['key'], conocimiento: ['store', 'id'] };
+  const tables = { productos: new Map(), eventos: new Map(), datos: new Map(), conocimiento: new Map(), secretos: new Map(), versiones: [] };
+  const pk = { productos: ['id'], eventos: ['id'], datos: ['key'], secretos: ['nombre'], conocimiento: ['store', 'id'] };
   let tick = 0; const stamp = () => new Date(Date.UTC(2026, 0, 1) + (++tick) * 1000).toISOString().replace('Z', '+00:00');
   const calls = []; let tokens = 0, rejectOnce = 0;
   const keyOf = (t, r) => pk[t].map(k => r[k]).join('\u0001');
@@ -43,6 +43,10 @@ function fakeSupabase(o) {
     if (method === 'PATCH') {
       const body = JSON.parse(init.body); const f = u.searchParams.get('id'); const ids = f.replace(/^in\.\(|\)$/g, '').split(',').map(x => x.replace(/^"|"$/g, ''));
       ids.forEach(id => { const cur = tables[t].get(id); if (cur) tables[t].set(id, { ...cur, ...body, updated_at: stamp() }); });
+      return json(204);
+    }
+    if (method === 'DELETE') {
+      for (const [k, v] of u.searchParams) { const mm = /^eq\.(.*)$/.exec(v); if (mm) [...tables[t].entries()].forEach(([key, row]) => { if (String(row[k]) === mm[1]) tables[t].delete(key); }); }
       return json(204);
     }
     return json(405);

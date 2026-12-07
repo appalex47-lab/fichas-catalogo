@@ -134,3 +134,21 @@ test('nube: un error de Supabase dice en qué tabla fue y con qué código; el S
   const c2 = bad({ message: 'record "old" has no field "data"' }); await c2.signIn('a@b.c', 'secreto');
   await assert.rejects(() => c2.upsert('datos', [{ key: 'k', value: 1 }], { onConflict: 'key' }), /versión vieja.*schema\.sql/);
 });
+
+test('nube: la llave de IA sube, baja a otra computadora, y el estado solo guarda su huella', async () => {
+  const fake = fakeSupabase();
+  const A = await device(fake, 'A'); const B = await device(fake, 'B');
+  const secA = { cohere: 'co-secreta-123' }; const secB = { cohere: '' }; const setB = [];
+  A.io.getSecrets = () => secA; A.io.setSecret = () => {};
+  B.io.getSecrets = () => secB; B.io.setSecret = (k, v) => { secB[k] = v; setB.push(k); };
+  const ra = await A.sync({ secrets: true }); assert.equal(ra.secretos.pushed, 1);
+  assert.equal(fake.tables.secretos.get('cohere').valor, 'co-secreta-123');
+  const rb = await B.sync({ secrets: true }); assert.equal(rb.secretos.pulled, 1); assert.equal(secB.cohere, 'co-secreta-123');
+  assert.ok(!JSON.stringify(A.st).includes('co-secreta-123') && !JSON.stringify(B.st).includes('co-secreta-123'), 'el valor nunca queda en el estado');
+  const again = await A.sync({ secrets: true }); assert.equal(again.secretos.pushed, 0);
+  secA.cohere = 'co-nueva-456';                       // cambio de llave en A: sube, y B la baja
+  await A.sync({ secrets: true }); const rb2 = await B.sync({ secrets: true });
+  assert.equal(rb2.secretos.pulled, 1); assert.equal(secB.cohere, 'co-nueva-456');
+  const off = await A.sync();                          // sin la opción no toca los secretos
+  assert.ok(!off.secretos);
+});

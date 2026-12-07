@@ -216,6 +216,26 @@ async function syncData(c, st, localMap) {
   return { apply, report: rep };
 }
 
+/* ---------- Secretos (llave de Cohere) ----------
+ * local: { nombre: valor }. Misma regla que los datos sueltos; en el estado solo se guarda la huella, nunca el valor. */
+async function syncSecrets(c, st, local) {
+  st.secBase = st.secBase || {};
+  const rep = { pushed: 0, pulled: 0 };
+  const remote = await c.select('secretos', { select: 'nombre,valor' });
+  const rmap = Object.fromEntries(remote.map(r => [r.nombre, r.valor]));
+  const apply = {}, push = [];
+  for (const n of Object.keys(local)) {
+    const L = local[n] || '', R = rmap[n] || '', hl = L ? hash(L) : null, hr = R ? hash(R) : null, hb = st.secBase[n];
+    if (!L && !R) continue;
+    if (hl === hr) st.secBase[n] = hl;
+    else if (!L || hl === hb) { apply[n] = R; st.secBase[n] = hr; rep.pulled++; }
+    else push.push(n);
+  }
+  await c.upsert('secretos', push.map(n => ({ nombre: n, valor: local[n] })), { onConflict: 'nombre', size: 10 });
+  push.forEach(n => { st.secBase[n] = hash(local[n]); }); rep.pushed = push.length;
+  return { apply, report: rep };
+}
+
 /* ---------- Conocimiento ---------- */
 const kStamp = r => String((r && (r.updatedAt || r.createdAt || r.openedAt || r.at)) || '');
 async function syncKnowledge(c, st, k) {
@@ -259,11 +279,15 @@ async function syncAll(c, st, io, o) {
     const d = await syncData(c, st, io.getData());
     Object.entries(d.apply).forEach(([k, v]) => io.setData(k, v)); rep.datos = Object.assign({ keys: Object.keys(d.apply) }, d.report);
   }
+  if (o.secrets && io.getSecrets) {
+    const sc = await syncSecrets(c, st, io.getSecrets());
+    Object.entries(sc.apply).forEach(([k, v]) => io.setSecret(k, v)); rep.secretos = sc.report;
+  }
   if (o.knowledge && io.knowledge) rep.conocimiento = (await syncKnowledge(c, st, io.knowledge)).report;
   st.lastSync = rep.at;
   return rep;
 }
 
-const api = { DATA_KEYS, SYNC_KEYS, CloudError, hash, stable, cleanUrl, validConfig, createClient, syncProducts, syncEvents, syncData, syncKnowledge, syncAll };
+const api = { DATA_KEYS, SYNC_KEYS, CloudError, hash, stable, cleanUrl, validConfig, createClient, syncProducts, syncEvents, syncData, syncKnowledge, syncSecrets, syncAll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCloud = api;
 })(typeof self !== 'undefined' ? self : this);

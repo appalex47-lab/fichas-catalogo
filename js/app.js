@@ -942,10 +942,10 @@ function updateNavAvailability() {
 function navTo(name) {
   setNav(name);
   if (name === 'config') { openSettings(); return; }
+  if (name === 'respaldo') { openSettings('respaldo'); return; }
   if (name === 'validacion') setTab('eval');
   if (name === 'contenido' && state.tab === 'eval') setTab('titulo');
   const sel = { captura: '#h-prod', validacion: '#h-out', contenido: '#h-out', lote: '#lote', exportacion: '#exportar', conocimiento: '#conocimiento', catalogo: '#catalogo', respaldo: '#respaldo', categorias: '#categorias' }[name];
-  if (name === 'respaldo') renderBackup();
   if (name === 'conocimiento') renderKnowledge();
   scrollToEl(document.querySelector(sel));
 }
@@ -2218,6 +2218,8 @@ let settingsReturn = null;
 function showSettingsTab(name) {
   $$('#settings [data-settab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.settab === name)));
   $$('#settings [data-setpanel]').forEach(p => { p.hidden = p.dataset.setpanel !== name; });
+  if (name === 'respaldo' && typeof renderBackup === 'function') renderBackup();
+  if (name === 'nube' && typeof cloudRender === 'function') cloudRender();
 }
 function openSettings(tab) {
   settingsReturn = document.activeElement;
@@ -3149,6 +3151,10 @@ function cloudIO() {
     getData: () => Object.fromEntries(Cloud.DATA_KEYS.map(k => [k, store.get(k, undefined)]).filter(([, v]) => v !== undefined)),
     setData: (k, v) => { store.set(k, v); cloudS.appliedData = (cloudS.appliedData || 0) + 1; }
   };
+  if (cloudCfg().syncKey !== false) {
+    io.getSecrets = () => ({ cohere: getKey() });
+    io.setSecret = (n, v) => { if (n === 'cohere') { setKey(v); const f = $('#ai-key'); if (f) f.value = v; } };
+  }
   if (Knowledge) io.knowledge = {
     export: () => Knowledge.exportBackup(),
     import: async stores => { const t = await Knowledge.exportBackup(); const r = await Knowledge.importBackup({ ...t, stores }, { mode: 'merge', keepSettings: true }); if (r && r.ok === false) throw new Error(r.error || 'No se pudo unir el conocimiento.'); }
@@ -3164,7 +3170,7 @@ function cloudRender() {
   if (!$('#cloud-email').value && cfg.email) $('#cloud-email').value = cfg.email;
   f.hidden = on; $('#cloud-conn').hidden = !on;
   if (!on) { if (!$('#cloud-url').value) $('#cloud-url').value = cfg.url || ''; if (!$('#cloud-key').value) $('#cloud-key').value = cfg.anonKey || ''; }
-  else { $('#cloud-who').innerHTML = `Conectado como <strong>${esc(cfg.session.user && cfg.session.user.email || '')}</strong> a <code>${esc(cfg.url)}</code>.`; $('#cloud-auto').checked = cfg.auto !== false; }
+  else { $('#cloud-who').innerHTML = `Conectado como <strong>${esc(cfg.session.user && cfg.session.user.email || '')}</strong> a <code>${esc(cfg.url)}</code>.`; $('#cloud-auto').checked = cfg.auto !== false; $('#cloud-keysync').checked = cfg.syncKey !== false; }
   const st = $('#cloud-status'); if (!st) return;
   const stt = store.get(CLOUD_ST, {}) || {};
   st.className = cloudS.err ? 'hint cloud-err' : 'hint';
@@ -3181,6 +3187,8 @@ function cloudSummary(rep) {
   if (e.pushed || e.pulled) bits.push(`trazabilidad: ${e.pushed} subidos, ${e.pulled} bajados`);
   if (d && (d.pushed || d.pulled)) bits.push(`ajustes: ${d.pushed} subidos, ${d.pulled} bajados`);
   if (k && (k.pushed || k.pulled)) bits.push(`conocimiento: ${k.pushed} subidos, ${k.pulled} bajados`);
+  if (rep.secretos && rep.secretos.pushed) bits.push('llave de IA subida');
+  if (rep.secretos && rep.secretos.pulled) bits.push('llave de IA bajada');
   return bits.length ? `Sincronizado a las ${cloudHM(rep.at)}: ${bits.join('; ')}.` : `Sincronizado a las ${cloudHM(rep.at)}: todo al día.`;
 }
 async function cloudRun(o) {
@@ -3191,7 +3199,7 @@ async function cloudRun(o) {
   const st = store.get(CLOUD_ST, {}) || {};
   try {
     cloudS.applying = true;
-    const rep = await Cloud.syncAll(c, st, cloudIO(), { data: full, knowledge: !o.auto });
+    const rep = await Cloud.syncAll(c, st, cloudIO(), { data: full, knowledge: !o.auto, secrets: full });
     if (cloudS.stale) { cloudS.last = 'Hubo cambios mientras sincronizaba; se repite en un momento.'; cloudS.timer = setTimeout(() => cloudRun({ auto: true }), 1500); return; }
     cloudS.last = cloudSummary(rep);
     if (cloudS.appliedData) { cloudS.last += ' Se actualizaron ajustes: recarga la página para verlos.'; if (!o.auto) setTimeout(() => { try { location.reload(); } catch (_) {} }, 1200); }
@@ -3223,6 +3231,14 @@ if (cloudForm) {
   $('#cloud-sync').addEventListener('click', () => cloudRun({}));
   $('#cloud-out').addEventListener('click', () => { if (cloudS.client) cloudS.client.signOut(); store.set(CLOUD_CFG, { ...cloudCfg(), session: null }); cloudS.client = null; cloudS.last = ''; cloudS.err = ''; cloudRender(); notify('Saliste de la nube. Tus datos siguen en este navegador.', 'ok'); });
   $('#cloud-auto').addEventListener('change', e => { store.set(CLOUD_CFG, { ...cloudCfg(), auto: e.target.checked }); });
+  $('#cloud-keysync').addEventListener('change', e => { store.set(CLOUD_CFG, { ...cloudCfg(), syncKey: e.target.checked }); notify(e.target.checked ? 'La llave de IA se guardará en la nube al sincronizar.' : 'La llave de IA ya no se sincroniza. Lo que ya está en la nube se queda ahí hasta que lo quites.', 'ok'); });
+  $('#cloud-keydel').addEventListener('click', async () => {
+    const c = cloudClient(); if (!c) return;
+    const ok = await confirmDialog({ title: '¿Quitar la llave de IA de la nube?', message: 'Se quita de Supabase y ya no se baja a otras computadoras. En las que ya la tienen guardada se queda hasta que la borres ahí.', confirmLabel: 'Quitar de la nube' });
+    if (!ok) return;
+    try { await c.rest('DELETE', 'secretos?nombre=eq.cohere', undefined, 'return=minimal'); const st = store.get(CLOUD_ST, {}) || {}; if (st.secBase) st.secBase.cohere = undefined; store.set(CLOUD_ST, st); store.set(CLOUD_CFG, { ...cloudCfg(), syncKey: false }); cloudRender(); notify('Llave quitada de la nube. La sincronización de la llave quedó apagada.', 'ok'); }
+    catch (e) { notify((e && e.message) || 'No se pudo quitar la llave.', 'warn'); }
+  });
 }
 
 const bkSettings = () => ({ meta: state.meta, keepText: state.keepText, exp: state.exp, mc: state.mc });
