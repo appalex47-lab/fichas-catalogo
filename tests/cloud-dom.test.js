@@ -7,7 +7,7 @@ const { fakeSupabase } = require('./helpers/fake-supabase');
 
 const URL_ = 'https://abc.supabase.co', KEY = 'sb_publishable_' + 'x'.repeat(20);
 async function connect(a, fake, over) {
-  a.w.fetch = fake.fetch;
+  a.w.fetch = fake.fetch; a.w.FichasCloudConfig = (over && over.preset) || { url: '', anonKey: '' };   // la prueba no depende del proyecto real de cloud-config.js
   a.d.querySelector('[data-nav="respaldo"]').click(); await wait(100);
   const set = (id, v) => { a.d.getElementById(id).value = v; };
   set('cloud-url', (over && over.url) || URL_); set('cloud-key', (over && over.key) || KEY); set('cloud-email', 'yo@x.mx'); set('cloud-pass', (over && over.pass) || 'secreto');
