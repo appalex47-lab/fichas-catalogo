@@ -54,7 +54,7 @@ h3{margin:16px 0 6px;font-size:13px;font-weight:600}
 .btn--risk:hover{background:var(--bad-soft);border-color:var(--bad-ink)}
 .btn[disabled]{opacity:.55;cursor:default}
 .btn:focus-visible,.tab:focus-visible,.stab:focus-visible,.pill input:focus-visible+span,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:8px 10px;font-size:13.5px}
+input[type=text],input[type=number],input[type=password],input[type=email],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:8px 10px;font-size:13.5px}
 textarea{resize:vertical;min-height:64px}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 ::placeholder{color:var(--ink-muted)}
@@ -644,3 +644,10 @@ table.lote-table .rowmenu{display:inline-block;vertical-align:middle}
 table.lote-table .btn--quiet{background:transparent}
 #cg-save{margin-bottom:12px}
 table.lote-table td[data-label="Estado"] .status{vertical-align:baseline;line-height:inherit;font-size:inherit}
+
+/* Nube (Supabase) */
+.cloud{margin-top:22px;padding-top:16px;border-top:1px solid var(--line,#e5e7eb)}
+.cloud-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 14px;max-width:760px}
+.cloud-form .actions{grid-column:1/-1}
+#cloud-who{margin:0 0 8px}
+.cloud-err{color:var(--bad,#b42318)}

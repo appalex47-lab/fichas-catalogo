@@ -446,3 +446,23 @@ Experiencia guiada **Capturar → Validar → Corregir → Comprender → Aproba
 ## Fase 11 — Motor de conocimiento y aprendizaje
 
 La aplicación aprende del catálogo que procesa (sustancias, marcas, laboratorios, formas, presentaciones, alias y relaciones) y lo recuerda en **IndexedDB** (`fichasProductoKnowledge`, versión 1). Flujo único: módulo → `js/knowledge.js` → `js/knowledge-db.js` → IndexedDB. Convive con localStorage; no lo reemplaza. Lo observado no es verdad: solo la evidencia humana lleva a *confirmado* y *de confianza*; los conflictos los resuelve una persona; las autocorrecciones son solo para reglas deterministas, reversibles y nunca para datos críticos; Cohere sugiere pero no decide. La sección **Conocimiento** permite buscar, confirmar, rechazar, ver la evidencia («¿por qué la aplicación sabe esto?»), resolver conflictos, revertir correcciones y respaldar/restaurar. El contrato Magento no cambió. Detalle en `docs/phases/PHASE_11_KNOWLEDGE.md`.
+
+## Nube (Supabase)
+
+Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Respaldo → Nube (Supabase)**.
+
+**Qué se guarda:** productos completos (aprobación, marcas de carga, deshabilitado para Magento, fecha de creación), trazabilidad sin el tope de 500 eventos, conocimiento aprendido (marcas, laboratorios, alias, evidencia, correcciones) y los datos sueltos (vínculos, diccionario ATC, categorías, textos de categoría, ajustes de exportación y de meta, marcas protegidas, logo, calidad y SEO). Las llaves de IA, la conexión a hojas de cálculo y las preferencias de pantalla (orden y densidad) no se suben.
+
+**Cómo se prepara (una vez):**
+1. Crea un proyecto nuevo en supabase.com.
+2. En *SQL Editor* pega y ejecuta `supabase/schema.sql`. Crea las tablas `productos`, `eventos`, `datos`, `conocimiento` y `versiones`, los permisos (solo usuarios con sesión) y el historial de cambios.
+3. En *Authentication → Users* crea tu usuario con correo y contraseña. En *Sign In / Providers* desactiva «Allow new users to sign up».
+4. En *Project Settings → API* copia la **Project URL** y la clave **anon / publishable**. Nunca la `service_role`: la app la rechaza.
+5. En la app, pega la dirección y la clave, escribe tu correo y contraseña y pulsa «Conectar y sincronizar». La contraseña no se guarda; la sesión se renueva sola.
+
+**Cómo se sincroniza:** la primera vez sube todo lo que hay en el navegador. En otra computadora, conecta con el mismo proyecto y baja lo que ya hay. Con «Sincronizar solo» activo, los productos y la trazabilidad suben unos segundos después de cada cambio; «Sincronizar ahora» además une ajustes y conocimiento.
+- Cada producto guarda la huella de su última versión sincronizada. Si cambió solo un lado, gana ese lado. Si cambiaron los dos antes de sincronizar, gana el cambio local y la versión anterior queda en la tabla `versiones` de Supabase.
+- Borrar un producto solo lo marca como borrado en la nube (`deleted`); los datos siguen ahí. **Vaciar todos los productos nunca borra la nube**: al sincronizar, se vuelven a bajar.
+- La trazabilidad solo agrega eventos y los une por fecha; el conocimiento se une por registro, gana el más reciente y la evidencia no se sobrescribe.
+- Si la sesión caduca o no hay conexión, la app lo avisa y sigue funcionando; se reintenta en el siguiente cambio.
+- Seguridad: la clave anon queda a la vista en la página, por eso las tablas solo responden a usuarios con sesión (RLS). Sin inicio de sesión no se puede leer ni escribir nada.
