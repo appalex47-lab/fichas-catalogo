@@ -108,7 +108,16 @@ function joinForm(forma, contenido, porPieza) {
   if (porPieza === 'sup' && /^\d/.test(String(contenido).trim()) && !String(forma).toLowerCase().replace(/s$/, '').split(/\s+/).includes(String(contenido).trim().toLowerCase())) return `${forma} ${String(contenido).trim()}`;
   const base = forma.toLowerCase().replace(/s$/, '');
   if (contenido.toLowerCase().includes(base)) return contenido;
-  return `${forma}, ${contenido}`;
+  return `${forma} ${conectorForma(contenido)}`;
+}
+/* Une la forma con la presentación sin coma (el CSV de Magento no admite comas y las volvía «;»):
+ * «Solución inyectable en caja con 4 plumas», «… con 1 pluma FlexTouch», «… de 30 mL». */
+function conectorForma(contenido) {
+  const c = String(contenido).trim();
+  if (/^con\b/i.test(c)) return c;
+  if (/^(?:caja|frasco|bl[ií]ster|bolsa|tubo|envase|estuche|botella|bote|lata|sobre|sachet|tarro|brick|paquete|vial|pouch|display)s?\b/i.test(c)) return 'en ' + c.charAt(0).toLowerCase() + c.slice(1);
+  if (/^[\d.,]+\s*(?:ml|l|g|mg|kg|mcg|µg|ug|ui|cc)(?![\p{L}])/iu.test(c)) return 'de ' + c;
+  return 'con ' + c;
 }
 const saborTxt = s => s && (/^sabor\b/i.test(s) ? s : 'Sabor ' + s);
 
@@ -1861,6 +1870,7 @@ const sanitizeMagentoCell = (value, key) => {
   let s = String(value ?? '');
   s = s.replace(/[\r\n]+/g, ' ').replace(/[\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   if (MAG_MULTI_FIELDS.has(key)) s = s.replace(/\s*,\s*/g, MAG_CONTRACT.multiValueSeparator);
+  else if (key === 'name' || key === 'meta_title') s = s.replace(/\s*,\s*/g, ' ');       // en un título una coma suelta se quita; nunca se ve «;»
   else s = s.replace(/,/g, ';');
   return s;
 };

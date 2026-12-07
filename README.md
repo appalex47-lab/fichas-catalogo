@@ -470,3 +470,6 @@ Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de 
 ## Orden del menú
 
 Captura, Validación, Contenido, Productos, Categorías, Exportar, Carga masiva, Vínculos, Conocimiento, Reglas y Configuración. Las secciones de la página siguen el mismo orden y están numeradas igual (1 Producto, 2 Resultado, 3 Productos, 4 Categorías, 5 Exportar, 6 Carga masiva, 7 Conocimiento).
+
+### Títulos sin «;»
+El CSV de Magento no admite comas, así que la coma entre forma y presentación salía como «;». Ahora se une con un conector: «Solución Inyectable con 1 pluma FlexTouch», «… en caja con 4 plumas», «… de 30 mL». Si quedara otra coma en el título o el meta title, se quita. Las descripciones no cambian.

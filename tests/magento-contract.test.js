@@ -31,7 +31,7 @@ test('contrato Magento: valida exactamente 104 columnas', () => {
 
 test('contrato Magento: campos multivalor reservan |', () => {
   assert.equal(F.sanitizeMagentoCell('A,B,C', 'related_skus'), 'A|B|C');
-  assert.equal(F.sanitizeMagentoCell('A,B,C', 'name'), 'A;B;C');
+  assert.equal(F.sanitizeMagentoCell('A,B,C', 'name'), 'A B C');
 });
 
 

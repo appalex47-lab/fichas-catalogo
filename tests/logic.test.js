@@ -19,7 +19,7 @@ test('normaliza unidades, mayúsculas y presentación', () => {
 
 test('título de medicamentos: incluye forma y presentación/piezas', () => {
   const r = F.computeFor('med', med, keep, meta);
-  assert.equal(r.title.title, 'Mounjaro 2.5 mg / 0.6 mL | Tirzepatida | Solución inyectable, Caja con 4 plumas | Laboratorio Eli Lilly');
+  assert.equal(r.title.title, 'Mounjaro 2.5 mg / 0.6 mL | Tirzepatida | Solución inyectable en caja con 4 plumas | Laboratorio Eli Lilly');
   assert.deepEqual(r.title.missing, []);
 });
 
@@ -54,7 +54,7 @@ test('exportación en formato Batch: 104 columnas y valores por defecto', () => 
   assert.equal(ex.excluded.sinSku, 1);
   const g = k => ex.rows[0][ex.header.indexOf(k)];
   for (const k of ['product_online', 'use_config_min_qty', 'use_config_min_sale_qty', 'use_config_max_sale_qty', 'use_config_notify_stock_qty', 'use_config_manage_stock']) assert.equal(g(k), '1', k);
-  assert.equal(g('additional_attributes'), 'categoria_prod=Mounjaro 2.5 mg / 0.6 mL | Tirzepatida | Solución inyectable; Caja con 4 plumas | Laboratorio Eli Lilly');
+  assert.equal(g('additional_attributes'), 'categoria_prod=Mounjaro 2.5 mg / 0.6 mL | Tirzepatida | Solución inyectable en caja con 4 plumas | Laboratorio Eli Lilly');
   assert.equal(g('short_description'), g('meta_description'));
   assert.equal(g('name'), '');
   assert.equal(g('meta_keywords'), '');
@@ -433,7 +433,7 @@ test('sabor: los suplementos también lo reconocen y entra en el título solo si
   const base = { marca: 'GNC', componente: 'Proteína whey', forma: 'Polvo', contenido: 'Bote 900 g', fabricante: 'GNC' };
   const sin = F.computeFor('sup', base, keep, meta), con = F.computeFor('sup', { ...base, sabor: 'Chocolate' }, keep, meta);
   assert.ok(!/Sabor/.test(sin.title.title));
-  assert.match(con.title.title, /GNC Proteína whey \| Sabor Chocolate \| Polvo, Bote 900 g \| GNC/);
+  assert.match(con.title.title, /GNC Proteína whey \| Sabor Chocolate \| Polvo en bote 900 g \| GNC/);
   assert.equal(F.computeFor('sup', base, keep, meta).mg.html, sin.mg.html);
 });
 
@@ -483,9 +483,9 @@ test('meta title largo: con el acortamiento automático apagado, sugiere la vers
   const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas'; ['mt', 'md', 'alt'].forEach(k => { m.cats.sup[k].auto = false; });
   const v = { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' };
   const r = F.computeFor('sup', v, keep, m).meta;
-  assert.equal(r.mt.text, 'Supportan DKN Capuchino Proteína | Solución, 200 mL | Farmacias Especializadas');
-  assert.ok(r.mt.over && r.mt.len === 78);
-  assert.deepEqual(r.mt.short, { text: 'Supportan DKN Capuchino Proteína | Solución, 200 mL', len: 51, dropped: ['Farmacias Especializadas'] });
+  assert.equal(r.mt.text, 'Supportan DKN Capuchino Proteína | Solución de 200 mL | Farmacias Especializadas');
+  assert.ok(r.mt.over && r.mt.len === 80);
+  assert.deepEqual(r.mt.short, { text: 'Supportan DKN Capuchino Proteína | Solución de 200 mL', len: 53, dropped: ['Farmacias Especializadas'] });
   assert.ok(!r.mt.shortened, 'no se aplica sin que la persona lo pida');
   assert.ok(r.warns.some(w => /supera el límite de 60/.test(w)));
   assert.deepEqual(r.notes, []);
@@ -495,14 +495,14 @@ test('meta title largo: con la opción de la persona o la de la categoría usa l
   const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas';
   const v = { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' };
   const porProducto = F.computeFor('sup', v, keep, m, { mtShort: true }).meta;
-  assert.equal(porProducto.mt.text, 'Supportan DKN Capuchino Proteína | Solución, 200 mL');
+  assert.equal(porProducto.mt.text, 'Supportan DKN Capuchino Proteína | Solución de 200 mL');
   assert.deepEqual([porProducto.mt.shortened, porProducto.mt.over, porProducto.mt.autoShort], [true, false, false]);
-  assert.equal(porProducto.mt.original.length, 78);
+  assert.equal(porProducto.mt.original.length, 80);
   assert.ok(!porProducto.warns.some(w => /supera el límite/.test(w)));
   assert.match(porProducto.notes[0], /se omitió «Farmacias Especializadas»/);
   m.cats.sup.mt.auto = true;
   const auto = F.computeFor('sup', v, keep, m).meta;
-  assert.equal(auto.mt.text, 'Supportan DKN Capuchino Proteína | Solución, 200 mL');
+  assert.equal(auto.mt.text, 'Supportan DKN Capuchino Proteína | Solución de 200 mL');
   assert.equal(auto.mt.autoShort, true);
 });
 
@@ -520,7 +520,7 @@ test('meta title largo: con el acortamiento automático apagado, el CSV usa la v
   const mk = (sku, over) => ({ sku, cat: 'sup', v: { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' }, ...over });
   const ex = F.magentoBatch([mk('LARGO'), mk('CORTO', { mtShort: true })], keep, m, {});
   const col = sku => ex.rows.find(r => r[0] === sku)[ex.header.indexOf('meta_title')];
-  assert.equal(col('LARGO').length, 78);
+  assert.equal(col('LARGO').length, 80);
   assert.ok(col('CORTO').length <= 60 && !/Farmacias/.test(col('CORTO')));
   assert.deepEqual([ex.excluded.mtLargos, ex.excluded.mtCortos], [1, 1]);
 });
@@ -528,8 +528,8 @@ test('meta title largo: con el acortamiento automático apagado, el CSV usa la v
 test('meta: un segmento opcional vacío del título no deja hueco en {seg2} y el sabor no desplaza la presentación', () => {
   const m = old(F.defMeta()); m.tienda = 'Tienda';
   const base = { marca: 'GNC', componente: 'Vitamina C', forma: 'Cápsulas', contenido: 'Frasco con 100 piezas', fabricante: 'GNC' };
-  assert.equal(F.computeFor('sup', base, keep, m).meta.mt.text, 'GNC Vitamina C | Cápsulas, Frasco con 100 piezas | Tienda');
-  assert.equal(F.computeFor('sup', { ...base, sabor: 'Naranja' }, keep, m).meta.mt.text, 'GNC Vitamina C | Cápsulas, Frasco con 100 piezas | Tienda', 'el sabor no desplaza la presentación del meta title');
+  assert.equal(F.computeFor('sup', base, keep, m).meta.mt.text, 'GNC Vitamina C | Cápsulas en frasco con 100 piezas | Tienda');
+  assert.equal(F.computeFor('sup', { ...base, sabor: 'Naranja' }, keep, m).meta.mt.text, 'GNC Vitamina C | Cápsulas en frasco con 100 piezas | Tienda', 'el sabor no desplaza la presentación del meta title');
 });
 
 test('meta suplementos: la variante va antes que el tipo y lo opcional se omite de derecha a izquierda', () => {
@@ -1314,8 +1314,8 @@ test('título de medicamentos: forma de pieza + presentación se leen «28 cáps
   assert.equal(t('Cápsula', '28'), '28 cápsulas');
   assert.equal(t('Tableta', 'Blíster con 1 pieza'), '1 tableta');
   assert.equal(t('Cápsulas de liberación prolongada', 'Frasco con 60 piezas'), '60 cápsulas de liberación prolongada');
-  assert.equal(t('Jarabe', 'Frasco 120 mL'), 'Jarabe, Frasco 120 mL', 'líquidos e inyectables no se combinan');
-  assert.equal(t('Comprimidos', 'Caja con 2 blísteres de 10 piezas'), 'Comprimidos, Caja con 2 blísteres de 10 piezas', 'si el conteo no es claro, no se calcula');
+  assert.equal(t('Jarabe', 'Frasco 120 mL'), 'Jarabe en frasco 120 mL', 'líquidos e inyectables no se combinan');
+  assert.equal(t('Comprimidos', 'Caja con 2 blísteres de 10 piezas'), 'Comprimidos en caja con 2 blísteres de 10 piezas', 'si el conteo no es claro, no se calcula');
 });
 
 test('HTML de Magento: sin <br /> entre secciones y las líneas capturadas conservan su salto', () => {
@@ -1331,7 +1331,7 @@ test('título de suplementos: sabor antes de la presentación, «Líquido 200 mL
   assert.equal(t('Bebible', '200 mL'), 'Fresubin HPC Fórmula Hipercalórica e Hiperproteica | Sabor Frutos del Bosque | Líquido 200 mL | Fresenius Kabi');
   assert.match(t('Polvo', '400 g'), /\| Polvo 400 g \|/);
   assert.match(t('Cápsulas', 'Frasco con 60 piezas'), /\| 60 cápsulas \|/);
-  assert.match(t('Líquido', 'Botella con 200 mL'), /\| Líquido, Botella con 200 mL \|/, 'con envase se conserva la coma');
+  assert.match(t('Líquido', 'Botella con 200 mL'), /\| Líquido en botella con 200 mL \|/, 'con envase se une con «en», sin coma');
 });
 
 test('tablas de Magento: llevan estilos en línea para verse como tabla aunque la plantilla de la tienda no los dé', () => {
@@ -1402,7 +1402,7 @@ test('acortar solo: viene activado, omite bloques enteros y avisa; nunca corta u
   const m = old(F.defMeta()); m.tienda = 'Farmacias Especializadas';
   const v = { marca: 'Supportan DKN', componente: 'Capuchino Proteína', forma: 'Solución', contenido: '200 mL', fabricante: 'Fresenius Kabi' };
   const r = F.computeFor('sup', v, keep, m).meta;
-  assert.equal(r.mt.text, 'Supportan DKN Capuchino Proteína | Solución, 200 mL', 'sin la tienda, que no cabía');
+  assert.equal(r.mt.text, 'Supportan DKN Capuchino Proteína | Solución de 200 mL', 'sin la tienda, que no cabía');
   assert.deepEqual([r.mt.shortened, r.mt.over, r.mt.autoShort], [true, false, true]);
   assert.ok(r.notes.some(n => /Meta title acortado: se omitió «Farmacias Especializadas»/.test(n)));
   assert.ok(!r.warns.some(w => /supera el límite/.test(w)));
@@ -1452,4 +1452,17 @@ test('migración: la estructura anterior del meta title de medicamentos pasa a l
   assert.equal(m.cats.med.mt.tpl, '[Comprar ]{marca} {concentracion}\n{principio}\n{laboratorio}');
   const propio = F.defMeta(); propio.cats.med.mt.tpl = 'Mi estructura {marca}'; F.migrateMeta(propio);
   assert.equal(propio.cats.med.mt.tpl, 'Mi estructura {marca}', 'una estructura propia no se toca');
+});
+
+test('título: la forma se une a la presentación sin coma, y el CSV de Magento nunca deja «;» en name ni meta_title', () => {
+  const c = F.CATS.med, base = { marca: 'Wegovy', concentracion: '1 mg', principio: 'Semaglutida', laboratorio: 'Novo Nordisk', via: 'Subcutánea', receta: 'si' };
+  const t = (forma, contenido) => F.buildTitle(c, { ...base, forma, contenido }).title;
+  assert.match(t('Solución Inyectable', '1 pluma FlexTouch'), /\| Solución Inyectable con 1 pluma FlexTouch \|/);
+  assert.match(t('Solución inyectable', 'Caja con 4 plumas'), /\| Solución inyectable en caja con 4 plumas \|/);
+  assert.match(t('Solución inyectable', '30 mL'), /\| Solución inyectable de 30 mL \|/);
+  assert.match(t('Solución inyectable', 'con 2 plumas'), /\| Solución inyectable con 2 plumas \|/);
+  assert.match(t('Tabletas', '30'), /\| 30 tabletas \|/, 'por pieza sigue igual');
+  assert.equal(F.sanitizeMagentoCell('Pisa, S.A. de C.V.', 'name'), 'Pisa S.A. de C.V.');
+  assert.equal(F.sanitizeMagentoCell('Pisa, S.A.', 'meta_title'), 'Pisa S.A.');
+  assert.equal(F.sanitizeMagentoCell('uno, dos', 'description'), 'uno; dos', 'otros textos no cambian');
 });
