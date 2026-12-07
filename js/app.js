@@ -39,6 +39,8 @@ const Catalog = window.FichasCatalog;
 const Clasif = window.FichasClasif;
 const Bulk = window.FichasBulk || null;
 const Backup = window.FichasBackup || null;
+const Cloud = window.FichasCloud || null;
+var cloudS = null;   // estado de la nube; se crea más abajo (var: persist() puede llamar antes)
 const Cat = window.FichasCategorias || null;
 const Anomalies = window.FichasAnomalies || { provenanceFor: () => ({}), detectBatch: () => [], summarize: () => ({ total:0,error:0,warning:0,info:0,byType:{} }), event: () => ({}) };
 const Normalization = window.FichasNormalization || {};
@@ -120,6 +122,7 @@ function persist(k, v) {
     idbSet(k, v).then(() => {}, () => {}).then(() => { pendingSaves--; if (!pendingSaves && saveInfo.raw === 'guardando') { saveInfo.raw = 'guardado'; saveInfo.at = Date.now(); } renderSaveState(); });
   }
   renderSaveState();
+  if (ok && typeof cloudChanged === 'function') cloudChanged(k);
   return ok;
 }
 async function hydratePersistentState(){
@@ -3118,6 +3121,104 @@ document.addEventListener('change', e => {
   const c = e.target.closest && e.target.closest('input[data-bkpart]'); if (!c) return;
   c.checked ? bkSel.add(c.dataset.bkpart) : bkSel.delete(c.dataset.bkpart); bkSum();
 });
+
+/* ---------- Nube (Supabase) ---------- */
+const CLOUD_CFG = 'fichas.cloud.v1', CLOUD_ST = 'fichas.cloud.state.v1';
+cloudS = { busy: false, timer: 0, dirtyData: false, applying: false, last: '', err: '', client: null };
+const cloudCfg = () => store.get(CLOUD_CFG, null) || {};
+const cloudHM = iso => { try { return new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+function cloudClient() {
+  const cfg = cloudCfg(); if (!Cloud || !cfg.url || !cfg.anonKey) return null;
+  if (!cloudS.client) cloudS.client = Cloud.createClient(cfg, { onSession: ses => { store.set(CLOUD_CFG, { ...cloudCfg(), session: ses || null }); } });
+  return cloudS.client;
+}
+function cloudChanged(k) {
+  if (!Cloud || !cloudS || cloudS.applying || !Cloud.SYNC_KEYS.includes(k)) return;
+  const cfg = cloudCfg(); if (!cfg.session || cfg.auto === false) return;
+  if (k !== 'fichas.lote.v1' && k !== 'fichas.audit.v1') cloudS.dirtyData = true;
+  clearTimeout(cloudS.timer); cloudS.timer = setTimeout(() => cloudRun({ auto: true }), 5000);
+}
+function cloudIO() {
+  const same = (a, b) => Cloud.hash(a) === Cloud.hash(b), snap = {};
+  const io = {
+    getLote: () => { snap.lote = Cloud.hash(state.lote); return state.lote; }, getAudit: () => { snap.audit = Cloud.hash(state.audit); return state.audit; },
+    setLote: items => { if (snap.lote !== Cloud.hash(state.lote)) { cloudS.stale = true; return; } if (same(items, state.lote)) return; state.lote = items; persist('fichas.lote.v1', state.lote); catalogSync(state.lote.filter(x => x.sku)); renderLote(); },
+    setAudit: ev => { if (snap.audit !== Cloud.hash(state.audit)) { cloudS.stale = true; return; } const next = trimAudit(ev); if (same(next, state.audit)) return; state.audit = next; persist('fichas.audit.v1', state.audit); },
+    getData: () => Object.fromEntries(Cloud.DATA_KEYS.map(k => [k, store.get(k, undefined)]).filter(([, v]) => v !== undefined)),
+    setData: (k, v) => { store.set(k, v); cloudS.appliedData = (cloudS.appliedData || 0) + 1; }
+  };
+  if (Knowledge) io.knowledge = {
+    export: () => Knowledge.exportBackup(),
+    import: async stores => { const t = await Knowledge.exportBackup(); const r = await Knowledge.importBackup({ ...t, stores }, { mode: 'merge', keepSettings: true }); if (r && r.ok === false) throw new Error(r.error || 'No se pudo unir el conocimiento.'); }
+  };
+  return io;
+}
+function cloudRender() {
+  const f = $('#cloud-form'); if (!f) return;
+  const cfg = cloudCfg(), on = !!cfg.session;
+  f.hidden = on; $('#cloud-conn').hidden = !on;
+  if (!on) { if (!$('#cloud-url').value) $('#cloud-url').value = cfg.url || ''; if (!$('#cloud-key').value) $('#cloud-key').value = cfg.anonKey || ''; }
+  else { $('#cloud-who').innerHTML = `Conectado como <strong>${esc(cfg.session.user && cfg.session.user.email || '')}</strong> a <code>${esc(cfg.url)}</code>.`; $('#cloud-auto').checked = cfg.auto !== false; }
+  const st = $('#cloud-status'); if (!st) return;
+  const stt = store.get(CLOUD_ST, {}) || {};
+  st.className = cloudS.err ? 'hint cloud-err' : 'hint';
+  st.textContent = cloudS.busy ? 'Sincronizando…' : cloudS.err ? cloudS.err : (cloudS.last || (on && stt.lastSync ? `Última sincronización a las ${cloudHM(stt.lastSync)}.` : ''));
+  const sync = $('#cloud-sync'); if (sync) sync.disabled = cloudS.busy;
+}
+function cloudSummary(rep) {
+  const bits = [];
+  const p = rep.productos, e = rep.eventos, d = rep.datos, k = rep.conocimiento;
+  if (p.pushed) bits.push(`subió ${pl(p.pushed, 'producto', 'productos')}`);
+  if (p.pulled) bits.push(`bajó ${pl(p.pulled, 'producto', 'productos')}`);
+  if (p.removed) bits.push(`quitó ${pl(p.removed, 'producto', 'productos')} borrados en otro equipo`);
+  if (p.conflicts) bits.push(`${pl(p.conflicts, 'conflicto resuelto', 'conflictos resueltos')} a favor de lo local`);
+  if (e.pushed || e.pulled) bits.push(`trazabilidad: ${e.pushed} subidos, ${e.pulled} bajados`);
+  if (d && (d.pushed || d.pulled)) bits.push(`ajustes: ${d.pushed} subidos, ${d.pulled} bajados`);
+  if (k && (k.pushed || k.pulled)) bits.push(`conocimiento: ${k.pushed} subidos, ${k.pulled} bajados`);
+  return bits.length ? `Sincronizado a las ${cloudHM(rep.at)}: ${bits.join('; ')}.` : `Sincronizado a las ${cloudHM(rep.at)}: todo al día.`;
+}
+async function cloudRun(o) {
+  o = o || {}; if (!Cloud || cloudS.busy) return;
+  const c = cloudClient(); if (!c) return;
+  clearTimeout(cloudS.timer); cloudS.busy = true; cloudS.err = ''; cloudS.appliedData = 0; cloudS.stale = false; cloudRender();
+  const full = !o.auto || cloudS.dirtyData; cloudS.dirtyData = false;
+  const st = store.get(CLOUD_ST, {}) || {};
+  try {
+    cloudS.applying = true;
+    const rep = await Cloud.syncAll(c, st, cloudIO(), { data: full, knowledge: !o.auto });
+    if (cloudS.stale) { cloudS.last = 'Hubo cambios mientras sincronizaba; se repite en un momento.'; cloudS.timer = setTimeout(() => cloudRun({ auto: true }), 1500); return; }
+    cloudS.last = cloudSummary(rep);
+    if (cloudS.appliedData) { cloudS.last += ' Se actualizaron ajustes: recarga la página para verlos.'; if (!o.auto) setTimeout(() => { try { location.reload(); } catch (_) {} }, 1200); }
+    if (!o.auto || rep.productos.pulled || rep.productos.removed) notify(cloudS.last, 'ok');
+  } catch (e) {
+    cloudS.err = (e && e.message) || 'No se pudo sincronizar.';
+    if (e && e.code === 'auth') { store.set(CLOUD_CFG, { ...cloudCfg(), session: null }); cloudS.client = null; }
+    if (!o.auto || e.code !== 'network') notify(cloudS.err, 'warn');
+  } finally { cloudS.applying = false; if (!cloudS.stale) store.set(CLOUD_ST, st); cloudS.busy = false; cloudRender(); }
+}
+function cloudBoot() { cloudRender(); const cfg = cloudCfg(); if (Cloud && cfg.session && cfg.auto !== false) cloudRun({ boot: true }); }
+const cloudForm = $('#cloud-form');
+if (cloudForm) {
+  $('#cloud-login').addEventListener('click', async () => {
+    if (!Cloud) return;
+    const cfg = { url: Cloud.cleanUrl($('#cloud-url').value), anonKey: $('#cloud-key').value.trim() };
+    const bad = Cloud.validConfig(cfg); if (bad) { cloudS.err = bad; cloudRender(); return; }
+    const email = $('#cloud-email').value.trim(), pass = $('#cloud-pass').value;
+    if (!email || !pass) { cloudS.err = 'Escribe tu correo y tu contraseña.'; cloudRender(); return; }
+    cloudS.err = ''; cloudS.busy = true; cloudRender();
+    try {
+      cloudS.client = null; store.set(CLOUD_CFG, cfg);
+      await cloudClient().signIn(email, pass);
+      $('#cloud-pass').value = ''; cloudS.busy = false;
+      await cloudRun({});
+    } catch (er) { cloudS.busy = false; cloudS.err = (er && er.message) || 'No se pudo conectar.'; cloudRender(); }
+  });
+  cloudForm.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('#cloud-login').click(); } });
+  $('#cloud-sync').addEventListener('click', () => cloudRun({}));
+  $('#cloud-out').addEventListener('click', () => { if (cloudS.client) cloudS.client.signOut(); store.set(CLOUD_CFG, { ...cloudCfg(), session: null }); cloudS.client = null; cloudS.last = ''; cloudS.err = ''; cloudRender(); notify('Saliste de la nube. Tus datos siguen en este navegador.', 'ok'); });
+  $('#cloud-auto').addEventListener('change', e => { store.set(CLOUD_CFG, { ...cloudCfg(), auto: e.target.checked }); });
+}
+
 const bkSettings = () => ({ meta: state.meta, keepText: state.keepText, exp: state.exp, mc: state.mc });
 async function bkBuild(parts) {
   const out = {};
@@ -3619,5 +3720,5 @@ renderConnectorCategories(); renderConnectorSource();
 $('#exp-ia').checked = !!state.exp.incIA; $('#exp-rel').checked = state.exp.incRel !== false; $('#exp-attr').value = state.exp.attr; $('#exp-enc').value = state.exp.enc; $('#exp-incf').checked = state.exp.incF; $('#exp-excl').checked = state.exp.excL;
 renderMetaCfg();
 cgInit();
-resetTracking(); connectorStatus('No hay conexiones configuradas. Elige una fuente, completa los datos y pulsa «Probar» para empezar.'); catalogSync(state.lote.filter(x => x.sku)); renderClasif(); renderCats(); renderForm(); renderOutputs(); renderLote(); renderBulk(); renderAiSuggest(); renderAsst(); renderCalls(); renderPhotos(); renderImgReview(); renderBrandLogo(); setTab('titulo'); renderPersistenceStatus(); void hydratePersistentState();
+resetTracking(); connectorStatus('No hay conexiones configuradas. Elige una fuente, completa los datos y pulsa «Probar» para empezar.'); catalogSync(state.lote.filter(x => x.sku)); renderClasif(); renderCats(); renderForm(); renderOutputs(); renderLote(); renderBulk(); renderAiSuggest(); renderAsst(); renderCalls(); renderPhotos(); renderImgReview(); renderBrandLogo(); setTab('titulo'); renderPersistenceStatus(); void hydratePersistentState().then(() => cloudBoot());
 })();
