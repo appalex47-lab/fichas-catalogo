@@ -125,3 +125,12 @@ test('nube: una tabla que no existe da un mensaje que dice qué hacer', async ()
   await assert.rejects(() => c.select('productos'), /supabase\/schema\.sql/);
   assert.ok(A);
 });
+
+test('nube: un error de Supabase dice en qué tabla fue y con qué código; el SQL viejo se reconoce', async () => {
+  const fake = fakeSupabase(); const orig = fake.fetch;
+  const bad = body => Cloud.createClient(CFG, { fetch: (u, i) => /\/rest\/v1\//.test(u) ? Promise.resolve({ ok: false, status: 400, text: async () => JSON.stringify(body) }) : orig(u, i) });
+  const c1 = bad({ code: '22P02', message: 'invalid input syntax', details: 'fila 3', hint: 'revisa' }); await c1.signIn('a@b.c', 'secreto');
+  await assert.rejects(() => c1.select('datos'), /400 en «datos».*invalid input syntax.*22P02.*fila 3.*revisa/);
+  const c2 = bad({ message: 'record "old" has no field "data"' }); await c2.signIn('a@b.c', 'secreto');
+  await assert.rejects(() => c2.upsert('datos', [{ key: 'k', value: 1 }], { onConflict: 'key' }), /versión vieja.*schema\.sql/);
+});

@@ -88,7 +88,9 @@ function createClient(cfg, o) {
       const code = r.body && r.body.code, msg = (r.body && (r.body.message || r.body.error)) || '';
       if (r.status === 404 || code === 'PGRST205' || code === '42P01') throw new CloudError('schema', 'Faltan las tablas en Supabase: ejecuta supabase/schema.sql en el SQL Editor.');
       if (r.status === 403 || code === '42501') throw new CloudError('denied', 'Supabase no te deja escribir ahí. Revisa que ejecutaste el SQL completo y que tu usuario existe.');
-      throw new CloudError('http', 'Supabase respondió ' + r.status + (msg ? ': ' + msg : '') + '.');
+      if (/record "old"|record "new"/.test(msg)) throw new CloudError('schema-old', 'El SQL de Supabase es la versión vieja (' + msg + '). Vuelve a ejecutar supabase/schema.sql completo en el SQL Editor.');
+      const det = r.body && typeof r.body === 'object' ? [r.body.code, r.body.details, r.body.hint].filter(Boolean).join(' · ') : '';
+      throw new CloudError('http', 'Supabase respondió ' + r.status + ' en «' + String(path).split('?')[0] + '»' + (msg ? ': ' + msg : '') + (det ? ' (' + det + ')' : '') + '.');
     }
     return r.body;
   }
