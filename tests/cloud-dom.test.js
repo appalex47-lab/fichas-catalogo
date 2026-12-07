@@ -85,3 +85,21 @@ test('nube: con el proyecto preconfigurado en js/cloud-config.js solo se pide co
   assert.equal(a.d.getElementById('cloud-email').value, 'yo@x.mx', 'recuerda el correo, nunca la contraseña');
   assert.deepEqual(a.errors, []);
 });
+
+test('nube: la llave de IA se guarda en la nube y se puede quitar; con la opción apagada no sube', { skip }, async () => {
+  const a = boot(); const fake = fakeSupabase();
+  a.w.localStorage.setItem('cohere_api_key_local', 'co-llave-de-prueba');
+  await connect(a, fake);
+  assert.equal(fake.tables.secretos.get('cohere').valor, 'co-llave-de-prueba');
+  assert.match(a.text('#cloud-status'), /llave de IA subida/);
+  assert.ok(!JSON.stringify(a.ls()['fichas.cloud.state.v1']).includes('co-llave-de-prueba'));
+  const B = boot(); await connect(B, fake); await wait(200);
+  assert.equal(B.w.localStorage.getItem('cohere_api_key_local'), 'co-llave-de-prueba', 'otra computadora la recibe');
+  assert.equal(B.d.getElementById('ai-key').value, 'co-llave-de-prueba');
+  a.d.getElementById('cloud-keydel').click(); await wait(50);
+  await a.confirm(true); await wait(200);
+  assert.equal(fake.tables.secretos.size, 0, 'se quitó de la nube');
+  assert.equal(a.w.localStorage.getItem('cohere_api_key_local'), 'co-llave-de-prueba', 'y se queda en este navegador');
+  assert.equal(a.d.getElementById('cloud-keysync').checked, false);
+  assert.deepEqual(a.errors, []);
+});

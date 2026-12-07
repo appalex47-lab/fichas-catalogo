@@ -50,6 +50,15 @@ create table if not exists public.conocimiento (
 );
 create index if not exists conocimiento_updated_idx on public.conocimiento (updated_at);
 
+-- Secretos del equipo (por ahora, la llave de Cohere para la IA). Solo la leen y escriben usuarios con sesión.
+-- Ojo: cualquier persona con sesión en este proyecto (y quien administre el proyecto) puede ver el valor.
+create table if not exists public.secretos (
+  nombre     text primary key,
+  valor      text not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid()
+);
+
 -- Historial: cada vez que un producto o un dato cambia, se guarda aquí la versión anterior.
 create table if not exists public.versiones (
   id       bigint generated always as identity primary key,
@@ -106,6 +115,9 @@ create trigger datos_touch before insert or update on public.datos for each row 
 drop trigger if exists datos_version on public.datos;
 create trigger datos_version before update on public.datos for each row execute function public.fichas_version();
 
+drop trigger if exists secretos_touch on public.secretos;
+create trigger secretos_touch before insert or update on public.secretos for each row execute function public.fichas_touch();
+
 drop trigger if exists conocimiento_touch on public.conocimiento;
 create trigger conocimiento_touch before insert or update on public.conocimiento for each row execute function public.fichas_touch_simple();
 
@@ -116,8 +128,9 @@ alter table public.eventos      enable row level security;
 alter table public.datos        enable row level security;
 alter table public.conocimiento enable row level security;
 alter table public.versiones    enable row level security;
+alter table public.secretos     enable row level security;
 
-revoke all on public.productos, public.eventos, public.datos, public.conocimiento, public.versiones from anon;
+revoke all on public.productos, public.eventos, public.datos, public.conocimiento, public.versiones, public.secretos from anon;
 
 drop policy if exists productos_todo on public.productos;
 create policy productos_todo on public.productos for all to authenticated using (true) with check (true);
@@ -127,6 +140,9 @@ create policy datos_todo on public.datos for all to authenticated using (true) w
 
 drop policy if exists conocimiento_todo on public.conocimiento;
 create policy conocimiento_todo on public.conocimiento for all to authenticated using (true) with check (true);
+
+drop policy if exists secretos_todo on public.secretos;
+create policy secretos_todo on public.secretos for all to authenticated using (true) with check (true);
 
 -- Eventos: se leen y se agregan; no se editan ni se borran.
 drop policy if exists eventos_leer on public.eventos;
@@ -138,6 +154,6 @@ create policy eventos_agregar on public.eventos for insert to authenticated with
 drop policy if exists versiones_leer on public.versiones;
 create policy versiones_leer on public.versiones for select to authenticated using (true);
 
-grant select, insert, update, delete on public.productos, public.datos, public.conocimiento to authenticated;
+grant select, insert, update, delete on public.productos, public.datos, public.conocimiento, public.secretos to authenticated;
 grant select, insert on public.eventos to authenticated;
 grant select on public.versiones to authenticated;

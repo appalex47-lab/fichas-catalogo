@@ -374,7 +374,11 @@ test('accesibilidad: foco visible, salto al contenido, reducción de movimiento 
 test('navegación: las secciones principales (las seis de la Fase 10 + Conocimiento de la Fase 11) existen y apuntan a una sección real', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const nav = [...html.matchAll(/data-nav="(\w+)"[^>]*>[\s\S]*?<span class="mnav-t">([^<]+)</g)].map(m => [m[1], m[2]]);
-  assert.deepEqual(nav, [['captura', 'Captura'], ['validacion', 'Validación'], ['contenido', 'Contenido'], ['lote', 'Productos'], ['exportacion', 'Exportar'], ['catalogo', 'Vínculos'], ['categorias', 'Categorías'], ['conocimiento', 'Conocimiento'], ['respaldo', 'Respaldo']]);
+  assert.deepEqual(nav, [['captura', 'Captura'], ['validacion', 'Validación'], ['contenido', 'Contenido'], ['lote', 'Productos'], ['categorias', 'Categorías'], ['exportacion', 'Exportar'], ['catalogo', 'Vínculos'], ['conocimiento', 'Conocimiento']]);
+  const order = [...html.matchAll(/data-nav="(\w+)"|href="#(masiva)"|id="(rules-open|set-open)"/g)].map(m => m[1] || m[2] || m[3]);
+  assert.deepEqual(order, ['captura', 'validacion', 'contenido', 'lote', 'categorias', 'exportacion', 'masiva', 'catalogo', 'conocimiento', 'rules-open', 'set-open'], 'menú: Captura, Validación, Contenido, Productos, Categorías, Exportar, Carga masiva, Vínculos, Conocimiento, Reglas, Configuración');
+  const secs = [...html.matchAll(/<section class="panel[^"]*" id="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(secs, ['lote', 'categorias', 'exportar', 'masiva', 'catalogo', 'conocimiento'], 'las secciones siguen el mismo orden del menú');
   assert.match(html, /id="rules-open"/); assert.match(html, /id="set-open"/); assert.match(html, /href="#masiva"/);
   for (const id of ['h-prod', 'h-out', 'lote', 'exportar', 'prod-bar', 'prod-metrics', 'prod-guide', 'live', 'panel-eval', 'catalogo']) assert.match(html, new RegExp(`id="${id}"`), id);
 });

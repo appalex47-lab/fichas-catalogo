@@ -9,10 +9,11 @@ const lote = a => JSON.parse(a.w.localStorage.getItem('fichas.lote.v1') || '[]')
 test('respaldo: hay una sola sección para respaldar y ya no hay botones sueltos', { skip }, async () => {
   const a = boot();
   for (const id of ['lote-backup', 'lote-restore', 'k-backup', 'k-restore', 'cat-export', 'cat-import', 'cat-import-btn']) assert.equal(a.d.getElementById(id), null, id);
-  assert.ok(a.d.getElementById('respaldo'));
-  assert.equal(a.text('[data-nav="respaldo"] .mnav-t'), 'Respaldo');
+  assert.equal(a.d.getElementById('respaldo'), null, 'ya no es una sección de la barra lateral');
+  assert.equal(a.d.querySelector('[data-nav="respaldo"]'), null);
+  assert.equal(a.text('#settings [data-settab="respaldo"]'), 'Respaldo', 'vive en Ajustes');
   assert.ok(a.d.getElementById('lote-clear'), '«Vaciar productos» se queda en Productos');
-  a.d.querySelector('[data-nav="respaldo"]').click(); await wait(200);
+  a.d.getElementById('set-open').click(); a.d.querySelector('[data-settab="respaldo"]').click(); await wait(200);
   assert.deepEqual([...a.d.querySelectorAll('#bk-parts input')].map(c => c.dataset.bkpart), ['lote', 'catalogo', 'conocimiento', 'clasif', 'categorias', 'ajustes']);
 });
 

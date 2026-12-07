@@ -43,7 +43,7 @@ function boot(storage = {}, opts = {}) {
   const ls = () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => { const k = w.localStorage.key(i); return [k, w.localStorage.getItem(k)]; }));
   /* Respaldo: descarga con las partes marcadas (todas por defecto) y devuelve el archivo; cargar un archivo y elegir qué hacer con cada parte. */
   const backup = async parts => {
-    d.querySelector('[data-nav="respaldo"]').click(); await wait(150);
+    d.getElementById('set-open').click(); d.querySelector('[data-settab="respaldo"]').click(); await wait(150);
     if (parts) d.querySelectorAll('#bk-parts input[data-bkpart]').forEach(c => { c.checked = parts.includes(c.dataset.bkpart); c.dispatchEvent(new w.Event('change', { bubbles: true })); });
     const n = downloads.length; d.getElementById('bk-dl').click(); await wait(250);
     return downloads.length > n ? JSON.parse(Buffer.from(await downloads[downloads.length - 1].arrayBuffer()).toString('utf8')) : null;

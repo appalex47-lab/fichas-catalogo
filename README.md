@@ -449,9 +449,9 @@ La aplicación aprende del catálogo que procesa (sustancias, marcas, laboratori
 
 ## Nube (Supabase)
 
-Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Ajustes → Nube**.
+Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de Supabase. La app sigue trabajando en el navegador (sin internet también); la nube se sincroniza aparte. Se configura en **Ajustes → Nube** (el Respaldo también vive en Ajustes, en su propia pestaña).
 
-**Qué se guarda:** productos completos (aprobación, marcas de carga, deshabilitado para Magento, fecha de creación), trazabilidad sin el tope de 500 eventos, conocimiento aprendido (marcas, laboratorios, alias, evidencia, correcciones) y los datos sueltos (vínculos, diccionario ATC, categorías, textos de categoría, ajustes de exportación y de meta, marcas protegidas, logo, calidad y SEO). Las llaves de IA, la conexión a hojas de cálculo y las preferencias de pantalla (orden y densidad) no se suben.
+**Qué se guarda:** productos completos (aprobación, marcas de carga, deshabilitado para Magento, fecha de creación), trazabilidad sin el tope de 500 eventos, conocimiento aprendido (marcas, laboratorios, alias, evidencia, correcciones) y los datos sueltos (vínculos, diccionario ATC, categorías, textos de categoría, ajustes de exportación y de meta, marcas protegidas, logo, calidad y SEO). La conexión a hojas de cálculo y las preferencias de pantalla (orden y densidad) no se suben. **La llave de IA (Cohere) sí se puede guardar** en una tabla aparte (`secretos`) para no pegarla en cada computadora: viene activado en Nube y se apaga con «Guardar también mi llave de IA»; «Quitar la llave de la nube» la borra de Supabase. Cualquier persona con sesión en el proyecto, y quien lo administre, puede verla; el archivo de Respaldo nunca la incluye.
 
 **Cómo se prepara (una vez):**
 1. Crea un proyecto nuevo en supabase.com.
@@ -466,3 +466,7 @@ Copia compartida de todo lo que guarda la herramienta, en tu propio proyecto de 
 - La trazabilidad solo agrega eventos y los une por fecha; el conocimiento se une por registro, gana el más reciente y la evidencia no se sobrescribe.
 - Si la sesión caduca o no hay conexión, la app lo avisa y sigue funcionando; se reintenta en el siguiente cambio.
 - Seguridad: la clave anon queda a la vista en la página, por eso las tablas solo responden a usuarios con sesión (RLS). Sin inicio de sesión no se puede leer ni escribir nada.
+
+## Orden del menú
+
+Captura, Validación, Contenido, Productos, Categorías, Exportar, Carga masiva, Vínculos, Conocimiento, Reglas y Configuración. Las secciones de la página siguen el mismo orden y están numeradas igual (1 Producto, 2 Resultado, 3 Productos, 4 Categorías, 5 Exportar, 6 Carga masiva, 7 Conocimiento).
