@@ -63,3 +63,26 @@ test('familias: la familia no cambia la huella de aprobación', () => {
   const a = med('a', {}), b = { ...a, familia: 'F1' };
   assert.equal(U.itemSig(a), U.itemSig(b));
 });
+
+test('variaciones: con 2 productos hay una variación y con 3 o más, dos; el de menor concentración queda como referencia', () => {
+  const mk = (id, c) => ({ id, sku: id, cat: 'med', familia: 'f1', v: { marca: 'Wegovy', principio: 'Semaglutida', concentracion: c } });
+  const dos = [mk('b', '1 mg'), mk('a', '0.25 mg')]; Fam.assignVariants(dos, 'f1');
+  assert.equal(dos[1].famVar, undefined); assert.equal(dos[0].famVar, 1);
+  const tres = [mk('a', '0.25 mg'), mk('b', '1 mg'), mk('c', '0.5 mg')]; Fam.assignVariants(tres, 'f1');
+  assert.deepEqual(tres.map(x => x.famVar), [undefined, 2, 1]);
+  const cuatro = [...tres, mk('d', '2 mg')]; Fam.assignVariants(cuatro, 'f1');
+  assert.deepEqual(cuatro.map(x => x.famVar), [undefined, 2, 1, undefined]);
+  Fam.leave(cuatro, 'd'); assert.equal(cuatro[3].famVar, undefined);
+  Fam.dissolve(cuatro, 'f1'); assert.ok(cuatro.every(x => !x.famVar && !x.familia));
+});
+
+test('variaciones: el título y la descripción cambian con datos reales del producto y la variación 0 es la de siempre', () => {
+  const v = { marca: 'Wegovy', concentracion: '1 mg', principio: 'Semaglutida', forma: 'Solución inyectable', contenido: '1 pluma FlexTouch', laboratorio: 'Novo Nordisk', via: 'Subcutánea', receta: 'si' };
+  const r = n => F.computeFor('med', v, new Set(), F.defMeta(), { famVar: n });
+  assert.equal(r(0).title.title, F.computeFor('med', v, new Set(), F.defMeta()).title.title);
+  assert.notEqual(r(1).title.title, r(0).title.title); assert.notEqual(r(2).title.title, r(0).title.title);
+  assert.notEqual(r(1).mg.html, r(0).mg.html); assert.notEqual(r(2).mg.html, r(0).mg.html); assert.notEqual(r(1).mg.html, r(2).mg.html);
+  [1, 2].forEach(n => { assert.match(r(n).mg.html, /Novo Nordisk/); assert.match(r(n).mg.html, /Subcutánea/); assert.match(r(n).mg.html, /requiere receta/); });
+  assert.equal(r(1).meta.mt.text, r(0).meta.mt.text, 'el meta title no cambia');
+  assert.ok(!/,/.test(r(1).title.title + r(2).title.title));
+});

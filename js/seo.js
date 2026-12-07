@@ -277,7 +277,7 @@ function buildContext(item, o) {
   const cat = item && item.cat;
   const c = F.CATS[cat];
   const v = item && item.v && typeof item.v === 'object' ? item.v : {};
-  const res = o.res || F.computeFor(cat, v, o.keep || new Set(), o.metaCfg);
+  const res = o.res || F.computeFor(cat, v, o.keep || new Set(), o.metaCfg, { famVar: item && item.famVar });
   const cfg = (o.metaCfg && o.metaCfg.cats && o.metaCfg.cats[cat]) || F.defMetaCat(cat);
   const anomalyTypes = o.anomalyTypes || new Set((o.anomalies || []).filter(a => Array.isArray(a.indexes) && a.indexes.includes(o.index)).map(a => a.type));
   return {
@@ -389,7 +389,7 @@ function evaluate(item, o) {
 function evaluateBatch(items, o) {
   o = o || {};
   const list = Array.isArray(items) ? items : [];
-  const resList = list.map((it, i) => (o.resList && o.resList[i]) || (F.CATS[it && it.cat] && hasData(it.v) ? F.computeFor(it.cat, it.v, o.keep || new Set(), o.metaCfg) : null));
+  const resList = list.map((it, i) => (o.resList && o.resList[i]) || (F.CATS[it && it.cat] && hasData(it.v) ? F.computeFor(it.cat, it.v, o.keep || new Set(), o.metaCfg, { famVar: it.famVar }) : null));
   const anomalies = o.anomalies || (A ? A.detectBatch(list, resList.map(r => ({ res: r }))) : []);
   const key = s => (A && A.norm ? A.norm(s) : norm(s));
   const count = { mt: new Map(), md: new Map() };

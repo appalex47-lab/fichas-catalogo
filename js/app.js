@@ -438,7 +438,7 @@ function statusOf(r) {
   return ['ok', 'Completo'];
 }
 function evalItem(it, keep, resIn) {
-  const res = resIn || computeFor(it.cat, it.v, keep, state.meta, { mtShort: !!it.mtShort });
+  const res = resIn || computeFor(it.cat, it.v, keep, state.meta, { mtShort: !!it.mtShort, famVar: it.famVar });
   const L = lint(res.c, it.v);
   const sourceMap = Anomalies.sourceMapFor(it);
   const quality = Quality.audit(it.cat, it.v, { sourceMap, provenanceMap: it.provenance || {}, leftover: it.note ? String(it.note).split(/\s+/) : [] });
@@ -641,7 +641,7 @@ function renderLote() {
     if (!it.familia || !Fam) return '';
     const mem = Fam.members(state.lote, it.familia), diff = Fam.differences(mem, CATS);
     const txt = x => diff.map(d => str1((x.v || {})[d.key])).filter(Boolean).join(' · ');
-    return `<p class="hint"><strong>Familia de ${mem.length}:</strong> ${mem.map(x => `${x.id === it.id ? '<b>' : ''}${esc(x.sku || 'sin SKU')}${txt(x) ? ' (' + esc(txt(x)) + ')' : ''}${x.id === it.id ? '</b>' : ''}`).join(' · ')} <button type="button" class="linkbtn" data-fam="leave" data-id="${esc(it.id)}">Sacar de la familia</button> <button type="button" class="linkbtn" data-fam="dissolve" data-fid="${esc(it.familia)}">Deshacer la familia</button></p>`;
+    return `<p class="hint"><strong>Familia de ${mem.length}:</strong> ${mem.map(x => `${x.id === it.id ? '<b>' : ''}${esc(x.sku || 'sin SKU')}${txt(x) ? ' (' + esc(txt(x)) + ')' : ''}${x.id === it.id ? '</b>' : ''}`).join(' · ')}. ${it.famVar ? `Su título y descripción usan la variación ${it.famVar} para no repetirse con los demás.` : 'Su título y descripción son los de referencia; los demás de la familia llevan una variación.'} <button type="button" class="linkbtn" data-fam="leave" data-id="${esc(it.id)}">Sacar de la familia</button> <button type="button" class="linkbtn" data-fam="dissolve" data-fid="${esc(it.familia)}">Deshacer la familia</button></p>`;
   };
   const detailBody = ({ it, e }) => {
     const recs = (e.s360 && e.s360.recommendations) || [];
@@ -1158,7 +1158,7 @@ $('#add').addEventListener('click', () => {
   c.fields.forEach(fd => { if (state.v[fd.key]) v[fd.key] = state.v[fd.key]; });
   const newItem = { id: state._editingId || uid(), sku: state.sku.trim(), img: state.img.trim(), cat: state.cat, v, ai: { ...state.aiFlags }, mtShort: !!state.mtShort };
   const prevItem = state._editingId ? state.lote.find(x => x.id === state._editingId) : null;
-  if (prevItem) { if (prevItem.createdAt) newItem.createdAt = prevItem.createdAt; if (prevItem.impl) newItem.impl = prevItem.impl; if (prevItem.familia) newItem.familia = prevItem.familia; } else newItem.createdAt = new Date().toISOString();
+  if (prevItem) { if (prevItem.createdAt) newItem.createdAt = prevItem.createdAt; if (prevItem.impl) newItem.impl = prevItem.impl; if (prevItem.familia) newItem.familia = prevItem.familia; if (prevItem.famVar) newItem.famVar = prevItem.famVar; } else newItem.createdAt = new Date().toISOString();
   /* Autocorrección segura (nivel 3): solo reglas deterministas o equivalencias confirmadas, nunca datos críticos. El original queda guardado y se puede revertir. */
   const autoFix = Knowledge && Knowledge.settings().autoCorrect ? Knowledge.safeCorrections(newItem) : [];
   if (autoFix.length) newItem.v = Knowledge.applyCorrections(newItem.v, autoFix);
@@ -2814,7 +2814,7 @@ $('#cl-body').addEventListener('click', async e => {
  * principal queda «esperando» (estado interno, no se exporta). La IA solo propone; cada vínculo lo confirma una persona. */
 const saveCatalog = () => persist('fichas.catalog.v1', state.catalog);
 const catalogNow = () => new Date().toISOString();
-const catalogRes = it => { try { return computeFor(it.cat, it.v, keepSet(), state.meta); } catch (e) { return null; } };
+const catalogRes = it => { try { return computeFor(it.cat, it.v, keepSet(), state.meta, { famVar: it.famVar }); } catch (e) { return null; } };
 function catalogSync(items) {
   const touched = [];
   items.forEach(it => {

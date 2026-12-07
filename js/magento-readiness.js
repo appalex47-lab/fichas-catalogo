@@ -84,7 +84,7 @@ function evaluate(item, o) {
   if (!F.CATS[item.cat] || !hasData(item.v)) return emptyResult('El producto no tiene categoría válida o datos que exportar.', 'MR-001');
   const exp = Object.assign({ attr: '', incFaltantes: false, excLenguaje: false, incIA: false }, o.exp || {});
   const keep = o.keep || new Set();
-  const res = o.res || F.computeFor(item.cat, item.v, keep, o.metaCfg);
+  const res = o.res || F.computeFor(item.cat, item.v, keep, o.metaCfg, { famVar: item.famVar });
   const sku = str(item.sku).trim();
   const checks = [];
 

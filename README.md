@@ -473,3 +473,6 @@ Captura, Validación, Contenido, Productos, Categorías, Exportar, Carga masiva,
 
 ### Títulos sin «;»
 El CSV de Magento no admite comas, así que la coma entre forma y presentación salía como «;». Ahora se une con un conector: «Solución Inyectable con 1 pluma FlexTouch», «… en caja con 4 plumas», «… de 30 mL». Si quedara otra coma en el título o el meta title, se quita. Las descripciones no cambian.
+
+### Variación de título y descripción en familias
+Al confirmar una familia, los productos se ordenan por concentración o volumen: el menor queda como referencia y los demás reciben una variación (1 con dos productos; hasta 2 con tres o más), guardada en el producto (`famVar`) sin afectar la aprobación. Título: la variación 1 añade la vía de administración, «Solución inyectable con 1 pluma (vía subcutánea)»; la 2 pasa la concentración junto al principio activo, «Wegovy | Semaglutida 1 mg / 1.34 mL | …». Si no cabe en el máximo del título, se prueba la otra o se deja el de referencia. Descripción de Magento: otra redacción de la frase de apertura con los mismos datos y claims. El meta title y la meta description no cambian. Solo en categorías con concentración y principio activo (medicamentos).

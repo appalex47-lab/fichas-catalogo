@@ -508,9 +508,9 @@ const CATS = {
       F('contraindicaciones','Contraindicaciones y advertencias',{g:'d',type:'area',sentence:1,hint:'Tal como están en el inserto. Aparece en una sección aparte.'})
     ],
     title: [
-      seg('Marca + concentración / volumen', ['marca','concentracion','volumen'], v => join(' ', v.marca, join(' / ', v.concentracion, v.volumen))),
-      seg('Principio activo', ['principio']),
-      seg('Forma farmacéutica + presentación', ['forma','contenido'], v => joinForm(v.forma, v.contenido, true)),
+      seg('Marca + concentración / volumen', ['marca','concentracion','volumen'], v => v.__fv === 2 ? v.marca : join(' ', v.marca, join(' / ', v.concentracion, v.volumen))),
+      seg('Principio activo', ['principio'], v => v.__fv === 2 ? join(' ', v.principio, join(' / ', v.concentracion, v.volumen)) : v.principio),
+      seg('Forma farmacéutica + presentación', ['forma','contenido'], v => { const b = joinForm(v.forma, v.contenido, true); return v.__fv === 1 && v.via ? `${b} (vía ${lc(v.via)})` : b; }),
       seg('Laboratorio', ['laboratorio'], v => v.laboratorio && (/^laboratorios?\b/i.test(v.laboratorio) ? v.laboratorio : 'Laboratorio ' + v.laboratorio))
     ],
     vital: ['principio'],
@@ -528,14 +528,25 @@ const CATS = {
         v.leyenda
       ];
     },
-    mg: v => {
+    mg: (v, fv) => {
       const conc = join(' / ', v.concentracion, v.volumen);
-      let p = `${S(join(' ', v.marca, v.principio && `(${v.principio})`, conc))} es un medicamento`
+      const nom = S(join(' ', v.marca, v.principio && `(${v.principio})`, conc));
+      let p = `${nom} es un medicamento`
         + (v.laboratorio ? ` desarrollado por el laboratorio ${S(v.laboratorio)}` : '') + '.';
       if (v.forma || v.via) {
         p += ' Esta presentación' + (v.forma ? ` en ${S(v.forma)}` : '')
           + (v.via ? ` está indicada para su administración por vía ${S(v.via)}, proporcionando` : ' proporciona')
           + ' la dosificación prescrita según las indicaciones de los profesionales de la salud.';
+      }
+      /* Familia de productos: otra redacción con los mismos datos y las mismas afirmaciones. */
+      if (fv === 1) {
+        p = `${nom} es un medicamento` + (v.laboratorio ? ` del laboratorio ${S(v.laboratorio)}` : '') + '.'
+          + (v.forma || v.via ? ' Se presenta' + (v.forma ? ` en ${S(v.forma)}` : '') + (v.via ? ` y se administra por vía ${S(v.via)}` : '')
+            + ', con la dosificación prescrita según las indicaciones de los profesionales de la salud.' : '');
+      } else if (fv === 2) {
+        p = (v.laboratorio ? `El laboratorio ${S(v.laboratorio)} desarrolla ${nom}, un medicamento` : `${nom} es un medicamento`)
+          + (v.forma ? ` en ${S(v.forma)}` : '') + '.'
+          + (v.via ? ` Su administración es por vía ${S(v.via)}` + ' y la dosificación es la prescrita según las indicaciones de los profesionales de la salud.' : (v.forma ? ' La dosificación es la prescrita según las indicaciones de los profesionales de la salud.' : ''));
       }
       if (v.receta === 'si') p += ' ' + LEGEND.medReceta;
       return assemble(p, 'Ficha técnica del producto:', [
@@ -1069,8 +1080,14 @@ function dedupeFields(v) {
   return d;
 }
 
-function buildTitle(c, v) {
-  const d = dedupeFields(v);
+function buildTitle(c, v, fv) {
+  if (fv) {
+    /* Familia de productos: una variación con datos reales del propio producto. Si el título pasa del máximo de la categoría, se queda el base. */
+    const base = buildTitle(c, v), fits = r => r.title.length <= Math.max(c.range ? c.range[1] : Infinity, base.title.length);
+    for (const n of fv === 1 ? [1, 2] : [fv]) { const r = buildTitle(c, { ...v, __fv: n }); if (fits(r)) return r; }
+    return base;
+  }
+  const d = dedupeFields(v); if (v.__fv) d.__fv = v.__fv;
   const segs = c.title.map(s => {
     const raw = ((s.fn ? s.fn(d) : join(' ', ...s.parts.map(k => d[k]))) || '').trim();
     const text = capNouns(cap(raw));
@@ -1278,7 +1295,7 @@ function buildFaq(c, v, seed) {
   return { items, html: '<h2>Preguntas frecuentes:</h2>\n' + items.map(([q, a]) => `<h3>${escT(q)}</h3>\n<p>${escP(a)}</p>`).join('\n') };
 }
 
-function buildMg(c, v) {
+function buildMg(c, v, fv) {
   const blocked = [];
   if (c.id === 'med' && !v.receta) blocked.push('Indica si el producto requiere receta médica. Es un dato regulatorio obligatorio.');
   (c.vital || []).forEach(k => { if (!v[k]) blocked.push(`${labelOf(c, k)}. No se infiere ni se inventa.`); });
@@ -1287,16 +1304,18 @@ function buildMg(c, v) {
   const meta = { categoria: c.name, receta: recetaMeta(c, v) };
   if (blocked.length) return { blocked, omitted, html: '', meta };
   const faq = buildFaq(c, v);
-  return { blocked: null, omitted, html: faq.html ? c.mg(v) + '\n' + faq.html : c.mg(v), faq: faq.items, meta };
+  const html = c.mg(v, fv || 0);
+  return { blocked: null, omitted, html: faq.html ? html + '\n' + faq.html : html, faq: faq.items, meta };
 }
 
 function computeFor(catId, raw, keep, metaCfg, flags) {
   const c = CATS[catId];
   const vt = values(c, raw, 'mL', keep);
   const vm = values(c, raw, 'ml', keep);
-  const title = buildTitle(c, vt.v);
-  const meta = buildMeta(c, vt.v, title, metaCfg && metaCfg.cats && metaCfg.cats[catId], metaCfg && metaCfg.tienda, flags);
-  return { c, vt, vm, title, mc: buildMC(c, vt.v), mg: buildMg(c, vm.v), meta };
+  const fv = (flags && flags.famVar) | 0;
+  const title = buildTitle(c, vt.v, fv);
+  const meta = buildMeta(c, vt.v, buildTitle(c, vt.v), metaCfg && metaCfg.cats && metaCfg.cats[catId], metaCfg && metaCfg.tienda, flags);
+  return { c, vt, vm, title, mc: buildMC(c, vt.v), mg: buildMg(c, vm.v, fv), meta };
 }
 
 
@@ -1938,7 +1957,7 @@ function magentoBatch(items, keep, metaCfg, opts) {
     const sku = String(it.sku || '').trim();
     if (!sku) { ex.sinSku++; continue; }
     if (!opts.incIA && Object.values(it.ai || {}).some(v => v === 'sugerido' || v === 'imagen')) { ex.ia++; continue; }
-    const res = computeFor(it.cat, it.v, keep, metaCfg, { mtShort: !!it.mtShort });
+    const res = computeFor(it.cat, it.v, keep, metaCfg, { mtShort: !!it.mtShort, famVar: it.famVar });
     if (res.mg.blocked) { ex.bloqueadas++; continue; }
     if (res.title.missing.length && !opts.incFaltantes) { ex.faltantes++; continue; }
     if (opts.excLenguaje) { const L = lint(res.c, it.v); if (langCount(L)) { ex.lenguaje++; continue; } }
@@ -2007,7 +2026,7 @@ function merchantFeed(items, keep, metaCfg, opts) {
     const sku = String(it.sku || '').trim();
     if (!sku) { ex.sinSku++; continue; }
     if (!opts.incIA && Object.values(it.ai || {}).some(v => v === 'sugerido' || v === 'imagen')) { ex.ia++; continue; }
-    const res = computeFor(it.cat, it.v, keep, metaCfg);
+    const res = computeFor(it.cat, it.v, keep, metaCfg, { famVar: it.famVar });
     if (res.title.missing.length && !opts.incFaltantes) { ex.faltantes++; continue; }
     const title = String(res.title.title || '').trim(), description = String(res.mc.text || '').trim();
     if (!title || !description) { ex.sinDescripcion++; continue; }
