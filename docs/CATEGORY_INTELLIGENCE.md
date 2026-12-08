@@ -23,6 +23,8 @@ Separación: datos (`fichas.ci.v1`), catálogo (productos de la app y CSV), SEO 
 
 Además: **rendimiento** (importa CSV de Search Console y GA4; por día, semana, mes o periodo; comparación entre periodos; oportunidades; canibalización) y **estado de publicación** que registra la persona.
 
+**Asignación manual.** En «Productos y marcas», el bloque «Asignar productos de la herramienta» permite agregar a la categoría los productos guardados que no coinciden por nombre y quitar los que sí coinciden pero no pertenecen (`products` y `exclude` en el registro de la categoría). No modifica la ficha del producto. Sirve, por ejemplo, para separar las dos categorías llamadas igual.
+
 ## Fuentes y qué es verificable
 
 | Fuente | Estado |
@@ -74,4 +76,4 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 
 ## Pruebas
 
-`npm test` (684 pruebas, incluidas las de regresión de toda la app). Las de este módulo: `node --test tests/ci.test.js tests/ci-dom.test.js`.
+`npm test` (686 pruebas, incluidas las de regresión de toda la app). Las de este módulo: `node --test tests/ci.test.js tests/ci-dom.test.js`.

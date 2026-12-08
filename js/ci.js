@@ -39,7 +39,7 @@ const GRUPOS = Object.freeze([
 ]);
 
 /* ---------- Modelo y persistencia ---------- */
-const emptyCat = () => ({ arch: [], kws: [], brief: { principal: '', secundarias: [] }, products: [], extra: [], deliverables: {}, publish: { estado: 'pendiente', fecha: '' }, perf: [], audit: null, notes: '' });
+const emptyCat = () => ({ arch: [], kws: [], brief: { principal: '', secundarias: [] }, products: [], exclude: [], extra: [], deliverables: {}, publish: { estado: 'pendiente', fecha: '' }, perf: [], audit: null, notes: '' });
 const empty = () => ({ v: 1, cats: {}, ref: [], extraCats: [] });
 function normalize(x) {
   const out = empty();
@@ -49,7 +49,7 @@ function normalize(x) {
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   Object.entries(isObj(x.cats) ? x.cats : {}).forEach(([id, c]) => {
     if (!isObj(c)) return; const e = emptyCat(), r = { ...e, ...c };
-    ['arch', 'kws', 'products', 'extra', 'perf'].forEach(k => { r[k] = Array.isArray(c[k]) ? c[k].filter(i => i && typeof i === 'object' || (k === 'products' && typeof i === 'string')) : []; });
+    ['arch', 'kws', 'products', 'exclude', 'extra', 'perf'].forEach(k => { r[k] = Array.isArray(c[k]) ? c[k].filter(i => i && typeof i === 'object' || ((k === 'products' || k === 'exclude') && typeof i === 'string')) : []; });
     r.arch = r.arch.map(a => ({ productos: [], marcas: [], principios: [], kws: [], ...a }));
     r.deliverables = {}; Object.entries(isObj(c.deliverables) ? c.deliverables : {}).forEach(([k, d]) => { if (isObj(d) && Array.isArray(d.versions)) r.deliverables[k] = { ...d, versions: d.versions.filter(v => v && typeof v === 'object' && 'value' in v) }; });
     r.brief = { ...e.brief, ...(isObj(c.brief) ? c.brief : {}) }; if (!Array.isArray(r.brief.secundarias)) r.brief.secundarias = [];
@@ -61,7 +61,8 @@ const get = (st, id) => st.cats[id] || (st.cats[id] = emptyCat());
 
 /* ---------- ETAPA 1: ANALIZAR ---------- */
 /* Une las fuentes: productos de la herramienta (lote), catálogo importado (CSV de la tienda) y la referencia del encargo. */
-const prodFrom = (it, fuente) => { const v = it.v || {}; return { sku: clean(it.sku), nombre: clean(v.nombre || [v.marca, v.principio, v.concentracion].filter(Boolean).join(' ')), marca: clean(v.marca), principio: clean(v.principio), laboratorio: clean(v.laboratorio || v.fabricante), forma: clean(v.forma), presentacion: clean(v.contenido), concentracion: clean(v.concentracion), receta: v.receta || '', categoria: clean(v.categoria), fuente, disponibilidad: 'en la herramienta, sin confirmar en tienda', url: '' }; };
+const refOf = it => clean(it.sku) || 'id:' + it.id;
+const prodFrom = (it, fuente) => { const v = it.v || {}; return { ref: refOf(it), sku: clean(it.sku), nombre: clean(v.nombre || [v.marca, v.principio, v.concentracion].filter(Boolean).join(' ')), marca: clean(v.marca), principio: clean(v.principio), laboratorio: clean(v.laboratorio || v.fabricante), forma: clean(v.forma), presentacion: clean(v.contenido), concentracion: clean(v.concentracion), receta: v.receta || '', categoria: clean(v.categoria), fuente, disponibilidad: 'en la herramienta, sin confirmar en tienda', url: '' }; };
 /* Un producto pertenece a la categoría si su campo categoría la nombra, si está en el catálogo CSV con esa categoría o si se asignó a mano. */
 function matchesCat(p, cat) {
   const n = fold(cat.nombre); if (!n) return false;
@@ -71,12 +72,19 @@ function matchesCat(p, cat) {
 function gatherProducts(cat, rec, items, csvRows) {
   const out = [], seen = new Set();
   const push = p => { const k = fold(p.sku || p.nombre || p.marca); if (!k || seen.has(k)) return; seen.add(k); out.push(p); };
-  (items || []).forEach(it => { const p = prodFrom(it, 'lote'); if (matchesCat(p, cat) || (rec.products || []).includes(p.sku)) push(p); });
-  (csvRows || []).forEach(p => { if (matchesCat(p, cat) || (rec.products || []).includes(p.sku)) push(p); });
+  /* Lo asignado a mano (rec.products) siempre entra; lo quitado a mano (rec.exclude) no entra aunque coincida por nombre. */
+  const ok = (p, ref) => (rec.products || []).includes(ref) || (matchesCat(p, cat) && !(rec.exclude || []).includes(ref));
+  (items || []).forEach(it => { const p = prodFrom(it, 'lote'); if (ok(p, p.ref)) push(p); });
+  (csvRows || []).forEach(p => { if (ok(p, p.sku || p.nombre)) push(p); });
   (rec.extra || []).forEach(p => push({ ...p }));
   return out;
 }
 /* Relaciones marca → principio activo, cada una con su fuente. Una marca con dos principios distintos se señala como conflicto. */
+/* Asigna o quita un producto de la categoría sin tocar su ficha. */
+function assign(rec, ref, on) {
+  rec.products = (rec.products || []).filter(x => x !== ref); rec.exclude = (rec.exclude || []).filter(x => x !== ref);
+  (on ? rec.products : rec.exclude).push(ref); return rec;
+}
 function relations(products, ref) {
   const map = new Map();
   const add = (marca, principio, fuente) => {
@@ -440,6 +448,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);

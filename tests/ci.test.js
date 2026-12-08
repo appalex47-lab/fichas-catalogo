@@ -147,3 +147,16 @@ test('revisión: normalize tolera campos con tipos equivocados', () => {
   const n = CI.normalize({ cats: { x: { arch: null, kws: 'no', deliverables: { 'cat:a': { versions: null }, 'cat:b': { versions: [{ value: 'v' }, null] } }, perf: {}, audit: { score: 5 } } }, extraCats: 'x' });
   const r = n.cats.x; assert.deepEqual([r.arch, r.kws, r.perf], [[], [], []]); assert.equal(r.audit, null); assert.equal(Object.keys(r.deliverables).length, 1); assert.equal(CI.dashboard([{ id: 'x', nombre: 'X' }], n).rows.length, 1);
 });
+
+test('asignar: lo marcado a mano entra, lo quitado a mano sale aunque coincida por nombre, y la ficha no cambia', () => {
+  const mk = (sku, cat) => ({ id: 'i' + sku, sku, cat: 'med', v: { marca: 'M' + sku, principio: 'metformina', categoria: cat } });
+  const items = [mk('1', 'Endocrinología'), mk('2', 'Endocrinología'), mk('3', 'Otra'), mk('', 'Endocrinología')];
+  const c = { id: 'e', nombre: 'Endocrinología' }, rec = CI.emptyCat(), snap = JSON.stringify(items);
+  const skus = () => CI.analyze(c, rec, { items }).products.map(p => p.sku || 'sin SKU');
+  assert.deepEqual(skus(), ['1', '2', 'sin SKU'], 'por nombre de categoría');
+  CI.assign(rec, '3', true); CI.assign(rec, '2', false); assert.deepEqual(skus().sort(), ['1', '3', 'sin SKU']);
+  CI.assign(rec, 'id:i', false); CI.assign(rec, '2', true); assert.deepEqual(skus().sort(), ['1', '2', '3'], 'un producto sin SKU se asigna y se quita por su id');
+  CI.assign(rec, '3', false); assert.ok(!skus().includes('3')); assert.deepEqual(rec.products.filter(x => x === '3'), []);
+  assert.equal(JSON.stringify(items), snap, 'las fichas no se modifican');
+  assert.deepEqual(CI.normalize({ cats: { x: { products: ['a', 5], exclude: 'z' } } }).cats.x.exclude, []);
+});
