@@ -52,7 +52,7 @@ test('CI UI: lo guardado sobrevive a recargar y el módulo anterior de categorí
 
 test('CI UI: importar el catálogo de la tienda cambia la fuente de los productos y la disponibilidad', { skip }, async () => {
   const a = boot({ 'fichas.categorias.v1': JSON.stringify([{ id: 'k1', nombre: 'Endocrinología', padre: 'Especialidades', tipo: 'rx', incluye: '', subs: '' }]) }); await wait(800);
-  const input = a.d.getElementById('ci-csv-cat'), f = new a.w.File(['sku,nombre,marca,principio activo,categoría,disponible\nS1,Mounjaro 5 mg,Mounjaro,tirzepatida,Endocrinología,sí\nS2,Viejo,Viejo,x,Endocrinología,descontinuado'], 'c.csv', { type: 'text/csv' });
+  const input = a.d.getElementById('cg-catalog'), f = new a.w.File(['sku,nombre,marca,principio activo,categoría,disponible\nS1,Mounjaro 5 mg,Mounjaro,tirzepatida,Endocrinología,sí\nS2,Viejo,Viejo,x,Endocrinología,descontinuado'], 'c.csv', { type: 'text/csv' });
   Object.defineProperty(input, 'files', { value: [f], configurable: true }); input.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(200);
   assert.match(a.d.getElementById('ci-root').textContent, /Catálogo de la tienda importado: 2 productos/);
   a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-ci="vista"]'); click(a, '[data-citab="analisis"]');
@@ -106,4 +106,22 @@ test('CI UI: recorrido guiado de 4 pasos, con un botón que genera todos los tex
   assert.equal(Object.keys(store(a).cats[id].deliverables).length >= 5, true);
   click(a, '[data-cistep="revisar"]'); assert.match(a.d.getElementById('ci-body').textContent, /Puntuación/);
   click(a, '[data-ci="vista"]'); assert.ok(a.d.querySelector('[data-citab="resumen"]')); assert.deepEqual(a.errors, []);
+});
+
+test('CI UI: todo se captura en el editor; un archivo nuevo reemplaza al anterior y las palabras clave propias pasan a Category Intelligence', { skip }, async () => {
+  const a = boot(); await wait(1000);
+  const csv = n => 'Fecha,Consulta,Página,Clics,Impresiones,CTR,Posición\n' + Array.from({ length: n }, (_, i) => `2026-03-0${1 + i},insulina ${i},https://t.mx/p${i},1,100,1,5`).join('\n');
+  const cargar = f => { const input = a.d.getElementById('cg-gsc'); Object.defineProperty(input, 'files', { value: [new a.w.File([csv(f)], 's.csv', { type: 'text/csv' })], configurable: true }); };
+  click(a, '#cg-new'); await wait(30);
+  const type = (id, v) => { const el = a.d.getElementById(id); el.value = v; el.dispatchEvent(new a.w.Event('input', { bubbles: true })); };
+  type('cg-nombre', 'Insulinas'); type('cg-kws', 'insulinas\nmedicamentos para la diabetes'); cargar(3);
+  click(a, '#cg-save'); await wait(500);
+  const id = JSON.parse(a.w.localStorage.getItem('fichas.categorias.v1'))[0].id;
+  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'))[id].length, 3);
+  assert.deepEqual(store(a).cats[id].kws.filter(k => k.fuente === 'ingresada por ti').map(k => k.term), ['insulinas', 'medicamentos para la diabetes']);
+  assert.match(a.text('#cg-out'), /3 filas/);
+  cargar(2); click(a, '#cg-save'); await wait(500);
+  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'))[id].length, 2, 'el archivo nuevo reemplaza, no suma');
+  assert.match(a.text('#cg-out'), /2 filas/);
+  assert.deepEqual(a.errors, []);
 });

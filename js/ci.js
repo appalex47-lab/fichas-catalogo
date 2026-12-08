@@ -167,6 +167,19 @@ function setSubEstado(rec, id, estado, edits) {
   if (edits) ['nombre', 'desc', 'objetivo', 'intencion', 'kw', 'url'].forEach(k => { if (k in edits) s[k] = edits[k]; });
   return true;
 }
+/* Palabras clave que la persona escribe en el editor de la categoría: van primero y se marcan como suyas (sin volumen). */
+const FUENTE_PROPIA = 'ingresada por ti';
+function syncKws(rec, cat, lista) {
+  const own = uniq((lista || []).map(clean).filter(Boolean)), antes = JSON.stringify(rec.kws.filter(k => k.fuente === FUENTE_PROPIA).map(k => k.term));
+  if (JSON.stringify(own) === antes) return false;
+  rec.kws = [...own.map(term => ({ term, fuente: FUENTE_PROPIA, volumen: null, impresiones: null, clics: null, ctr: null, posicion: null, tendencia: null, fecha: '', intencion: classifyIntent(term, { nombre: cat.nombre }), categoria: cat.nombre, confianza: 'alta' })), ...rec.kws.filter(k => k.fuente !== FUENTE_PROPIA)];
+  return true;
+}
+/* Qué datos de rendimiento hay cargados, para mostrarlo donde se cargan. */
+function perfSummary(rec) {
+  const rows = rec.perf || [], fechas = rows.map(r => r.date).filter(Boolean).sort();
+  return { filas: rows.length, desde: fechas[0] || '', hasta: fechas[fechas.length - 1] || '', consultas: new Set(rows.filter(r => r.query && r.query !== OTRAS).map(r => fold(r.query))).size, paginas: new Set(rows.filter(r => r.page).map(r => cleanUrl(r.page))).size };
+}
 /* Subcategorías que la persona escribe a mano, con su URL. Nada se propone ni se deduce. */
 const URL_OK = /^(https?:\/\/|\/)\S+$/;
 function addSub(rec, cat, nombre, url) {
@@ -238,8 +251,9 @@ function buildBrief(cat, rec, analysis) {
   const real = [...porTermino.values()].sort((a, b) => b.impresiones - a.impresiones);
   const claves = uniq([fold(cat.nombre), ...(analysis.principios || []).map(x => fold(clean(x))), ...(analysis.marcas || []).flatMap(primeraPalabra), ...(analysis.products || []).flatMap(p => [...primeraPalabra(p.marca), ...String(p.principio || '').split(/\s*[,;+\/]\s*/).map(x => fold(clean(x)))])].filter(x => x.length > 3));
   const delTema = real.filter(k => claves.some(c => fold(k.term).includes(c)));
-  const principal = rec.brief.principal || (delTema[0] && delTema[0].term) || (real[0] && real[0].term) || clean(cat.nombre);
-  const secundarias = (rec.brief.secundarias && rec.brief.secundarias.length ? rec.brief.secundarias : kws.filter(k => fold(k.term) !== fold(principal)).slice(0, 8).map(k => k.term));
+  const propias = rec.kws.filter(k => k.fuente === FUENTE_PROPIA).map(k => k.term);
+  const principal = rec.brief.principal || propias[0] || (delTema[0] && delTema[0].term) || (real[0] && real[0].term) || clean(cat.nombre);
+  const secundarias = (rec.brief.secundarias && rec.brief.secundarias.length ? rec.brief.secundarias : [...propias, ...kws.filter(k => k.fuente !== FUENTE_PROPIA).map(k => k.term)].filter((t, i, a) => fold(t) !== fold(principal) && a.findIndex(x => fold(x) === fold(t)) === i).slice(0, 8));
   const porIntencion = {}; kws.forEach(k => { (porIntencion[k.intencion] = porIntencion[k.intencion] || []).push(k.term); });
   return { principal, secundarias, porIntencion, datosReales: real.length, delTema: delTema.map(k => ({ term: k.term, impresiones: k.impresiones || 0 })), nota: real.length ? '' : `${SIN_DATOS}: la palabra principal sale del nombre de la categoría. Importa Search Console para sustituirla por datos reales.` };
 }
@@ -319,8 +333,10 @@ function genLong(cat, rec, analysis, brief, scope, tienda, herm) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, herm) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };
   const B = base.toLowerCase(), dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema, n.marcas), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
   const marcas = ord(n.marcas).slice(0, 8), prin = ord(n.principios).slice(0, 6), incluye = clean(sub ? sub.desc : cat.incluye);
-  const h = [`<p>${esc(`${cap(base)} en ${tienda || 'la tienda'}: ${incluye ? incluye.replace(/\.$/, '') : 'consulta aquí los productos de esta categoría'}. Cada ficha reúne sus presentaciones, su laboratorio y su disponibilidad.`)}</p>`];
   const subs = !sub ? rec.arch.filter(x => x.estado !== 'rechazada') : [];
+  /* «Qué incluye» es opcional: sin él, la apertura se arma con las subcategorías o, si no hay, con las marcas más buscadas. */
+  const resumen = incluye ? incluye.replace(/\.$/, '') : (subs.length ? 'incluye ' + list(subs.slice(0, 5).map(x => x.nombre.toLowerCase())) : (marcas.length ? 'incluye ' + list(marcas.slice(0, 3)) : 'consulta aquí los productos de esta categoría'));
+  const h = [`<p>${esc(`${cap(base)} en ${tienda || 'la tienda'}: ${resumen}. Cada ficha reúne sus presentaciones, su laboratorio y su disponibilidad.`)}</p>`];
   if (subs.length) h.push(`<h2>${esc('Subcategorías de ' + B)}</h2>`, `<ul>${subs.map(x => `<li>${linkOrText(x.nombre, verifiedUrl(x))}</li>`).join('')}</ul>`);
   const enl = internalLinks(sub ? { id: sub.id, nombre: sub.nombre } : cat, rec, n.ps, herm);
   if (enl.productos.length) h.push(`<h2>${esc('Productos más consultados de ' + B)}</h2>`, `<ul>${enl.productos.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
@@ -469,7 +485,7 @@ function performance(cat, rec, opts) {
   const seg = p => fold(p).replace(/^https?:\/\/[^/]+/, '').split(/[\/?#]/).map(slug).filter(Boolean);
   /* Lo importado dentro de esta categoría es suyo; lo que viene sin categoría se atribuye por la URL (o por el segmento de ruta con su nombre, y con el del padre si otra se llama igual). */
   const mine = (rec.perf || []).filter(r => r.catId ? r.catId === cat.id : !!r.page && (url ? fold(r.page).includes(url) : (seg(r.page).includes(n) && (!opts.dupName || !pad || seg(r.page).includes(pad)))));
-  if (!mine.length) return { vacio: true, nota: SIN_DATOS + '. Importa un CSV de Search Console o GA4 para ver el rendimiento.' };
+  if (!mine.length) return { vacio: true, nota: SIN_DATOS + '. Carga el CSV de Search Console en el editor de la categoría para ver el rendimiento.' };
   const rows = periodOf(mine, opts.from, opts.to), clicks = sum(rows, 'clicks'), imp = sum(rows, 'impressions');
   const pos = rows.filter(r => r.position != null && r.impressions); const posAvg = pos.length ? Math.round(pos.reduce((a, r) => a + r.position * r.impressions, 0) / (sum(pos, 'impressions') || 1) * 10) / 10 : null;
   const serie = {}; rows.forEach(r => { const k = bucketKey(r.date, opts.gran || 'dia'); const s = serie[k] || (serie[k] = { clicks: 0, impressions: 0, sessions: 0 }); s.clicks += r.clicks || 0; s.impressions += r.impressions || 0; s.sessions += r.sessions || 0; });
@@ -555,6 +571,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { syncSubs, faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { syncKws, perfSummary, FUENTE_PROPIA, syncSubs, faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);
