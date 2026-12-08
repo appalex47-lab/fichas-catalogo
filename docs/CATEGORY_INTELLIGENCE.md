@@ -121,3 +121,9 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - **Descripción corta:** sin cantidades de productos ni de marcas; marcas y principios activos ordenados por lo que más se busca.
 - **Descripción larga:** abre con un párrafo con el nombre de la categoría y la tienda (sin H2 repetido) y sigue con H2 que llevan la palabra de la categoría: Subcategorías, Productos más consultados, Marcas y principios activos, Categorías relacionadas, Cómo elegir, Información importante. Cada bloque aparece solo si hay contenido real.
 - **Preguntas frecuentes:** al copiar o exportar, salen como un H2 con cada pregunta en H3 y su respuesta en párrafo.
+
+## Títulos y textos con la categoría como protagonista (v48.8)
+
+- **Meta title:** `Categoría | Categoría padre | Tienda`, sin marcas, principios activos ni consultas. Sin padre, va en medio el «Descriptor del título» que se escribe en el editor de la categoría (por ejemplo «Alta especialidad»); si está vacío, queda `Categoría | Tienda`. Límite de 65 caracteres: se omite primero el medio (o la tienda, si otra categoría se llama igual y el padre es lo que las distingue) y el nombre de la categoría nunca se recorta.
+- **Meta description, descripción corta, larga y preguntas:** empiezan con el nombre de la categoría. Marcas y principios activos van ordenados por las impresiones de las consultas de Search Console que los mencionan; sin datos, por catálogo. La pregunta de precio solo aparece si hay consultas de precio, y nunca se generan preguntas por producto.
+- La auditoría revisa que el meta title empiece con el nombre de la categoría.

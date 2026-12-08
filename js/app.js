@@ -162,7 +162,7 @@ const state = {
   state.plat = 'magento';
   state.cats = store.get('fichas.categorias.v1', []);
   if (!Array.isArray(state.cats)) state.cats = [];
-  state.cg = { id: '', nombre: '', padre: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; state.cgFilter = 'todas';
+  state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; state.cgFilter = 'todas';
   state.dic = { marcas: '', principios: '', labs: '', pos: false, ...(store.get('fichas.dic.v1', null) || {}) };
 }
 Object.assign(state, { dirty: false, changes: [], fOpen: {}, histOpen: false, loteOpen: new Set(), gotos: [], metaRev: 0, _baseSig: '', _prevV: {}, _lastAssess: null, _assessKey: '' });
@@ -3411,7 +3411,7 @@ function cgInit() {
 }
 function cgFill() {
   const c = state.cg;
-  $('#cg-nombre').value = c.nombre; $('#cg-padre').value = c.padre; $('#cg-tipo').value = c.tipo; $('#cg-incluye').value = c.incluye; $('#cg-subs').value = c.subs;
+  $('#cg-nombre').value = c.nombre; $('#cg-padre').value = c.padre; { const d = $('#cg-descriptor'); if (d) d.value = c.descriptor || ''; } $('#cg-tipo').value = c.tipo; $('#cg-incluye').value = c.incluye; $('#cg-subs').value = c.subs;
 }
 const cgData = () => ({ ...state.cg, tienda: state.meta.tienda });
 const cgSig = c => UX.hash(JSON.stringify([c.nombre, c.padre, c.tipo, c.incluye, c.subs, state.meta.tienda]));
@@ -3466,8 +3466,8 @@ function renderCgList() {
   }).join('')}</tbody></table></div>`;
 }
 document.addEventListener('input', e => {
-  const f = e.target.closest && e.target.closest('#cg-nombre,#cg-padre,#cg-tipo,#cg-incluye,#cg-subs'); if (!f || !Cat) return;
-  const k = { 'cg-nombre': 'nombre', 'cg-padre': 'padre', 'cg-tipo': 'tipo', 'cg-incluye': 'incluye', 'cg-subs': 'subs' }[f.id];
+  const f = e.target.closest && e.target.closest('#cg-nombre,#cg-padre,#cg-descriptor,#cg-tipo,#cg-incluye,#cg-subs'); if (!f || !Cat) return;
+  const k = { 'cg-nombre': 'nombre', 'cg-padre': 'padre', 'cg-descriptor': 'descriptor', 'cg-tipo': 'tipo', 'cg-incluye': 'incluye', 'cg-subs': 'subs' }[f.id];
   state.cg[k] = f.value;
   if (k === 'tipo') state.cgManual = true;
   if (k === 'nombre' && !state.cgManual) { state.cg.tipo = Cat.guessTipo(f.value); $('#cg-tipo').value = state.cg.tipo; }
@@ -3477,7 +3477,7 @@ function cgSave() {
   const c = state.cg; if (!c.nombre.trim()) { notify('Escribe el nombre de la categoría.', 'warn'); $('#cg-nombre').focus(); return null; }
   const key = Cat.key(c), i = state.cats.findIndex(x => (c.id && x.id === c.id) || Cat.key(x) === key);
   const prev = i >= 0 ? state.cats[i] : null;
-  const item = { id: prev ? prev.id : uid(), nombre: c.nombre.trim(), padre: c.padre.trim(), tipo: c.tipo, incluye: c.incluye, subs: c.subs, at: new Date().toISOString(), cargada: prev ? prev.cargada || '' : '', cargadaSig: prev ? prev.cargadaSig || '' : '' };
+  const item = { id: prev ? prev.id : uid(), nombre: c.nombre.trim(), padre: c.padre.trim(), descriptor: (c.descriptor || '').trim(), tipo: c.tipo, incluye: c.incluye, subs: c.subs, at: new Date().toISOString(), cargada: prev ? prev.cargada || '' : '', cargadaSig: prev ? prev.cargadaSig || '' : '' };
   if (i >= 0) state.cats[i] = item; else state.cats.push(item);
   state.cg.id = item.id; saveCats(); renderCgList(); renderCgEditor(); renderCgOut(); scheduleBackup();
   { const g = $('#cg-gsc'), f = g && g.files && g.files[0]; if (f && window.FichasCIUI && window.FichasCIUI.importFor) { g.value = ''; window.FichasCIUI.importFor(item, f); } }
@@ -3489,11 +3489,11 @@ document.addEventListener('click', async e => {
   if (t.matches('tr[data-cgid]') && e.target.closest('button,a,input,summary')) return;
   if (t.dataset.cgcopy) { const o = state._cgOut; if (o && o[t.dataset.cgcopy]) await copyText(o[t.dataset.cgcopy], 'Copiado. Pégalo en Magento.'); return; }
   if (t.dataset.cgfilter) { state.cgFilter = t.dataset.cgfilter; renderCgList(); return; }
-  if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; { const g = $('#cg-gsc'); if (g) g.value = ''; } cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
+  if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; { const g = $('#cg-gsc'); if (g) g.value = ''; } cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
   if (t.id === 'cg-close') { state.cgOpen = false; renderCgEditor(); renderCgList(); return; }
   if (t.id === 'cg-save') { cgSave(); return; }
   const open = t.dataset.cgopen || t.dataset.cgid;
-  if (open) { const c = state.cats.find(x => x.id === open); if (!c) return; state.cg = { id: c.id, nombre: c.nombre, padre: c.padre || '', tipo: c.tipo || 'otro', incluye: c.incluye || '', subs: c.subs || '' }; state.cgManual = true; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); if (!drawerMode()) scrollToEl($('#cg-editor')); return; }
+  if (open) { const c = state.cats.find(x => x.id === open); if (!c) return; state.cg = { id: c.id, nombre: c.nombre, padre: c.padre || '', descriptor: c.descriptor || '', tipo: c.tipo || 'otro', incluye: c.incluye || '', subs: c.subs || '' }; state.cgManual = true; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); if (!drawerMode()) scrollToEl($('#cg-editor')); return; }
   if (t.dataset.cgdel) {
     const c = state.cats.find(x => x.id === t.dataset.cgdel); if (!c) return;
     const ok = await confirmDialog({ title: '¿Quitar esta categoría de tu lista?', message: `Se quitará «${c.nombre}» de tu lista. Los textos que ya copiaste a Magento no se tocan.`, confirmLabel: 'Quitar', danger: true });
