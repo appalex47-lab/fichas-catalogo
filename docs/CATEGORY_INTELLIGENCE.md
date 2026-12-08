@@ -95,3 +95,10 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 
 - **Palabra principal:** es la consulta con más impresiones que menciona la categoría, una marca o un principio activo de sus productos. Una consulta de otro tema (por ejemplo, el nombre de una cadena de farmacias) ya no se vuelve la principal. Si ninguna consulta es del tema, se usa la de más impresiones y, sin datos, el nombre de la categoría.
 - **Meta description:** nombre oficial, categoría padre ("dentro de …") y tienda; después "Lo más consultado: …" con las marcas o principios activos ordenados por las impresiones de las consultas que los mencionan. Lo que nadie busca no se destaca. Si no hay datos, se mantiene "Marcas como …". Se acorta primero la lista y después se quita la categoría padre para no pasar de 155 caracteres.
+
+## Enlaces internos en la descripción larga (v48.5)
+
+- Solo salen de las páginas que vienen en el archivo de rendimiento importado; si no hay archivo, los bloques no aparecen.
+- **Productos más consultados** (hasta 6): páginas cuya URL coincide con el nombre, la marca o el principio activo de un producto de la categoría, ordenadas por clics. El texto del enlace es el nombre del producto.
+- **Categorías relacionadas** (hasta 4): páginas cuya URL coincide con otra categoría de la herramienta (por su URL si la capturaste, o por su nombre; si dos se llaman igual, también por el padre).
+- Se quitan parámetros (`?utm=…`) y la barra final para no duplicar. Las páginas sin coincidencia (por ejemplo, un blog) no se enlazan.
