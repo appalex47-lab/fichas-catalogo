@@ -134,3 +134,9 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - De una marca de varias palabras se acepta también la primera («forteo» para «Forteo Colter», «ryzodeg» para «Ryzodeg FlexTouch»). Los principios activos coinciden por su nombre completo.
 - Con datos, la descripción corta, la meta description y las preguntas por principio activo usan solo lo que tiene consultas; lo que nadie busca no entra. La descripción larga y la primera pregunta listan todo el catálogo, con lo más buscado primero. Sin datos se usa el orden del catálogo.
 - La meta description pone primero las marcas más buscadas y después los principios activos.
+
+## Una sola fuente de textos y de subcategorías (v48.10)
+
+- Los cinco textos (meta title, meta description, descripción corta, larga y preguntas) se generan solo en Category Intelligence. El editor de «Nueva categoría» ya no los genera: muestra cuántos hay, cuántos están aprobados, la puntuación y el botón «Abrir en Category Intelligence», que lleva al paso de textos.
+- Las subcategorías se escriben solo en el campo «Subcategorías» del editor (`nombre | URL`, una por línea). Category Intelligence las refleja, las muestra de solo lectura y las usa como enlaces en la descripción larga.
+- Del generador anterior se conserva el estado de la lista (con avisos, lista, cargada a Magento) y el aviso de categorías muy parecidas, que se calculan con lo que escribes en el editor.
