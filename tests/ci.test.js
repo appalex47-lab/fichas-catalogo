@@ -186,7 +186,7 @@ test('v48.3: el tablero ordena por impresiones en juego y asigna prioridad', () 
   assert.ok(d.rows[0].enJuego >= 5000);
 });
 
-test('v48.4: meta description con lo más consultado según Search Console y meta title con la consulta del tema', () => {
+test('v48.4: meta description con lo más consultado según Search Console y palabra principal del tema', () => {
   const st = CI.empty(), cat = { id: 'x', nombre: 'Insulinas', padre: 'Especialidades' }, rec = CI.get(st, 'x');
   rec.extra = [['Lantus', 'insulina glargina'], ['Tresiba', 'insulina degludec'], ['Humalog', 'insulina lispro']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Insulinas', fuente: 'tienda', disponibilidad: '', url: '' }));
   const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
@@ -196,7 +196,7 @@ test('v48.4: meta description con lo más consultado según Search Console y met
   assert.equal(brief.principal, 'insulina glargina', 'la principal es del tema, no una consulta de marca ajena');
   const v = CI.generate(cat, rec, an, 'metaDescription', 'cat', 'FarmaX', []);
   const txt = CI.current(rec, 'cat', 'metaDescription').value;
-  assert.match(txt, /Lo más consultado: insulina glargina(, Lantus y Humalog| y Lantus)/);
+  assert.match(txt, /^Insulinas dentro de Especialidades en FarmaX: insulina glargina, Lantus y Humalog\./);
   assert.match(txt, /dentro de Especialidades/); assert.ok(txt.length <= CI.LIM.metaDescription);
   assert.doesNotMatch(txt, /Tresiba/, 'lo que nadie busca no se destaca');
 });
@@ -248,4 +248,27 @@ test('v48.7: descripción corta sin cantidades, larga con estructura SEO y pregu
   assert.match(html, /^<h2>Preguntas frecuentes sobre insulinas<\/h2>\n<h3>/); assert.ok((html.match(/<h3>/g) || []).length >= 2);
   rec.deliverables['cat:faq'].versions[0].estado = 'aprobada';
   assert.match(CI.csvDeliverables(rec, { nombre: 'Insulinas' }), /<h3>/);
+});
+
+test('v48.8: meta title Categoría | Padre | Tienda, sin productos; descriptor para categorías padre', () => {
+  const st = CI.empty(), rec = CI.get(st, 'x'), an = { products: [], marcas: [], principios: [] };
+  const t = (cat, sc, tienda, h) => CI.generate(cat, rec, an, 'metaTitle', sc || 'cat', tienda, { hermanas: h || [] }).value;
+  assert.equal(t({ id: 'x', nombre: 'Incretinas', padre: 'Endocrinología' }, 'cat', 'FarmaX'), 'Incretinas | Endocrinología | FarmaX');
+  assert.equal(t({ id: 'x', nombre: 'Endocrinología', padre: '', descriptor: 'Alta especialidad' }, 'cat', 'Farmacias Especializadas'), 'Endocrinología | Alta especialidad | Farmacias Especializadas');
+  assert.equal(t({ id: 'x', nombre: 'Endocrinología', padre: '' }, 'cat', 'FarmaX'), 'Endocrinología | FarmaX');
+  const largo = t({ id: 'x', nombre: 'Medicamentos para enfermedades metabólicas', padre: 'Endocrinología' }, 'cat', 'Farmacias Especializadas');
+  assert.ok(largo.length <= CI.LIM.metaTitle && largo.startsWith('Medicamentos para enfermedades metabólicas'));
+  assert.doesNotMatch(t({ id: 'x', nombre: 'Insulinas', padre: 'Endocrinología' }, 'cat', 'FarmaX'), /Lantus|glargina/);
+});
+test('v48.8: la descripción corta y las preguntas arrancan con la categoría y usan lo más buscado', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Incretinas', padre: 'Endocrinología' }, rec = CI.get(st, 'x');
+  rec.extra = [['Ozempic', 'semaglutida'], ['Mounjaro', 'tirzepatida']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Incretinas', fuente: 'tienda', disponibilidad: '', url: '' }));
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
+  rec.kws = [['mounjaro presentaciones', 900], ['ozempic precio', 400]].map(([term, imp]) => ({ term, fuente: 'Search Console (CSV importado)', impresiones: imp, clics: 1, intencion: 'transaccional', confianza: 'alta' }));
+  CI.generateAll(cat, rec, an, 'FarmaX', { hermanas: [cat] });
+  const sh = CI.current(rec, 'cat', 'short').value, md = CI.current(rec, 'cat', 'metaDescription').value, fq = CI.current(rec, 'cat', 'faq').value;
+  assert.match(sh, /^Incretinas en FarmaX: encuentra Mounjaro y Ozempic\./); assert.match(md, /^Incretinas dentro de Endocrinología en FarmaX: Mounjaro y Ozempic\./);
+  assert.match(fq[0].q, /^¿Qué productos de incretinas hay en FarmaX\?$/);
+  assert.ok(fq.some(f => /Cuánto cuestan los productos de incretinas/.test(f.q)), 'sale del dato de precio en las consultas');
+  assert.ok(!fq.some(f => /Cuánto cuesta Ozempic/.test(f.q)), 'no se generan preguntas por producto');
 });

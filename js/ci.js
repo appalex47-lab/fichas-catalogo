@@ -16,7 +16,7 @@ const list = a => a.length < 2 ? a.join('') : a.length === 2 ? `${a[0]} y ${a[1]
 const words = s => clean(String(s || '').replace(/<[^>]*>/g, ' ')).split(' ').filter(Boolean).length;
 const slug = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const SIN_DATOS = 'Sin datos disponibles';
-const LIM = { metaTitle: 60, metaDescription: 155 };
+const LIM = { metaTitle: 65, metaDescription: 155 };
 
 /* ---------- Conocimiento de referencia (del encargo; NO verificado contra la tienda en vivo) ---------- */
 /* Cada fila: marca, principio(s) y en qué caso de prueba se mencionó. Es una base de investigación, no una garantía de disponibilidad. */
@@ -235,12 +235,13 @@ function names(analysis, scopeSub) {
   const ps = scopeSub ? analysis.products.filter(p => scopeSub.productos.includes(p.sku || p.nombre || p.marca)) : analysis.products;
   return { ps, marcas: uniq(ps.map(p => p.marca)), principios: uniq(ps.flatMap(p => String(p.principio || '').split(/\s*[,;+\/]\s*/).map(clean))) };
 }
+/* Meta title: Categoría | Categoría padre | Tienda. Sin marcas, principios activos ni consultas. Si no hay padre, va el descriptor que la persona escribió (por ejemplo «Alta especialidad»). */
 function genMetaTitle(cat, rec, analysis, brief, scope, tienda, h) {
-  const sub = scopeOf(cat, rec, scope), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) && !sub ? ' | ' + cat.padre : ''), kw = sub ? sub.kw : brief.principal;
-  const kwIn = fold(base).includes(fold(kw)), padre = !sub ? '' : cat.nombre;
-  const opts = [kwIn ? base : `${base} | ${cap(kw)}`, padre ? `${base} | ${padre}` : '', `${base}${tienda ? ' | ' + tienda : ''}`].filter(Boolean);
-  const cands = [kwIn ? `${base}${padre ? ' | ' + padre : ''}${tienda ? ' | ' + tienda : ''}` : `${cap(kw)} | ${base}${tienda ? ' | ' + tienda : ''}`, ...opts];
-  return cands.find(c => c.length <= LIM.metaTitle) || cands[cands.length - 1];
+  const sub = scopeOf(cat, rec, scope), nombre = clean(sub ? sub.nombre : cat.nombre), medio = clean(sub ? cat.nombre : (cat.padre || cat.descriptor)), t = clean(tienda);
+  const arma = (...ps) => ps.filter(Boolean).join(' | ');
+  /* Si otra categoría se llama igual, el padre es lo que las distingue: se conserva antes que la tienda. */
+  const cands = dupName(cat, h) && !sub ? [arma(nombre, medio, t), arma(nombre, medio), arma(nombre, t), nombre] : [arma(nombre, medio, t), arma(nombre, t), arma(nombre, medio), nombre];
+  return cands.find(c => c.length <= LIM.metaTitle) || nombre;
 }
 /* Marcas y principios activos ordenados por lo que la gente realmente busca (impresiones de las consultas que los mencionan). */
 function porDemanda(nombres, delTema) {
@@ -252,13 +253,13 @@ function genMetaDescription(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : '');
   const padre = sub ? cat.nombre : (dupName(cat, h) ? '' : clean(cat.padre));
   const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), cierre = 'Consulta presentaciones y disponibilidad en cada ficha.';
+  /* La categoría va primero; lo más buscado (según Search Console) o, sin datos, las marcas la acompañan. */
+  const pool = dm.conDatos ? dm.lista : (n.marcas.length ? n.marcas : n.principios);
   const arma = (conPadre, k) => {
-    const cab = `${cap(base)}${conPadre && padre ? ' dentro de ' + padre : ''}${tienda ? ' en ' + tienda : ''}`;
-    const lista = dm.conDatos ? dm.lista.slice(0, k) : [];
-    const marcas = !dm.conDatos ? n.marcas.slice(0, k) : [], ing = !dm.conDatos && !marcas.length ? n.principios.slice(0, k) : [];
-    return [cab, lista.length ? `Lo más consultado: ${list(lista)}` : '', marcas.length ? `Marcas como ${list(marcas)}` : '', ing.length ? `Principios activos como ${list(ing)}` : ''].filter(Boolean).join('. ') + '. ' + cierre;
+    const cab = `${cap(base)}${conPadre && padre ? ' dentro de ' + padre : ''}${tienda ? ' en ' + tienda : ''}`, lista = pool.slice(0, k);
+    return (lista.length ? `${cab}: ${list(lista)}.` : `${cab}.`) + ' ' + cierre;
   };
-  for (const conPadre of [true, false]) for (let k = 3; k >= 1; k--) { const t = arma(conPadre, k); if (t.length <= LIM.metaDescription) return t; }
+  for (const conPadre of [true, false]) for (let k = 4; k >= 1; k--) { const t = arma(conPadre, k); if (t.length <= LIM.metaDescription) return t; }
   return `${cap(base)}${tienda ? ' en ' + tienda : ''}. ${cierre}`.slice(0, LIM.metaDescription);
 }
 function genShort(cat, rec, analysis, brief, scope, tienda, h) {
@@ -266,8 +267,8 @@ function genShort(cat, rec, analysis, brief, scope, tienda, h) {
   /* Sin cantidades de productos ni de marcas: cambian y no ayudan a quien busca. Marcas y principios van por lo que más se consulta. */
   const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = (arr) => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
   const marcas = ord(n.marcas).slice(0, 5), prin = ord(n.principios).slice(0, 4);
-  const ps = [`En ${tienda || 'la tienda'} encuentras ${base.toLowerCase()}${marcas.length ? `, como ${list(marcas)}` : ''}.`,
-    prin.length ? `Busca por nombre comercial o por principio activo, por ejemplo ${list(prin)}.` : 'Busca por nombre comercial o por principio activo.',
+  const ps = [`${cap(base)} en ${tienda || 'la tienda'}: ${marcas.length ? `encuentra ${list(marcas.slice(0, 4))}` : 'encuentra los productos de esta categoría'}.`,
+    prin.length ? `Busca por nombre comercial o por principio activo, como ${list(prin.slice(0, 4))}.` : 'Busca por nombre comercial o por principio activo.',
     'Cada ficha muestra sus presentaciones, su laboratorio y su disponibilidad.', tipo.nota].filter(Boolean);
   return ps.join(' ');
 }
@@ -303,7 +304,7 @@ function genLong(cat, rec, analysis, brief, scope, tienda, herm) {
   if (subs.length) h.push(`<h2>${esc('Subcategorías de ' + B)}</h2>`, `<ul>${subs.map(x => `<li>${linkOrText(x.nombre, verifiedUrl(x))}</li>`).join('')}</ul>`);
   const enl = internalLinks(sub ? { id: sub.id, nombre: sub.nombre } : cat, rec, n.ps, herm);
   if (enl.productos.length) h.push(`<h2>${esc('Productos más consultados de ' + B)}</h2>`, `<ul>${enl.productos.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
-  if (marcas.length || prin.length) h.push(`<h2>${esc('Marcas y principios activos de ' + B)}</h2>`, `<p>${esc([marcas.length ? `Entre las marcas de esta categoría están ${list(marcas)}.` : '', prin.length ? `Los principios activos que encontrarás incluyen ${list(prin)}.` : '', 'Un mismo principio activo puede comercializarse con distintas marcas, así que conviene comparar presentaciones antes de elegir.'].filter(Boolean).join(' '))}</p>`);
+  if (marcas.length || prin.length) { const top = dm.conDatos ? dm.lista.slice(0, 3) : marcas.slice(0, 3); h.push(`<h2>${esc(top.length ? `${cap(base)}: ${list(top)}` : 'Marcas y principios activos de ' + B)}</h2>`, `<p>${esc([marcas.length ? `Entre las marcas de ${B} están ${list(marcas)}.` : '', prin.length ? `Los principios activos que encontrarás incluyen ${list(prin)}.` : '', 'Un mismo principio activo puede comercializarse con distintas marcas, así que conviene comparar presentaciones antes de elegir.'].filter(Boolean).join(' '))}</p>`); }
   if (enl.categorias.length) h.push('<h2>Categorías relacionadas</h2>', `<ul>${enl.categorias.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
   h.push(`<h2>${esc('Cómo elegir ' + B)}</h2>`, `<p>${esc('Puedes buscar por el nombre comercial, por el principio activo o por la presentación. Si tienes dudas sobre cuál elegir, consulta a tu médico o a un profesional de la salud.')}</p>`);
   if (tipo.nota) h.push('<h2>Información importante</h2>', `<p>${esc(tipo.nota)}</p>`);
@@ -315,11 +316,14 @@ function faqHtml(items, base) {
   return [`<h2>${esc('Preguntas frecuentes sobre ' + String(base || '').toLowerCase())}</h2>`, ...fs.map(f => `<h3>${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`)].join('\n');
 }
 function genFaq(cat, rec, analysis, brief, scope, tienda, h) {
-  const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), out = [];
-  if (n.marcas.length) out.push({ q: `¿Qué productos de ${base.toLowerCase()} hay en ${tienda || 'la tienda'}?`, a: `Esta categoría incluye ${list(n.marcas)}. La disponibilidad de cada presentación se confirma en su ficha.`, fuente: 'catálogo de la herramienta', estado: 'pendiente' });
-  n.principios.slice(0, 3).forEach(pr => { const ms = uniq(n.ps.filter(p => fold(p.principio).includes(fold(pr))).map(p => p.marca)); if (ms.length) out.push({ q: `¿Qué marcas con ${pr} hay?`, a: `En esta categoría aparece${ms.length === 1 ? '' : 'n'} ${list(ms)} con ${pr} como principio activo.`, fuente: 'catálogo de la herramienta', estado: 'pendiente' }); });
+  const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), B = base.toLowerCase(), out = [];
+  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
+  const marcas = ord(n.marcas), prin = ord(n.principios);
+  if (marcas.length) out.push({ q: `¿Qué productos de ${B} hay en ${tienda || 'la tienda'}?`, a: `${cap(B)} incluye ${list(marcas)}. La disponibilidad de cada presentación se confirma en su ficha.`, fuente: 'catálogo de la herramienta', estado: 'pendiente' });
+  prin.slice(0, 3).forEach(pr => { const ms = uniq(n.ps.filter(p => fold(p.principio).includes(fold(pr))).map(p => p.marca)); if (ms.length) out.push({ q: `¿Qué marcas de ${B} tienen ${pr}?`, a: `En ${B} aparece${ms.length === 1 ? '' : 'n'} ${list(ms)} con ${pr} como principio activo.`, fuente: 'catálogo de la herramienta', estado: 'pendiente' }); });
+  if ((brief.delTema || []).some(k => /precio|costo|cuanto|cuánto|cuesta|barato/.test(fold(k.term)))) out.push({ q: `¿Cuánto cuestan los productos de ${B}?`, a: 'El precio depende de la presentación y se muestra en la ficha de cada producto.', fuente: 'consultas de Search Console', estado: 'pendiente' });
   out.push({ q: '¿Cuál es la diferencia entre la marca comercial y el principio activo?', a: 'El principio activo es la sustancia del medicamento; la marca comercial es el nombre con el que cada laboratorio lo comercializa. Un mismo principio activo puede tener varias marcas.', fuente: 'información general', estado: 'pendiente' });
-  if (n.ps.length && n.ps.every(p => p.receta === 'si')) out.push({ q: '¿Necesito receta médica?', a: 'Los productos de esta categoría están declarados como medicamentos que requieren receta médica.', fuente: 'campo «receta» de cada producto', estado: 'pendiente' });
+  if (n.ps.length && n.ps.every(p => p.receta === 'si')) out.push({ q: `¿Los productos de ${B} requieren receta médica?`, a: 'Los productos de esta categoría están declarados como medicamentos que requieren receta médica.', fuente: 'campo «receta» de cada producto', estado: 'pendiente' });
   return out;
 }
 const GEN = { metaTitle: genMetaTitle, metaDescription: genMetaDescription, short: genShort, long: genLong, faq: genFaq };
@@ -371,7 +375,7 @@ function audit(cat, rec, analysis, ctx) {
   const all = [sh, lg, md, mt].filter(Boolean).join(' ');
   /* Estrategia SEO (20) */
   add('estrategia', 'kw-principal', !!brief.principal, 5, 'Hay palabra clave principal.', 'critico', brief.principal);
-  add('estrategia', 'kw-en-title', !!mt && fold(mt).includes(fold(brief.principal)), 5, 'La palabra principal está en el meta title.', 'aviso', mt || 'sin meta title');
+  add('estrategia', 'kw-en-title', !!mt && fold(mt).startsWith(fold(cat.nombre)), 5, 'El meta title empieza con el nombre de la categoría.', 'aviso', mt || 'sin meta title');
   add('estrategia', 'kw-secundarias', brief.secundarias.length >= 3, 4, 'Hay al menos 3 palabras secundarias.', 'aviso', String(brief.secundarias.length));
   add('estrategia', 'intenciones', Object.keys(brief.porIntencion).length >= 2, 3, 'Se cubren al menos dos intenciones de búsqueda.', 'aviso', Object.keys(brief.porIntencion).join(', '));
   add('estrategia', 'kw-reales', brief.datosReales > 0, 3, `Hay palabras con datos reales de una fuente. ${brief.datosReales ? '' : SIN_DATOS + '.'}`, 'aviso', String(brief.datosReales));
