@@ -157,3 +157,8 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - El panel «Información cargada» del editor dice si quedó «Guardado en este navegador (IndexedDB/localStorage)», «Guardando…» o **«No se pudo guardar»**.
 - Los datos viven en el navegador donde se cargaron; no se sincronizan con Supabase.
 - Probado en Chromium con un archivo de 99 000 filas (importar y recargar).
+
+## «Qué incluye» claramente opcional (v48.13)
+
+- El campo se marca como opcional y avisa que la herramienta arma la apertura de los textos sola. Todo lo demás en el editor (palabras clave propias, subcategorías, descriptor) también es opcional salvo el nombre.
+- Se corrigió el ejemplo de «Palabras clave propias», que mostraba `\n` literal.

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/styles.css?v=48.12">
+<link rel="stylesheet" href="styles/styles.css?v=48.13">
 </head>
 <body>
 <a class="skip" href="#h-prod">Saltar al contenido</a>
@@ -170,8 +170,8 @@
         <div class="field"><label for="cg-padre">Categoría padre</label><input type="text" id="cg-padre" autocomplete="off" placeholder="Medicamentos Generales"><div class="hint">Opcional. Si cabe, aparece en el meta title.</div></div>
         <div class="field"><label for="cg-descriptor">Descriptor del título (solo categorías padre)</label><input type="text" id="cg-descriptor" autocomplete="off" placeholder="Alta especialidad"><div class="hint">Opcional. Va en medio del meta title de Category Intelligence cuando la categoría no tiene padre: «Endocrinología | Alta especialidad | Tienda».</div></div>
         <div class="field"><label for="cg-tipo">Tipo de categoría</label><select id="cg-tipo"></select><div class="hint">Cambia la nota y las preguntas del texto. Se sugiere por el nombre y lo puedes cambiar.</div></div>
-        <div class="field"><label for="cg-incluye">Qué incluye</label><textarea id="cg-incluye" rows="3" placeholder="medicamentos para el aparato digestivo"></textarea><div class="hint">Una frase, tal como quieres que se lea. Sin promesas de efecto.</div></div>
-        <div class="field"><label for="cg-kws">Palabras clave propias</label><textarea id="cg-kws" rows="3" placeholder="insulinas\nmedicamentos para la diabetes"></textarea><div class="hint">Opcional. Una por línea, las que tú identifiques. Category Intelligence las usa primero, junto con las de Search Console.</div></div>
+        <div class="field"><label for="cg-incluye">Qué incluye <span class="hint">(opcional)</span></label><textarea id="cg-incluye" rows="2" placeholder="Déjalo vacío: la herramienta lo arma sola"></textarea><div class="hint">No hace falta escribirlo. Si lo dejas vacío, la herramienta arma la apertura de los textos con tus subcategorías y los productos más buscados. Úsalo solo si quieres imponer una frase tuya, sin promesas de efecto.</div></div>
+        <div class="field"><label for="cg-kws">Palabras clave propias</label><textarea id="cg-kws" rows="3" placeholder="insulinas&#10;medicamentos para la diabetes"></textarea><div class="hint">Opcional. Una por línea, las que tú identifiques. Category Intelligence las usa primero, junto con las de Search Console.</div></div>
         <div class="field"><label for="cg-subs">Subcategorías</label><textarea id="cg-subs" rows="4" placeholder="Antiácidos&#10;Laxantes | https://tutienda.mx/laxantes"></textarea><div class="hint">Opcional. Una por línea; con «Nombre | enlace» el nombre sale enlazado.</div></div>
         <p class="hint" id="cg-tienda"></p>
         <div class="actions"><button class="btn btn--primary" id="cg-save">Guardar categoría</button></div>
@@ -520,36 +520,36 @@
   <div class="asst-form"><textarea id="asst-in" placeholder="Pregunta cómo usar la herramienta" aria-label="Pregunta"></textarea><button class="btn btn--primary" id="asst-send">Enviar</button></div>
   <p class="asst-note">Las respuestas de IA pueden fallar. Para temas regulatorios, consulta a Regulatorio.</p>
 </aside>
-<script src="js/logic.js?v=48.12"></script>
-<script src="js/catalog.js?v=48.12"></script>
-<script src="js/clasif.js?v=48.12"></script>
-<script src="js/quality.js?v=48.12"></script>
-<script src="js/normalization.js?v=48.12"></script>
-<script src="js/anomalies.js?v=48.12"></script>
-<script src="js/canonical.js?v=48.12"></script>
-<script src="js/health.js?v=48.12"></script>
-<script src="js/integration.js?v=48.12"></script>
-<script src="js/sync.js?v=48.12"></script>
-<script src="js/connector.js?v=48.12"></script>
-<script src="js/assist.js?v=48.12"></script>
-<script src="js/ai.js?v=48.12"></script>
-<script src="js/rules.js?v=48.12"></script>
-<script src="js/seo.js?v=48.12"></script>
-<script src="js/content.js?v=48.12"></script>
-<script src="js/magento-readiness.js?v=48.12"></script>
-<script src="js/score360.js?v=48.12"></script>
-<script src="js/knowledge-db.js?v=48.12"></script>
-<script src="js/knowledge.js?v=48.12"></script>
-<script src="js/bulk.js?v=48.12"></script>
-<script src="js/familias.js?v=48.12"></script>
-<script src="js/backup.js?v=48.12"></script>
-<script src="js/cloud-config.js?v=48.12"></script>
-<script src="js/cloud.js?v=48.12"></script>
-<script src="js/categorias.js?v=48.12"></script>
-<script src="js/ci.js?v=48.12"></script>
-<script src="js/ci-store.js?v=48.12"></script>
-<script src="js/ci-ui.js?v=48.12"></script>
-<script src="js/ux.js?v=48.12"></script>
-<script src="js/app.js?v=48.12"></script>
+<script src="js/logic.js?v=48.13"></script>
+<script src="js/catalog.js?v=48.13"></script>
+<script src="js/clasif.js?v=48.13"></script>
+<script src="js/quality.js?v=48.13"></script>
+<script src="js/normalization.js?v=48.13"></script>
+<script src="js/anomalies.js?v=48.13"></script>
+<script src="js/canonical.js?v=48.13"></script>
+<script src="js/health.js?v=48.13"></script>
+<script src="js/integration.js?v=48.13"></script>
+<script src="js/sync.js?v=48.13"></script>
+<script src="js/connector.js?v=48.13"></script>
+<script src="js/assist.js?v=48.13"></script>
+<script src="js/ai.js?v=48.13"></script>
+<script src="js/rules.js?v=48.13"></script>
+<script src="js/seo.js?v=48.13"></script>
+<script src="js/content.js?v=48.13"></script>
+<script src="js/magento-readiness.js?v=48.13"></script>
+<script src="js/score360.js?v=48.13"></script>
+<script src="js/knowledge-db.js?v=48.13"></script>
+<script src="js/knowledge.js?v=48.13"></script>
+<script src="js/bulk.js?v=48.13"></script>
+<script src="js/familias.js?v=48.13"></script>
+<script src="js/backup.js?v=48.13"></script>
+<script src="js/cloud-config.js?v=48.13"></script>
+<script src="js/cloud.js?v=48.13"></script>
+<script src="js/categorias.js?v=48.13"></script>
+<script src="js/ci.js?v=48.13"></script>
+<script src="js/ci-store.js?v=48.13"></script>
+<script src="js/ci-ui.js?v=48.13"></script>
+<script src="js/ux.js?v=48.13"></script>
+<script src="js/app.js?v=48.13"></script>
 </body>
 </html>
