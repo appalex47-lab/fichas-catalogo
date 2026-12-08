@@ -3415,7 +3415,7 @@ function cgFill() {
 }
 const cgData = () => ({ ...state.cg, tienda: state.meta.tienda });
 const cgSig = c => UX.hash(JSON.stringify([c.nombre, c.padre, c.tipo, c.incluye, c.subs, state.meta.tienda]));
-/* Avisos que cuentan para el estado: lo informativo (como un texto corto) no la deja «con avisos», salvo que falte «Qué incluye». */
+/* Avisos que cuentan para el estado: solo los de lo que escribes (lenguaje con promesas, receta). «Qué incluye» es opcional y los textos ya no se generan aquí. */
 const CG_SALIDA = ['meta-title', 'meta-desc', 'texto-corto', 'sin-incluye'];
 const cgWarns = c => Cat.build({ ...c, tienda: state.meta.tienda }).warnings.filter(w => w.level !== 'info' && !CG_SALIDA.includes(w.code));
 /* Estado de una categoría guardada: cargada, cambió después de cargar, con avisos o lista. */
