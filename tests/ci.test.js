@@ -196,7 +196,7 @@ test('v48.4: meta description con lo más consultado según Search Console y pal
   assert.equal(brief.principal, 'insulina glargina', 'la principal es del tema, no una consulta de marca ajena');
   const v = CI.generate(cat, rec, an, 'metaDescription', 'cat', 'FarmaX', []);
   const txt = CI.current(rec, 'cat', 'metaDescription').value;
-  assert.match(txt, /^Insulinas dentro de Especialidades en FarmaX: insulina glargina, Lantus y Humalog\./);
+  assert.match(txt, /^Insulinas dentro de Especialidades en FarmaX: Lantus, Humalog y insulina glargina\./);
   assert.match(txt, /dentro de Especialidades/); assert.ok(txt.length <= CI.LIM.metaDescription);
   assert.doesNotMatch(txt, /Tresiba/, 'lo que nadie busca no se destaca');
 });
@@ -271,4 +271,19 @@ test('v48.8: la descripción corta y las preguntas arrancan con la categoría y 
   assert.match(fq[0].q, /^¿Qué productos de incretinas hay en FarmaX\?$/);
   assert.ok(fq.some(f => /Cuánto cuestan los productos de incretinas/.test(f.q)), 'sale del dato de precio en las consultas');
   assert.ok(!fq.some(f => /Cuánto cuesta Ozempic/.test(f.q)), 'no se generan preguntas por producto');
+});
+
+test('v48.9: lo que más se busca manda, aunque solo se haya importado el rendimiento y las marcas tengan varias palabras', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Endocrinología', padre: 'Alta Especialidad' }, rec = CI.get(st, 'x');
+  rec.extra = [['Forteo Colter', 'teriparatida'], ['Ryzodeg FlexTouch', 'insulina degludec'], ['Wegovy', 'semaglutida'], ['Mounjaro', 'tirzepatida'], ['Saxenda', 'liraglutida']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Endocrinología', fuente: 'tienda', disponibilidad: '', url: '' }));
+  const pg = (q, imp, clk) => ({ query: q, page: '', clicks: clk, impressions: imp, ctr: null, position: 5, sessions: null, date: '2026-03-01', catId: 'x' });
+  rec.perf = [pg('mounjaro precio', 767015, 4706), pg('mounjaro 2.5 mg', 274923, 4634), pg('saxenda', 100188, 2598), pg('wegovy 0.25', 91407, 2494), pg('tirzepatida precio', 285082, 2229), pg('forteo', 40, 1)];
+  assert.equal(rec.kws.length, 0, 'sin palabras clave importadas');
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
+  CI.generateAll(cat, rec, an, 'Farmacias Especializadas', { hermanas: [cat] });
+  const md = CI.current(rec, 'cat', 'metaDescription').value, sh = CI.current(rec, 'cat', 'short').value, fq = CI.current(rec, 'cat', 'faq').value;
+  assert.match(md, /: Mounjaro, Saxenda y Wegovy\. Consulta/, 'las marcas más buscadas, no la marca y su principio repetidos');
+  assert.match(sh, /encuentra Mounjaro, Saxenda, Wegovy y Forteo Colter\./, 'Ryzodeg, que nadie busca, no entra a la corta');
+  assert.doesNotMatch(sh, /Ryzodeg/); assert.ok(!fq.some(f => /degludec/i.test(f.q)), 'ni a las preguntas por principio activo');
+  assert.match(fq[0].a, /^Endocrinología incluye Mounjaro, Saxenda, Wegovy, Forteo Colter/);
 });

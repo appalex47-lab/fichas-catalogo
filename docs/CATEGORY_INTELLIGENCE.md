@@ -127,3 +127,10 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - **Meta title:** `Categoría | Categoría padre | Tienda`, sin marcas, principios activos ni consultas. Sin padre, va en medio el «Descriptor del título» que se escribe en el editor de la categoría (por ejemplo «Alta especialidad»); si está vacío, queda `Categoría | Tienda`. Límite de 65 caracteres: se omite primero el medio (o la tienda, si otra categoría se llama igual y el padre es lo que las distingue) y el nombre de la categoría nunca se recorta.
 - **Meta description, descripción corta, larga y preguntas:** empiezan con el nombre de la categoría. Marcas y principios activos van ordenados por las impresiones de las consultas de Search Console que los mencionan; sin datos, por catálogo. La pregunta de precio solo aparece si hay consultas de precio, y nunca se generan preguntas por producto.
 - La auditoría revisa que el meta title empiece con el nombre de la categoría.
+
+## Lo más buscado manda (v48.9)
+
+- El orden y la selección de marcas y principios activos salen de las consultas reales: las del archivo de rendimiento importado (cualquier botón de importar) y las palabras clave con datos. Ya no hace falta importar aparte las palabras clave.
+- De una marca de varias palabras se acepta también la primera («forteo» para «Forteo Colter», «ryzodeg» para «Ryzodeg FlexTouch»). Los principios activos coinciden por su nombre completo.
+- Con datos, la descripción corta, la meta description y las preguntas por principio activo usan solo lo que tiene consultas; lo que nadie busca no entra. La descripción larga y la primera pregunta listan todo el catálogo, con lo más buscado primero. Sin datos se usa el orden del catálogo.
+- La meta description pone primero las marcas más buscadas y después los principios activos.

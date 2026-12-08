@@ -214,15 +214,25 @@ function mergeKeywords(rec, rows) {
   rows.forEach(r => { const i = rec.kws.findIndex(k => fold(k.term) === fold(r.term)); if (i < 0) rec.kws.push(r); else if (r.fuente !== rec.kws[i].fuente && !/^reglas/.test(r.fuente)) rec.kws[i] = { ...rec.kws[i], ...r }; });
   return rec.kws;
 }
+/* Consultas reales con impresiones: las del archivo de rendimiento importado y las palabras clave que ya traen datos. */
+function perfQueries(rec) {
+  const m = new Map();
+  (rec.perf || []).forEach(r => { if (!r.query || r.query === OTRAS) return; const k = fold(r.query), o = m.get(k) || { term: clean(r.query), impresiones: 0, clics: 0 }; o.impresiones += r.impressions || 0; o.clics += r.clicks || 0; m.set(k, o); });
+  return [...m.values()];
+}
+/* La gente busca «forteo» o «ryzodeg», no «Forteo Colter» ni «Ryzodeg FlexTouch»: de una marca se acepta también la primera palabra. */
+const primeraPalabra = n => { const f = fold(clean(n)), t = f.split(' ')[0]; return t.length >= 4 && t !== f ? [f, t] : [f]; };
 function buildBrief(cat, rec, analysis) {
   const kws = rec.kws.length ? rec.kws : candidateKeywords(cat, analysis, rec.arch);
-  const real = kws.filter(k => Number.isFinite(k.impresiones) || Number.isFinite(k.volumen)).sort((a, b) => (b.impresiones || b.volumen || 0) - (a.impresiones || a.volumen || 0));
-  const claves = uniq([cat.nombre, ...(analysis.marcas || []), ...(analysis.principios || []), ...(analysis.products || []).flatMap(p => [p.marca, ...String(p.principio || '').split(/\s*[,;+\/]\s*/)])].map(x => fold(clean(x))).filter(x => x.length > 3));
+  const porTermino = new Map();
+  [...kws.filter(k => Number.isFinite(k.impresiones) || Number.isFinite(k.volumen)).map(k => ({ term: k.term, impresiones: k.impresiones || k.volumen || 0, clics: k.clics || 0 })), ...perfQueries(rec)].forEach(k => { const key = fold(k.term), o = porTermino.get(key); if (!o || k.impresiones > o.impresiones) porTermino.set(key, k); });
+  const real = [...porTermino.values()].sort((a, b) => b.impresiones - a.impresiones);
+  const claves = uniq([fold(cat.nombre), ...(analysis.principios || []).map(x => fold(clean(x))), ...(analysis.marcas || []).flatMap(primeraPalabra), ...(analysis.products || []).flatMap(p => [...primeraPalabra(p.marca), ...String(p.principio || '').split(/\s*[,;+\/]\s*/).map(x => fold(clean(x)))])].filter(x => x.length > 3));
   const delTema = real.filter(k => claves.some(c => fold(k.term).includes(c)));
   const principal = rec.brief.principal || (delTema[0] && delTema[0].term) || (real[0] && real[0].term) || clean(cat.nombre);
   const secundarias = (rec.brief.secundarias && rec.brief.secundarias.length ? rec.brief.secundarias : kws.filter(k => fold(k.term) !== fold(principal)).slice(0, 8).map(k => k.term));
   const porIntencion = {}; kws.forEach(k => { (porIntencion[k.intencion] = porIntencion[k.intencion] || []).push(k.term); });
-  return { principal, secundarias, porIntencion, datosReales: real.length, delTema: delTema.map(k => ({ term: k.term, impresiones: k.impresiones || k.volumen || 0 })), nota: real.length ? '' : `${SIN_DATOS}: la palabra principal sale del nombre de la categoría. Importa Search Console para sustituirla por datos reales.` };
+  return { principal, secundarias, porIntencion, datosReales: real.length, delTema: delTema.map(k => ({ term: k.term, impresiones: k.impresiones || 0 })), nota: real.length ? '' : `${SIN_DATOS}: la palabra principal sale del nombre de la categoría. Importa Search Console para sustituirla por datos reales.` };
 }
 
 /* ---------- ETAPA 4: CONTENIDOS (cada entregable se genera, valida y edita por separado) ---------- */
@@ -244,17 +254,18 @@ function genMetaTitle(cat, rec, analysis, brief, scope, tienda, h) {
   return cands.find(c => c.length <= LIM.metaTitle) || nombre;
 }
 /* Marcas y principios activos ordenados por lo que la gente realmente busca (impresiones de las consultas que los mencionan). */
-function porDemanda(nombres, delTema) {
-  const dem = n => (delTema || []).filter(k => fold(k.term).includes(fold(n))).reduce((a, k) => a + (k.impresiones || 0), 0);
+function porDemanda(nombres, delTema, marcas) {
+  const esMarca = n => (marcas || []).includes(n);
+  const dem = n => { const ks = esMarca(n) ? primeraPalabra(n) : [fold(clean(n))]; return (delTema || []).filter(k => ks.some(x => x && fold(k.term).includes(x))).reduce((a, k) => a + (k.impresiones || 0), 0); };
   const conDatos = nombres.map(n => ({ n, d: dem(n) })).filter(x => x.d > 0).sort((x, y) => y.d - x.d).map(x => x.n);
   return { lista: conDatos, conDatos: conDatos.length > 0 };
 }
 function genMetaDescription(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : '');
   const padre = sub ? cat.nombre : (dupName(cat, h) ? '' : clean(cat.padre));
-  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), cierre = 'Consulta presentaciones y disponibilidad en cada ficha.';
+  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema, n.marcas), cierre = 'Consulta presentaciones y disponibilidad en cada ficha.';
   /* La categoría va primero; lo más buscado (según Search Console) o, sin datos, las marcas la acompañan. */
-  const pool = dm.conDatos ? dm.lista : (n.marcas.length ? n.marcas : n.principios);
+  const pool = dm.conDatos ? [...dm.lista.filter(x => n.marcas.includes(x)), ...dm.lista.filter(x => !n.marcas.includes(x))] : (n.marcas.length ? n.marcas : n.principios);
   const arma = (conPadre, k) => {
     const cab = `${cap(base)}${conPadre && padre ? ' dentro de ' + padre : ''}${tienda ? ' en ' + tienda : ''}`, lista = pool.slice(0, k);
     return (lista.length ? `${cab}: ${list(lista)}.` : `${cab}.`) + ' ' + cierre;
@@ -265,8 +276,8 @@ function genMetaDescription(cat, rec, analysis, brief, scope, tienda, h) {
 function genShort(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };
   /* Sin cantidades de productos ni de marcas: cambian y no ayudan a quien busca. Marcas y principios van por lo que más se consulta. */
-  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = (arr) => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
-  const marcas = ord(n.marcas).slice(0, 5), prin = ord(n.principios).slice(0, 4);
+  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema, n.marcas), ord = (arr) => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
+  const marcas = (dm.conDatos ? dm.lista.filter(x => n.marcas.includes(x)) : n.marcas).slice(0, 5), prin = (dm.conDatos ? dm.lista.filter(x => n.principios.includes(x)) : n.principios).slice(0, 4);
   const ps = [`${cap(base)} en ${tienda || 'la tienda'}: ${marcas.length ? `encuentra ${list(marcas.slice(0, 4))}` : 'encuentra los productos de esta categoría'}.`,
     prin.length ? `Busca por nombre comercial o por principio activo, como ${list(prin.slice(0, 4))}.` : 'Busca por nombre comercial o por principio activo.',
     'Cada ficha muestra sus presentaciones, su laboratorio y su disponibilidad.', tipo.nota].filter(Boolean);
@@ -297,7 +308,7 @@ function internalLinks(cat, rec, ps, otras, opts) {
 }
 function genLong(cat, rec, analysis, brief, scope, tienda, herm) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, herm) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };
-  const B = base.toLowerCase(), dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
+  const B = base.toLowerCase(), dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema, n.marcas), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
   const marcas = ord(n.marcas).slice(0, 8), prin = ord(n.principios).slice(0, 6), incluye = clean(sub ? sub.desc : cat.incluye);
   const h = [`<p>${esc(`${cap(base)} en ${tienda || 'la tienda'}: ${incluye ? incluye.replace(/\.$/, '') : 'consulta aquí los productos de esta categoría'}. Cada ficha reúne sus presentaciones, su laboratorio y su disponibilidad.`)}</p>`];
   const subs = !sub ? rec.arch.filter(x => x.estado !== 'rechazada') : [];
@@ -317,8 +328,8 @@ function faqHtml(items, base) {
 }
 function genFaq(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), B = base.toLowerCase(), out = [];
-  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
-  const marcas = ord(n.marcas), prin = ord(n.principios);
+  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema, n.marcas), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
+  const marcas = ord(n.marcas), prin = dm.conDatos ? dm.lista.filter(x => n.principios.includes(x)) : n.principios;
   if (marcas.length) out.push({ q: `¿Qué productos de ${B} hay en ${tienda || 'la tienda'}?`, a: `${cap(B)} incluye ${list(marcas)}. La disponibilidad de cada presentación se confirma en su ficha.`, fuente: 'catálogo de la herramienta', estado: 'pendiente' });
   prin.slice(0, 3).forEach(pr => { const ms = uniq(n.ps.filter(p => fold(p.principio).includes(fold(pr))).map(p => p.marca)); if (ms.length) out.push({ q: `¿Qué marcas de ${B} tienen ${pr}?`, a: `En ${B} aparece${ms.length === 1 ? '' : 'n'} ${list(ms)} con ${pr} como principio activo.`, fuente: 'catálogo de la herramienta', estado: 'pendiente' }); });
   if ((brief.delTema || []).some(k => /precio|costo|cuanto|cuánto|cuesta|barato/.test(fold(k.term)))) out.push({ q: `¿Cuánto cuestan los productos de ${B}?`, a: 'El precio depende de la presentación y se muestra en la ficha de cada producto.', fuente: 'consultas de Search Console', estado: 'pendiente' });

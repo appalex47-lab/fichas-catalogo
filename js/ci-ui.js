@@ -215,7 +215,7 @@ async function importGsc(c, rec, file, asKeywords) {
   if (r.error) return note(r.error, 'warn');
   const k = CI.compactPerf(r.rows.map(x => ({ ...x, catId: c.id })));
   rec.perf = [...rec.perf, ...k.rows]; const keepMax = 40000; if (rec.perf.length > keepMax * 2) rec.perf = CI.compactPerf(rec.perf, keepMax).rows;
-  if (asKeywords) {
+  if (asKeywords || r.rows.some(x => x.query)) {
     const an = analysis(c), ctx = { marcas: an.marcas, principios: an.principios, nombre: c.nombre };
     const top = aggregate(r.rows).sort((a, b) => b.impressions - a.impressions).slice(0, 500);
     CI.mergeKeywords(rec, top.map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, tendencia: null, fecha: ts().slice(0, 10), intencion: CI.classifyIntent(q.query, ctx), categoria: c.nombre, confianza: 'alta' })));
