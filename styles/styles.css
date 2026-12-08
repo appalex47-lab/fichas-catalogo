@@ -655,3 +655,19 @@ table.lote-table td[data-label="Estado"] .status{vertical-align:baseline;line-he
 /* Familias de productos */
 .tagbtn{cursor:pointer;font:inherit;border:0}.tagbtn:hover{filter:brightness(.95)}
 .tagbtn:focus-visible{outline:2px solid var(--accent,#0f766e);outline-offset:2px}
+
+/* Category Intelligence */
+.ci{margin-top:8px}
+.ci-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:8px 0 12px}
+.ci-stats .stat{border:1px solid var(--line,#e3e6ea);border-radius:10px;padding:10px 12px;background:var(--surface,#fff)}
+.ci-stats .stat b{display:block;font-size:22px}
+.ci-stats .stat span{font-size:12px;opacity:.75}
+.ci-steps{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:8px 0}
+.ci-steps li{opacity:.6}
+.ci-steps li.done{opacity:1;font-weight:600}
+.ci-sub{border:1px solid var(--line,#e3e6ea);border-radius:10px;padding:10px 12px;margin:8px 0}
+.ci-deliv{border-top:1px solid var(--line,#e3e6ea);margin-top:14px;padding-top:6px}
+.ci-deliv textarea{width:100%}
+.ci-tree,.ci-tree ul{list-style:none;padding-left:18px}
+.ci .chips{margin:10px 0}
+@media (max-width:640px){.ci-stats{grid-template-columns:repeat(2,1fr)}}

@@ -1,0 +1,77 @@
+# Category Intelligence
+
+Módulo de SmartCatalog Manager para analizar, diseñar, redactar, auditar y dar seguimiento a las categorías de la tienda. Vive dentro de la sección «Categorías de la tienda» (debajo del generador de textos, que no cambia). Todo corre en el navegador; no hay servidor.
+
+## Arquitectura
+
+| Archivo | Responsabilidad |
+|---|---|
+| `js/ci.js` | Toda la lógica, pura y sin DOM: análisis, relaciones, arquitectura, palabras clave, generación, versiones, auditoría, rendimiento, exportación. Corre en el navegador (`window.FichasCI`) y en Node. |
+| `js/ci-ui.js` | Interfaz y almacenamiento. Pinta la pantalla principal y el espacio de trabajo; no contiene reglas. |
+| `js/categorias.js` | Sin cambios. El generador anterior (cinco textos por reglas) sigue igual; Category Intelligence solo lee sus tipos y notas. |
+| `tests/ci.test.js`, `tests/ci-dom.test.js` | 15 pruebas de lógica y 3 de interfaz. |
+
+Separación: datos (`fichas.ci.v1`), catálogo (productos de la app y CSV), SEO (palabras, brief), generación, arquitectura, auditoría, integraciones (importadores CSV) e interfaz están en funciones distintas de `ci.js`.
+
+## Las cinco etapas
+
+1. **Analizar.** Reúne los productos de la categoría desde tres fuentes: los productos guardados en la herramienta (su campo «Categoría» debe nombrar la categoría), el catálogo de la tienda importado en CSV, y la referencia del encargo (solo caso de prueba). Calcula marcas, principios activos, presentaciones, laboratorios, duplicados, productos compartidos con otras categorías y problemas.
+2. **Arquitectura.** Propone subcategorías agrupando por familia de principio activo (reglas editables en `GRUPOS` de `ci.js`). Cada una lleva razón, intención, palabra principal, productos, marcas, principios y estado (`propuesta`, `aceptada`, `rechazada`, `existente`). Detecta productos sin asignar, subcategorías vacías, redundantes, que compiten por principio activo y posibles categorías nuevas. Se aceptan, rechazan y editan antes de exportar. Hay vista jerárquica. La URL solo se muestra si la persona la escribió; nunca se construye.
+3. **Estrategia SEO.** Construye un brief con palabra principal, secundarias y palabras por intención (marca, principio activo, especialidad, necesidad, informativa, comercial). Las palabras candidatas son ideas por reglas, con confianza «baja» y sin volumen. Los datos reales entran al importar Search Console.
+4. **Contenidos.** Cinco entregables independientes: meta title (60), meta description (155), descripción corta, descripción larga con encabezados y preguntas frecuentes, para la categoría y para cada subcategoría. Cada uno se genera, edita, guarda, regenera, compara, copia y aprueba por separado.
+5. **Auditoría.** Más de 30 comprobaciones en siete dimensiones (20/20/20/15/10/5/10). Con errores críticos el máximo es 69; con advertencias, 95. Cada hallazgo trae evidencia y se distingue lo confirmado de lo posible. Se repite cuando se quiera.
+
+Además: **rendimiento** (importa CSV de Search Console y GA4; por día, semana, mes o periodo; comparación entre periodos; oportunidades; canibalización) y **estado de publicación** que registra la persona.
+
+## Fuentes y qué es verificable
+
+| Fuente | Estado |
+|---|---|
+| Productos guardados en la herramienta | Real. Disponibilidad: «en la herramienta, sin confirmar en tienda». |
+| CSV del catálogo de la tienda | Real. La disponibilidad solo es «disponible» si la columna lo dice. Ventas reales solo si hay columna de ventas. |
+| Referencia del encargo (Endocrinología) | Es una lista de investigación. Se marca `fuente: encargo`, nunca «verificado» y nunca «disponible». |
+| Search Console / GA4 | Solo por CSV exportado. Sin conexión directa. |
+| Google Trends, Keyword Planner, resultados de Google, competidores | **No consultados.** El módulo lo dice («Sin datos disponibles»). |
+
+## Modelo de datos (`fichas.ci.v1`)
+
+```
+{ v:1, ref:[{marca,principio}], extraCats:[{id,nombre,padre,tipo,demo,caso}],
+  cats:{ [idCategoria]: {
+    arch:[{id,nombre,desc,objetivo,intencion,kw,kws,productos,marcas,principios,padre,url,estado,razon}],
+    kws:[{term,fuente,volumen,impresiones,clics,ctr,posicion,tendencia,fecha,intencion,categoria,confianza}],
+    brief:{principal,secundarias}, extra:[producto], products:[sku],
+    deliverables:{ "<ambito>:<tipo>": {scope,kind,versions:[{id,value,ts,por,origen,estado}]} },
+    publish:{estado,fecha}, perf:[fila], audit:{score,dims,criticos,avisos,checks,ts} } } }
+```
+
+Producto → Marca → Principio activo → Categoría → Subcategoría: el producto trae marca y principio; `relations()` arma marca → principio con su fuente y marca conflicto si dos fuentes discrepan; `proposeArchitecture()` asigna el principio a una subcategoría.
+
+## Persistencia, respaldo y exportación
+
+* El estado se guarda en `localStorage` (`fichas.ci.v1`) y el catálogo CSV en `fichas.ci.catalog.v1`. No se toca ninguna otra llave; las categorías, productos y respaldos existentes no cambian.
+* «Respaldar Category Intelligence» descarga un JSON (`fichas.ci.backup.v1`) y «Restaurar respaldo» lo carga. **No forma parte todavía del respaldo general ni de la sincronización con Supabase.**
+* Exporta: categoría (JSON), todas (JSON), productos y marcas (CSV), arquitectura (CSV), palabras (CSV), entregables aprobados (CSV), con propuestas pendientes (CSV) y auditoría (JSON). Lo aprobado se separa de lo pendiente.
+
+## Integraciones y lo que falta
+
+No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o una cuenta de servicio, y esta app es estática (GitHub Pages): la conexión directa necesita un componente adicional (una función serverless o un backend que guarde las credenciales y devuelva los datos). Diseño previsto: ese componente expone un JSON con las mismas columnas que acepta `importPerf()`, de modo que se conecta sin cambiar el módulo. Lo mismo aplica a Keyword Planner, Trends y análisis de competidores. Hoy se importan los CSV exportados.
+
+## Limitaciones conocidas
+
+* La app no puede leer farmaciasespecializadas.com (el navegador lo bloquea por CORS y este entorno no llega al sitio). El catálogo real entra por CSV. Los productos del caso de validación son la referencia del encargo, no el catálogo vivo.
+* Los grupos de principios activos son reglas de agrupación editables, no una base farmacológica. No atribuyen indicaciones.
+* El historial no registra quién cambió algo: no hay identidad de usuario en la app, el campo `por` queda vacío.
+* Inteligencia competitiva: no implementada (no hay fuente disponible); el módulo lo declara.
+* Las pruebas de accesibilidad son básicas (etiquetas, nombres de botón, sin desbordes), no una auditoría con herramienta especializada.
+
+## Cómo usarlo
+
+1. Menú Categorías → «Category Intelligence». Importa el CSV del catálogo de la tienda (sku, nombre, marca, principio activo, categoría, url, disponible, ventas) o carga el caso de prueba.
+2. Abre una categoría y pulsa «Analizar y generar todo».
+3. Revisa cada pestaña, acepta o rechaza subcategorías, edita y aprueba cada entregable, audita y repite.
+4. Exporta. Importa el CSV de Search Console en Estrategia SEO o Rendimiento cuando quieras ver datos reales.
+
+## Pruebas
+
+`npm test` (681 pruebas, incluidas las de regresión de toda la app). Las de este módulo: `node --test tests/ci.test.js tests/ci-dom.test.js`.
