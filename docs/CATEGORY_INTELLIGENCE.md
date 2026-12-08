@@ -114,3 +114,10 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 
 - El editor de «Nueva categoría» pide primero el CSV de Search Console (opcional). Al guardar, se importa a esa categoría: palabras clave, oportunidades y enlaces quedan listos de una vez.
 - Sin archivo, la categoría se guarda igual y se puede cargar después en la pestaña Rendimiento.
+
+## Recorrido guiado y textos optimizados (v48.7)
+
+- Al abrir una categoría se ve un recorrido de 4 pasos: Datos, Subcategorías, Textos y Revisar y exportar. «Vista avanzada» muestra todas las pestañas anteriores. El paso Textos tiene un botón que genera los cinco textos de una vez.
+- **Descripción corta:** sin cantidades de productos ni de marcas; marcas y principios activos ordenados por lo que más se busca.
+- **Descripción larga:** abre con un párrafo con el nombre de la categoría y la tienda (sin H2 repetido) y sigue con H2 que llevan la palabra de la categoría: Subcategorías, Productos más consultados, Marcas y principios activos, Categorías relacionadas, Cómo elegir, Información importante. Cada bloque aparece solo si hay contenido real.
+- **Preguntas frecuentes:** al copiar o exportar, salen como un H2 con cada pregunta en H3 y su respuesta en párrafo.

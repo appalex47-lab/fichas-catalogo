@@ -263,9 +263,12 @@ function genMetaDescription(cat, rec, analysis, brief, scope, tienda, h) {
 }
 function genShort(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };
-  const ps = [`En ${tienda || 'la tienda'} encuentras ${n.ps.length ? `${n.ps.length} producto${n.ps.length === 1 ? '' : 's'} de ${base.toLowerCase()}` : `productos de ${base.toLowerCase()}`}${n.marcas.length ? `, entre ellos ${list(n.marcas.slice(0, 5))}` : ''}.`,
-    n.principios.length ? `Puedes buscar por nombre comercial o por principio activo, por ejemplo ${list(n.principios.slice(0, 4))}.` : 'Puedes buscar por nombre comercial o por principio activo.',
-    'Cada ficha de producto muestra sus presentaciones, su laboratorio y su disponibilidad.', tipo.nota].filter(Boolean);
+  /* Sin cantidades de productos ni de marcas: cambian y no ayudan a quien busca. Marcas y principios van por lo que más se consulta. */
+  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = (arr) => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
+  const marcas = ord(n.marcas).slice(0, 5), prin = ord(n.principios).slice(0, 4);
+  const ps = [`En ${tienda || 'la tienda'} encuentras ${base.toLowerCase()}${marcas.length ? `, como ${list(marcas)}` : ''}.`,
+    prin.length ? `Busca por nombre comercial o por principio activo, por ejemplo ${list(prin)}.` : 'Busca por nombre comercial o por principio activo.',
+    'Cada ficha muestra sus presentaciones, su laboratorio y su disponibilidad.', tipo.nota].filter(Boolean);
   return ps.join(' ');
 }
 const linkOrText = (s, url) => url ? `<a href="${esc(url)}">${esc(s)}</a>` : esc(s);
@@ -293,17 +296,23 @@ function internalLinks(cat, rec, ps, otras, opts) {
 }
 function genLong(cat, rec, analysis, brief, scope, tienda, herm) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, herm) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };
-  const h = [`<h2>${esc(cap(base))}</h2>`, `<p>${esc(`Esta página reúne los productos de ${base.toLowerCase()} disponibles en ${tienda || 'la tienda'}. ${sub ? sub.desc : ''}`.trim())}</p>`];
-  h.push('<h2>Qué ofrece esta categoría</h2>', `<p>${esc(n.ps.length ? `Actualmente se muestran ${n.ps.length} producto${n.ps.length === 1 ? '' : 's'} con ${n.marcas.length} marca${n.marcas.length === 1 ? '' : 's'} comercial${n.marcas.length === 1 ? '' : 'es'}. La disponibilidad de cada uno se confirma en su ficha.` : 'Los productos se mostrarán aquí cuando estén cargados en la tienda.')}</p>`);
-  if (n.marcas.length) h.push('<h2>Marcas comerciales</h2>', `<ul>${n.marcas.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`);
-  if (n.principios.length) h.push('<h2>Principios activos</h2>', `<p>${esc('Un mismo principio activo puede comercializarse con distintas marcas. Estos son los principios activos que aparecen en esta categoría: ' + list(n.principios) + '.')}</p>`);
-  if (!sub && rec.arch.filter(s => s.estado !== 'rechazada').length) h.push('<h2>Subcategorías</h2>', `<ul>${rec.arch.filter(s => s.estado !== 'rechazada').map(s => `<li>${linkOrText(s.nombre, verifiedUrl(s))}</li>`).join('')}</ul>`);
+  const B = base.toLowerCase(), dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), ord = arr => { const pr = dm.lista.filter(x => arr.includes(x)); return [...pr, ...arr.filter(x => !pr.includes(x))]; };
+  const marcas = ord(n.marcas).slice(0, 8), prin = ord(n.principios).slice(0, 6), incluye = clean(sub ? sub.desc : cat.incluye);
+  const h = [`<p>${esc(`${cap(base)} en ${tienda || 'la tienda'}: ${incluye ? incluye.replace(/\.$/, '') : 'consulta aquí los productos de esta categoría'}. Cada ficha reúne sus presentaciones, su laboratorio y su disponibilidad.`)}</p>`];
+  const subs = !sub ? rec.arch.filter(x => x.estado !== 'rechazada') : [];
+  if (subs.length) h.push(`<h2>${esc('Subcategorías de ' + B)}</h2>`, `<ul>${subs.map(x => `<li>${linkOrText(x.nombre, verifiedUrl(x))}</li>`).join('')}</ul>`);
   const enl = internalLinks(sub ? { id: sub.id, nombre: sub.nombre } : cat, rec, n.ps, herm);
-  if (enl.productos.length) h.push('<h2>Productos más consultados</h2>', `<ul>${enl.productos.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
+  if (enl.productos.length) h.push(`<h2>${esc('Productos más consultados de ' + B)}</h2>`, `<ul>${enl.productos.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
+  if (marcas.length || prin.length) h.push(`<h2>${esc('Marcas y principios activos de ' + B)}</h2>`, `<p>${esc([marcas.length ? `Entre las marcas de esta categoría están ${list(marcas)}.` : '', prin.length ? `Los principios activos que encontrarás incluyen ${list(prin)}.` : '', 'Un mismo principio activo puede comercializarse con distintas marcas, así que conviene comparar presentaciones antes de elegir.'].filter(Boolean).join(' '))}</p>`);
   if (enl.categorias.length) h.push('<h2>Categorías relacionadas</h2>', `<ul>${enl.categorias.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
-  h.push('<h2>Cómo encontrar tu producto</h2>', `<p>${esc('Puedes buscar por el nombre comercial, por el principio activo o por la presentación. Si tienes dudas sobre cuál elegir, consulta a tu médico o a un profesional de la salud.')}</p>`);
+  h.push(`<h2>${esc('Cómo elegir ' + B)}</h2>`, `<p>${esc('Puedes buscar por el nombre comercial, por el principio activo o por la presentación. Si tienes dudas sobre cuál elegir, consulta a tu médico o a un profesional de la salud.')}</p>`);
   if (tipo.nota) h.push('<h2>Información importante</h2>', `<p>${esc(tipo.nota)}</p>`);
   return h.join('\n');
+}
+/* Preguntas frecuentes listas para pegar: un H2 y cada pregunta como H3. */
+function faqHtml(items, base) {
+  const fs = (items || []).filter(f => f && f.q && f.a); if (!fs.length) return '';
+  return [`<h2>${esc('Preguntas frecuentes sobre ' + String(base || '').toLowerCase())}</h2>`, ...fs.map(f => `<h3>${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`)].join('\n');
 }
 function genFaq(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), out = [];
@@ -500,7 +509,7 @@ function exportCat(cat, rec, analysis, opts) {
 const csvProducts = (cat, analysis) => toCsv(['sku', 'nombre', 'marca', 'principio_activo', 'fuente', 'disponibilidad'], analysis.products.map(p => [p.sku, p.nombre, p.marca, p.principio, p.fuente, p.disponibilidad]));
 const csvArch = rec => toCsv(['id', 'nombre', 'padre', 'estado', 'intencion', 'palabra_principal', 'palabras_secundarias', 'marcas', 'principios', 'productos', 'url_verificada'], rec.arch.map(s => [s.id, s.nombre, s.padre, s.estado, s.intencion, s.kw, (s.kws || []).join('|'), s.marcas.join('|'), s.principios.join('|'), s.productos.join('|'), verifiedUrl(s)]));
 const csvKeywords = rec => toCsv(['termino', 'fuente', 'volumen', 'impresiones', 'clics', 'ctr', 'posicion', 'tendencia', 'fecha', 'intencion', 'categoria', 'confianza'], rec.kws.map(k => [k.term, k.fuente, k.volumen == null ? SIN_DATOS : k.volumen, k.impresiones == null ? SIN_DATOS : k.impresiones, k.clics == null ? SIN_DATOS : k.clics, k.ctr == null ? SIN_DATOS : k.ctr, k.posicion == null ? SIN_DATOS : k.posicion, k.tendencia || SIN_DATOS, k.fecha, k.intencion, k.categoria, k.confianza]));
-const csvDeliverables = (rec, opts) => toCsv(['ambito', 'entregable', 'version', 'estado', 'contenido'], Object.values(rec.deliverables).flatMap(d => d.versions.filter(v => v.estado === 'aprobada' || (opts && opts.incluirPendientes)).map(v => [d.scope, d.kind, v.id, v.estado === 'aprobada' ? 'aprobado' : 'propuesta pendiente', d.kind === 'faq' ? v.value.map(f => `${f.q} ${f.a}`).join(' || ') : v.value])));
+const csvDeliverables = (rec, opts) => toCsv(['ambito', 'entregable', 'version', 'estado', 'contenido'], Object.values(rec.deliverables).flatMap(d => d.versions.filter(v => v.estado === 'aprobada' || (opts && opts.incluirPendientes)).map(v => [d.scope, d.kind, v.id, v.estado === 'aprobada' ? 'aprobado' : 'propuesta pendiente', d.kind === 'faq' ? faqHtml(v.value, (opts && opts.nombre) || 'esta categoría') : v.value])));
 
 /* ---------- Panel principal ---------- */
 function dashboard(cats, st, ctxFor) {
@@ -522,6 +531,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -16,6 +16,7 @@ test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, audita
   assert.equal(a.d.querySelector('[data-ci="seed"]'), null, 'ya no hay botón de caso de prueba');
   const rows = [...a.d.querySelectorAll('#ci-root tr[data-ciopen]')]; assert.equal(rows.length, 2);
   rows[0].click(); await wait(100);
+  assert.ok(a.d.querySelector('[data-cistep="datos"]') && !a.d.querySelector('[data-citab]'), 'abre en el recorrido guiado'); click(a, '[data-ci="vista"]'); await wait(30);
   assert.deepEqual([...a.d.querySelectorAll('[data-citab]')].map(b => b.textContent), ['Resumen', 'Análisis del catálogo', 'Productos y marcas', 'Arquitectura', 'Estrategia SEO', 'Contenidos', 'Auditoría', 'Rendimiento']);
   click(a, '[data-citab="arquitectura"]');
   for (const [n, u] of [['Insulinas', 'https://t.mx/insulinas'], ['Tiroides', ''], ['Mala', 'ftp://x']]) { a.d.getElementById('ci-sub-name').value = n; a.d.getElementById('ci-sub-url').value = u; click(a, '[data-ci="sub-add"]'); await wait(30); }
@@ -57,7 +58,7 @@ test('CI UI: importar el catálogo de la tienda cambia la fuente de los producto
   const input = a.d.getElementById('ci-csv-cat'), f = new a.w.File(['sku,nombre,marca,principio activo,categoría,disponible\nS1,Mounjaro 5 mg,Mounjaro,tirzepatida,Endocrinología,sí\nS2,Viejo,Viejo,x,Endocrinología,descontinuado'], 'c.csv', { type: 'text/csv' });
   Object.defineProperty(input, 'files', { value: [f], configurable: true }); input.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(200);
   assert.match(a.d.getElementById('ci-root').textContent, /Catálogo de la tienda importado: 2 productos/);
-  a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-citab="analisis"]');
+  a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-ci="vista"]'); click(a, '[data-citab="analisis"]');
   assert.match(a.d.getElementById('ci-body').textContent, /Confirmados como disponibles: 1/); assert.match(a.d.getElementById('ci-body').textContent, /Descontinuados: 1/);
   assert.match(a.d.getElementById('ci-body').textContent, /Sin datos de ventas propios/);
 });
@@ -65,7 +66,7 @@ test('CI UI: importar el catálogo de la tienda cambia la fuente de los producto
 test('CI UI: asignar a mano los productos de la herramienta a una categoría', { skip }, async () => {
   const mk = (id, sku, cat) => ({ id, sku, cat: 'med', img: '', ai: {}, v: { marca: 'M' + sku, concentracion: '5 mg', principio: 'Metformina', forma: 'Tabletas', contenido: '30', laboratorio: 'L', via: 'Oral', receta: 'si', categoria: cat } });
   const a = boot({ 'fichas.lote.v1': JSON.stringify([mk('1', 'A1', 'Endocrinología'), mk('2', 'A2', 'Endo'), mk('3', 'A3', 'Endocrinología')]), 'fichas.categorias.v1': JSON.stringify([{ id: 'k1', nombre: 'Endocrinología', padre: '', tipo: 'rx', incluye: '', subs: '' }]) }); await wait(900);
-  a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-citab="productos"]');
+  a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-ci="vista"]'); click(a, '[data-citab="productos"]');
   const boxes = () => [...a.d.querySelectorAll('[data-ciassign]')], on = () => boxes().filter(b => b.checked).map(b => b.dataset.ciassign);
   assert.deepEqual(on().sort(), ['A1', 'A3']); assert.match(a.d.getElementById('ci-body').textContent, /Asignar productos de la herramienta \(2 de 3\)/);
   const tog = (sku, v) => { const b = boxes().find(x => x.dataset.ciassign === sku); b.checked = v; b.dispatchEvent(new a.w.Event('change', { bubbles: true })); };
@@ -96,4 +97,16 @@ test('CI UI: al crear la categoría se pide primero el CSV de Search Console y s
   const perf = JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'));
   assert.equal(perf[id].length, 2); assert.ok(store(a).cats[id].kws.some(k => k.term === 'insulina glargina'));
   assert.deepEqual(a.errors, []);
+});
+
+test('CI UI: recorrido guiado de 4 pasos, con un botón que genera todos los textos', { skip }, async () => {
+  const a = boot({ 'fichas.ci.v1': seedStore() }); await wait(1000);
+  a.d.querySelector('#ci-root tr[data-ciopen]').click(); await wait(50);
+  assert.deepEqual([...a.d.querySelectorAll('[data-cistep]')].map(b => b.textContent.replace('✓ ', '')), ['1. Datos', '2. Subcategorías', '3. Textos', '4. Revisar y exportar']);
+  click(a, '[data-cistep="subs"]'); assert.ok(a.d.getElementById('ci-sub-name'));
+  click(a, '[data-cistep="textos"]'); click(a, '[data-ci="run"]'); await wait(200);
+  const id = Object.keys(store(a).cats).find(k => Object.keys(store(a).cats[k].deliverables).length);
+  assert.equal(Object.keys(store(a).cats[id].deliverables).length >= 5, true);
+  click(a, '[data-cistep="revisar"]'); assert.match(a.d.getElementById('ci-body').textContent, /Puntuación/);
+  click(a, '[data-ci="vista"]'); assert.ok(a.d.querySelector('[data-citab="resumen"]')); assert.deepEqual(a.errors, []);
 });
