@@ -185,3 +185,18 @@ test('v48.3: el tablero ordena por impresiones en juego y asigna prioridad', () 
   assert.equal(d.rows[0].prioridad, 'alta'); assert.equal(d.rows[2].prioridad, '');
   assert.ok(d.rows[0].enJuego >= 5000);
 });
+
+test('v48.4: meta description con lo más consultado según Search Console y meta title con la consulta del tema', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Insulinas', padre: 'Especialidades' }, rec = CI.get(st, 'x');
+  rec.extra = [['Lantus', 'insulina glargina'], ['Tresiba', 'insulina degludec'], ['Humalog', 'insulina lispro']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Insulinas', fuente: 'tienda', disponibilidad: '', url: '' }));
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
+  const kw = (term, imp) => ({ term, fuente: 'Search Console (CSV importado)', impresiones: imp, clics: 1, intencion: 'transaccional', confianza: 'alta' });
+  rec.kws = [kw('farmacia del ahorro', 90000), kw('lantus precio', 4000), kw('insulina glargina', 6000), kw('humalog', 1500)];
+  const brief = CI.buildBrief(cat, rec, an);
+  assert.equal(brief.principal, 'insulina glargina', 'la principal es del tema, no una consulta de marca ajena');
+  const v = CI.generate(cat, rec, an, 'metaDescription', 'cat', 'FarmaX', []);
+  const txt = CI.current(rec, 'cat', 'metaDescription').value;
+  assert.match(txt, /Lo más consultado: insulina glargina(, Lantus y Humalog| y Lantus)/);
+  assert.match(txt, /dentro de Especialidades/); assert.ok(txt.length <= CI.LIM.metaDescription);
+  assert.doesNotMatch(txt, /Tresiba/, 'lo que nadie busca no se destaca');
+});

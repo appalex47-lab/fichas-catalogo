@@ -205,10 +205,12 @@ function mergeKeywords(rec, rows) {
 function buildBrief(cat, rec, analysis) {
   const kws = rec.kws.length ? rec.kws : candidateKeywords(cat, analysis, rec.arch);
   const real = kws.filter(k => Number.isFinite(k.impresiones) || Number.isFinite(k.volumen)).sort((a, b) => (b.impresiones || b.volumen || 0) - (a.impresiones || a.volumen || 0));
-  const principal = rec.brief.principal || (real[0] && real[0].term) || clean(cat.nombre);
+  const claves = uniq([cat.nombre, ...(analysis.marcas || []), ...(analysis.principios || []), ...(analysis.products || []).flatMap(p => [p.marca, ...String(p.principio || '').split(/\s*[,;+\/]\s*/)])].map(x => fold(clean(x))).filter(x => x.length > 3));
+  const delTema = real.filter(k => claves.some(c => fold(k.term).includes(c)));
+  const principal = rec.brief.principal || (delTema[0] && delTema[0].term) || (real[0] && real[0].term) || clean(cat.nombre);
   const secundarias = (rec.brief.secundarias && rec.brief.secundarias.length ? rec.brief.secundarias : kws.filter(k => fold(k.term) !== fold(principal)).slice(0, 8).map(k => k.term));
   const porIntencion = {}; kws.forEach(k => { (porIntencion[k.intencion] = porIntencion[k.intencion] || []).push(k.term); });
-  return { principal, secundarias, porIntencion, datosReales: real.length, nota: real.length ? '' : `${SIN_DATOS}: la palabra principal sale del nombre de la categoría. Importa Search Console para sustituirla por datos reales.` };
+  return { principal, secundarias, porIntencion, datosReales: real.length, delTema: delTema.map(k => ({ term: k.term, impresiones: k.impresiones || k.volumen || 0 })), nota: real.length ? '' : `${SIN_DATOS}: la palabra principal sale del nombre de la categoría. Importa Search Console para sustituirla por datos reales.` };
 }
 
 /* ---------- ETAPA 4: CONTENIDOS (cada entregable se genera, valida y edita por separado) ---------- */
@@ -228,13 +230,24 @@ function genMetaTitle(cat, rec, analysis, brief, scope, tienda, h) {
   const cands = [kwIn ? `${base}${padre ? ' | ' + padre : ''}${tienda ? ' | ' + tienda : ''}` : `${cap(kw)} | ${base}${tienda ? ' | ' + tienda : ''}`, ...opts];
   return cands.find(c => c.length <= LIM.metaTitle) || cands[cands.length - 1];
 }
+/* Marcas y principios activos ordenados por lo que la gente realmente busca (impresiones de las consultas que los mencionan). */
+function porDemanda(nombres, delTema) {
+  const dem = n => (delTema || []).filter(k => fold(k.term).includes(fold(n))).reduce((a, k) => a + (k.impresiones || 0), 0);
+  const conDatos = nombres.map(n => ({ n, d: dem(n) })).filter(x => x.d > 0).sort((x, y) => y.d - x.d).map(x => x.n);
+  return { lista: conDatos, conDatos: conDatos.length > 0 };
+}
 function genMetaDescription(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : '');
-  const marcas = n.marcas.slice(0, 3), ing = n.principios.slice(0, 2);
-  const partes = [`${cap(base)}${tienda ? ' en ' + tienda : ''}`, marcas.length ? `Marcas como ${list(marcas)}` : '', ing.length && !marcas.length ? `Principios activos como ${list(ing)}` : ''].filter(Boolean);
-  let t = partes.join('. ') + '. Consulta presentaciones y disponibilidad en cada ficha.';
-  while (t.length > LIM.metaDescription && marcas.length > 1) { marcas.pop(); t = [`${cap(base)}${tienda ? ' en ' + tienda : ''}`, `Marcas como ${list(marcas)}`].join('. ') + '. Consulta presentaciones y disponibilidad en cada ficha.'; }
-  return t.length <= LIM.metaDescription ? t : `${cap(base)}${tienda ? ' en ' + tienda : ''}. Consulta presentaciones y disponibilidad en cada ficha.`;
+  const padre = sub ? cat.nombre : (dupName(cat, h) ? '' : clean(cat.padre));
+  const dm = porDemanda(uniq([...n.principios, ...n.marcas]), brief.delTema), cierre = 'Consulta presentaciones y disponibilidad en cada ficha.';
+  const arma = (conPadre, k) => {
+    const cab = `${cap(base)}${conPadre && padre ? ' dentro de ' + padre : ''}${tienda ? ' en ' + tienda : ''}`;
+    const lista = dm.conDatos ? dm.lista.slice(0, k) : [];
+    const marcas = !dm.conDatos ? n.marcas.slice(0, k) : [], ing = !dm.conDatos && !marcas.length ? n.principios.slice(0, k) : [];
+    return [cab, lista.length ? `Lo más consultado: ${list(lista)}` : '', marcas.length ? `Marcas como ${list(marcas)}` : '', ing.length ? `Principios activos como ${list(ing)}` : ''].filter(Boolean).join('. ') + '. ' + cierre;
+  };
+  for (const conPadre of [true, false]) for (let k = 3; k >= 1; k--) { const t = arma(conPadre, k); if (t.length <= LIM.metaDescription) return t; }
+  return `${cap(base)}${tienda ? ' en ' + tienda : ''}. ${cierre}`.slice(0, LIM.metaDescription);
 }
 function genShort(cat, rec, analysis, brief, scope, tienda, h) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, h) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };

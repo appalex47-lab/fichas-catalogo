@@ -90,3 +90,8 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - El tablero ordena las categorías por **impresiones en juego**: la suma, sin repetir consultas, de las impresiones de las consultas con muchas impresiones y pocos clics, en posición 4 a 10, o en posición 11 a 20 (con 50+ impresiones).
 - Prioridad alta: 50 % o más de la categoría con más impresiones en juego; media: 15 % o más; baja: el resto. Sin datos de rendimiento no hay prioridad.
 - Se quitó el botón «Cargar caso de prueba». Las categorías de prueba de Endocrinología que ya estuvieran guardadas se borran al abrir.
+
+## Meta title y meta description con datos de Search Console (v48.4)
+
+- **Palabra principal:** es la consulta con más impresiones que menciona la categoría, una marca o un principio activo de sus productos. Una consulta de otro tema (por ejemplo, el nombre de una cadena de farmacias) ya no se vuelve la principal. Si ninguna consulta es del tema, se usa la de más impresiones y, sin datos, el nombre de la categoría.
+- **Meta description:** nombre oficial, categoría padre ("dentro de …") y tienda; después "Lo más consultado: …" con las marcas o principios activos ordenados por las impresiones de las consultas que los mencionan. Lo que nadie busca no se destaca. Si no hay datos, se mantiene "Marcas como …". Se acorta primero la lista y después se quita la categoría padre para no pasar de 155 caracteres.
