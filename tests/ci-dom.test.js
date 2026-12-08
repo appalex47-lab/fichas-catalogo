@@ -1,0 +1,58 @@
+'use strict';
+/* Category Intelligence dentro de la app: caso de Endocrinología de punta a punta, versiones, persistencia y exportación. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { boot, skip, wait } = require('./helpers/boot');
+
+const click = (a, sel) => { const el = a.d.querySelector(sel); assert.ok(el, 'falta ' + sel); el.click(); };
+const store = a => JSON.parse(a.w.localStorage.getItem('fichas.ci.v1'));
+
+test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, auditar, versionar, aprobar, exportar)', { skip }, async () => {
+  const a = boot(); await wait(1000);
+  assert.ok(a.d.getElementById('ci-root')); assert.match(a.d.getElementById('ci-root').textContent, /Category Intelligence/);
+  assert.match(a.d.getElementById('ci-root').textContent, /no puede entrar a la tienda por su cuenta/, 'avisa que no consulta la tienda');
+  click(a, '[data-ci="seed"]'); await wait(100);
+  const rows = [...a.d.querySelectorAll('#ci-root tr[data-ciopen]')]; assert.equal(rows.length, 2);
+  assert.match(rows[0].textContent + rows[1].textContent, /caso de prueba/);
+  rows[0].click(); await wait(100);
+  assert.deepEqual([...a.d.querySelectorAll('[data-citab]')].map(b => b.textContent), ['Resumen', 'Análisis del catálogo', 'Productos y marcas', 'Arquitectura', 'Estrategia SEO', 'Contenidos', 'Auditoría', 'Rendimiento']);
+  click(a, '[data-ci="run"]'); await wait(200);
+  const s = store(a), rec = s.cats['ci-demo-esp-endo'];
+  assert.ok(rec.arch.length >= 4 && rec.kws.length > 10 && rec.audit && rec.audit.score > 0 && rec.audit.score < 100);
+  for (const t of ['analisis', 'productos', 'arquitectura', 'seo', 'contenidos', 'auditoria', 'rendimiento']) { click(a, `[data-citab="${t}"]`); await wait(30); assert.ok(a.d.getElementById('ci-body').textContent.length > 40, t); }
+  assert.match(a.d.getElementById('ci-body').textContent, /Sin datos disponibles/, 'rendimiento sin datos no simula nada');
+  click(a, '[data-citab="arquitectura"]'); click(a, '[data-ci="sub-ok"]'); await wait(50);
+  assert.equal(store(a).cats['ci-demo-esp-endo'].arch[0].estado, 'aceptada');
+  click(a, '[data-citab="contenidos"]');
+  const ta = a.d.querySelector('[data-cied="metaTitle"]'); ta.value = 'Endocrinología | Alta Especialidad'; click(a, '[data-ci="savev"][data-k="metaTitle"]'); await wait(50);
+  let d = store(a).cats['ci-demo-esp-endo'].deliverables['cat:metaTitle']; assert.equal(d.versions.length, 2); assert.equal(d.versions[1].value, 'Endocrinología | Alta Especialidad'); assert.equal(d.versions[1].estado, 'pendiente');
+  click(a, '[data-ci="approve"][data-k="metaTitle"]'); await wait(50);
+  d = store(a).cats['ci-demo-esp-endo'].deliverables['cat:metaTitle']; assert.deepEqual(d.versions.map(v => v.estado), ['pendiente', 'aprobada']);
+  click(a, '[data-ci="ver"][data-k="metaTitle"][data-v="1"]'); assert.match(a.d.getElementById('ci-diff-metaTitle').textContent, /agrega/);
+  click(a, '[data-ci="gen"][data-k="metaDescription"]'); await wait(50); assert.equal(store(a).cats['ci-demo-esp-endo'].deliverables['cat:metaDescription'].versions.length, 1, 'regenerar un entregable no toca los otros ni duplica lo igual');
+  assert.equal(store(a).cats['ci-demo-esp-endo'].deliverables['cat:metaTitle'].versions.length, 2);
+  const n = a.downloads.length; click(a, '[data-ci="exp-del"]'); await wait(50); assert.equal(a.downloads.length, n + 1);
+  const csv = Buffer.from(await a.downloads[n].arrayBuffer()).toString('utf8'); assert.match(csv, /Alta Especialidad/); assert.doesNotMatch(csv, /Esta página reúne/, 'solo lo aprobado');
+  click(a, '[data-citab="resumen"]'); const sel = a.d.getElementById('ci-pub'); sel.value = 'publicada'; sel.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(30);
+  assert.equal(store(a).cats['ci-demo-esp-endo'].publish.estado, 'publicada');
+  assert.equal(a.d.querySelectorAll('#ci-root form').length, 0); assert.deepEqual(a.errors, []);
+});
+
+test('CI UI: lo guardado sobrevive a recargar y el módulo anterior de categorías sigue funcionando', { skip }, async () => {
+  const a = boot(); await wait(800); click(a, '[data-ci="seed"]'); await wait(50);
+  const saved = a.w.localStorage.getItem('fichas.ci.v1');
+  const b = boot({ 'fichas.ci.v1': saved }); await wait(800);
+  assert.equal(b.d.querySelectorAll('#ci-root tr[data-ciopen]').length, 2);
+  assert.ok(b.d.getElementById('cg-new') && b.d.getElementById('cg-list') && b.d.getElementById('cg-editor'), 'el generador anterior sigue en su lugar');
+  const c = boot({ 'fichas.ci.v1': '{rota' }); await wait(800); assert.equal(c.d.querySelectorAll('#ci-root tr[data-ciopen]').length, 0, 'datos dañados no rompen la app'); assert.deepEqual(c.errors, []);
+});
+
+test('CI UI: importar el catálogo de la tienda cambia la fuente de los productos y la disponibilidad', { skip }, async () => {
+  const a = boot({ 'fichas.categorias.v1': JSON.stringify([{ id: 'k1', nombre: 'Endocrinología', padre: 'Especialidades', tipo: 'rx', incluye: '', subs: '' }]) }); await wait(800);
+  const input = a.d.getElementById('ci-csv-cat'), f = new a.w.File(['sku,nombre,marca,principio activo,categoría,disponible\nS1,Mounjaro 5 mg,Mounjaro,tirzepatida,Endocrinología,sí\nS2,Viejo,Viejo,x,Endocrinología,descontinuado'], 'c.csv', { type: 'text/csv' });
+  Object.defineProperty(input, 'files', { value: [f], configurable: true }); input.dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(200);
+  assert.match(a.d.getElementById('ci-root').textContent, /Catálogo de la tienda importado: 2 productos/);
+  a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-citab="analisis"]');
+  assert.match(a.d.getElementById('ci-body').textContent, /Confirmados como disponibles: 1/); assert.match(a.d.getElementById('ci-body').textContent, /Descontinuados: 1/);
+  assert.match(a.d.getElementById('ci-body').textContent, /Sin datos de ventas propios/);
+});

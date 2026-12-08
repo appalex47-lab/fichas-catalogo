@@ -3402,7 +3402,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 
 /* ---------- Categorías de la tienda ----------
  * Una categoría a la vez: se escribe qué incluye, se elige el tipo y se copia cada pieza. Lo guardado forma «Mis categorías». */
-const saveCats = () => store.set('fichas.categorias.v1', state.cats);
+const saveCats = () => { store.set('fichas.categorias.v1', state.cats); if (window.FichasCIUI) window.FichasCIUI.render(); };
 function cgInit() {
   if (!Cat) return;
   $('#cg-tipo').innerHTML = Object.entries(Cat.TIPOS).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
@@ -3806,5 +3806,6 @@ renderConnectorCategories(); renderConnectorSource();
 $('#exp-ia').checked = !!state.exp.incIA; $('#exp-rel').checked = state.exp.incRel !== false; $('#exp-attr').value = state.exp.attr; $('#exp-enc').value = state.exp.enc; $('#exp-incf').checked = state.exp.incF; $('#exp-excl').checked = state.exp.excL;
 renderMetaCfg();
 cgInit();
+if (window.FichasCIUI) window.FichasCIUI.init({ getCats: () => state.cats, getItems: () => state.lote, getTienda: () => state.meta.tienda, notify });
 resetTracking(); connectorStatus('No hay conexiones configuradas. Elige una fuente, completa los datos y pulsa «Probar» para empezar.'); catalogSync(state.lote.filter(x => x.sku)); renderClasif(); renderCats(); renderForm(); renderOutputs(); renderLote(); renderBulk(); renderAiSuggest(); renderAsst(); renderCalls(); renderPhotos(); renderImgReview(); renderBrandLogo(); setTab('titulo'); renderPersistenceStatus(); void hydratePersistentState().then(() => cloudBoot());
 })();

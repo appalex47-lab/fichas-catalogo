@@ -479,3 +479,7 @@ Al confirmar una familia, los productos se ordenan por concentración o volumen:
 
 ### Información nutrimental: titular de la tabla
 La primera línea es el titular. Si trae barras y ninguna celda es una cantidad («Análisis aproximado | Unidades | por 100 ml»), la primera celda es el título de la tabla y las demás son los encabezados de las columnas de valores; ya no se toma como fila de nutriente. Una primera línea con cantidades («Proteína | 20 g | 40 %») sigue siendo una fila.
+
+
+### Category Intelligence
+Módulo dentro de «Categorías de la tienda» para analizar una categoría (productos, marcas, principios activos), proponer su arquitectura de subcategorías, definir la estrategia SEO, generar cada entregable por separado (meta title, meta description, descripción corta y larga, preguntas frecuentes, subcategorías), auditarla con puntuación de 0 a 100, versionar los textos y dar seguimiento al rendimiento con CSV de Search Console y GA4. No inventa datos: lo que no se consultó dice «Sin datos disponibles». Documentación en `docs/CATEGORY_INTELLIGENCE.md` y criterios en `docs/ACEPTACION_CATEGORY_INTELLIGENCE.md`.

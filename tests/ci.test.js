@@ -1,0 +1,149 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const CI = require('../js/ci.js');
+
+const setup = () => { const st = CI.empty(), cats = CI.seedCase(st), out = {}; cats.forEach(c => { const rec = CI.get(st, c.id), an = CI.analyze(c, rec, { ref: st.ref, otherCats: cats, state: st }), ar = CI.proposeArchitecture(c, an, rec.arch); rec.arch = ar.subs; CI.mergeKeywords(rec, CI.candidateKeywords(c, an, rec.arch)); const an2 = CI.analyze(c, rec, { ref: st.ref, otherCats: cats, state: st }); CI.generateAll(c, rec, an2, 'Farmacias Especializadas', { hermanas: cats, ts: '2026-01-01T00:00:00Z' }); rec.audit = CI.audit(c, rec, an2, { arch: ar, otherMeta: [] }); out[c.caso] = { c, rec, an: an2, ar }; }); return { st, cats, out }; };
+
+test('caso de validación: las dos Endocrinología se analizan por separado, con sus productos y sin mezclarlos', () => {
+  const { out } = setup();
+  assert.equal(out.A.an.products.length, 14); assert.equal(out.B.an.products.length, 12);
+  assert.ok(out.A.an.products.every(p => p.fuente === 'encargo'), 'la referencia del encargo se marca como tal');
+  assert.ok(out.A.an.products.every(p => /sin confirmar|no confirmada/.test(p.disponibilidad)), 'no se afirma disponibilidad');
+  assert.ok(!out.A.an.products.some(p => p.marca === 'Humalog') && !out.B.an.products.some(p => p.marca === 'Mounjaro'));
+  assert.deepEqual(out.A.an.compartidos.map(x => x.producto), ['Wegovy']); assert.deepEqual(out.B.an.compartidos.map(x => x.producto), ['Wegovy']);
+});
+test('relaciones: marca → principio activo con su fuente, sin inventar; Insogen Plus NF queda por verificar', () => {
+  const { out } = setup(), r = m => out.B.an.relaciones.find(x => x.marca === m);
+  assert.deepEqual(out.A.an.relaciones.find(x => x.marca === 'Ozempic').principios, ['semaglutida']);
+  assert.deepEqual(r('Sil Norboral').principios, ['glibenclamida', 'metformina']);
+  assert.equal(r('Insogen Plus NF').sinPrincipio, true); assert.deepEqual(r('Insogen Plus NF').principios, []);
+  assert.ok(out.B.an.relaciones.every(x => !x.verificado), 'nada de la referencia se presenta como verificado');
+  assert.ok(out.B.an.problemas.every(p => p.nivel !== 'critico'));
+  assert.ok(out.B.ar.sinAsignar.some(p => p.marca === 'Insogen Plus NF'), 'sin principio, no se asigna a una subcategoría');
+});
+test('relevancia: sin datos de ventas no se habla de «más vendidos»', () => {
+  const { out } = setup(); assert.equal(out.A.an.relevancia.hayVentas, false); assert.match(out.A.an.relevancia.nota, /Sin datos de ventas/);
+  const rv = CI.relevance([{ sku: '1', nombre: 'A', ventas: 5 }, { sku: '2', nombre: 'B', ventas: 9 }]); assert.deepEqual(rv.ventasReales.map(p => p.nombre), ['B', 'A']); assert.equal(rv.ventasReales[0].criterio, 'ventas reales');
+});
+test('arquitectura: subcategorías por familia de principio activo, con razón, estado y sin URLs inventadas', () => {
+  const { out } = setup(), a = out.A.rec.arch.map(s => s.nombre);
+  assert.ok(['Tratamientos con incretinas', 'Hormona de crecimiento', 'Metabolismo óseo y mineral', 'Enfermedades metabólicas poco frecuentes'].every(n => a.includes(n)));
+  assert.ok(out.B.rec.arch.some(s => s.nombre === 'Insulinas' && s.productos.length === 3));
+  out.A.rec.arch.forEach(s => { assert.equal(s.estado, 'propuesta'); assert.equal(s.url, ''); assert.equal(CI.verifiedUrl(s), ''); assert.ok(s.razon && s.kw && s.intencion); });
+  assert.ok(out.A.ar.sinProductos.length === 0);
+  const rec = out.A.rec; CI.setSubEstado(rec, rec.arch[0].id, 'aceptada', { url: 'https://x.mx/c' }); assert.equal(CI.verifiedUrl(rec.arch[0]), 'https://x.mx/c'); CI.setSubEstado(rec, rec.arch[1].id, 'rechazada'); assert.equal(rec.arch[1].estado, 'rechazada');
+  assert.equal(CI.verifiedUrl({ url: 'javascript:alert(1)' }), '');
+});
+test('arquitectura: detecta redundancia y competencia entre subcategorías', () => {
+  const c = { id: 'x', nombre: 'Endo', padre: '' }, st = CI.empty(), rec = CI.get(st, 'x'); rec.extra = [{ sku: '1', nombre: 'A', marca: 'A', principio: 'semaglutida', categoria: 'Endo', fuente: 'csv', disponibilidad: 'disponible' }, { sku: '2', nombre: 'B', marca: 'B', principio: 'insulina lispro', categoria: 'Endo', fuente: 'csv', disponibilidad: 'disponible' }];
+  const an = CI.analyze(c, rec, {}), ar = CI.proposeArchitecture(c, an, []); assert.equal(ar.subs.length, 2); assert.equal(ar.redundantes.length, 0);
+  const dup = [{ ...ar.subs[0], id: 'a1' }, { ...ar.subs[0], id: 'a2', nombre: 'Otra' }]; const r2 = CI.proposeArchitecture(c, an, dup.map(s => ({ ...s, estado: 'aceptada' })));
+  assert.ok(r2.redundantes.length >= 1 && r2.compiten.length >= 1);
+});
+test('estrategia: palabras candidatas sin datos inventados; Search Console aporta datos reales', () => {
+  const { out } = setup(), k = out.A.rec.kws;
+  assert.ok(k.length > 10 && k.every(x => x.volumen === null && x.impresiones === null && x.confianza === 'baja' && /reglas/.test(x.fuente)));
+  const byTerm = t => k.find(x => x.term.toLowerCase() === t);
+  assert.equal(byTerm('mounjaro').intencion, 'marca'); assert.equal(byTerm('tirzepatida').intencion, 'principio activo'); assert.equal(byTerm('mounjaro precio').intencion, 'marca');
+  assert.equal(CI.classifyIntent('para qué sirve la metformina', { marcas: [], principios: [] }), 'informativa'); assert.equal(CI.classifyIntent('comprar insulina en línea', { marcas: [], principios: [] }), 'comercial');
+  assert.match(CI.buildBrief(out.A.c, out.A.rec, out.A.an).nota, /Sin datos disponibles/);
+  const imp = CI.importPerf('Consulta,Clics,Impresiones,CTR,Posición\nmounjaro precio,12,900,1.3%,8.2\n"endocrinología, especialista",3,40,7.5%,15'); assert.equal(imp.rows.length, 2); assert.equal(imp.rows[0].ctr, 1.3);
+  CI.mergeKeywords(out.A.rec, imp.rows.map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, intencion: 'comercial', categoria: 'Endocrinología', confianza: 'alta' })));
+  const b = CI.buildBrief(out.A.c, out.A.rec, out.A.an); assert.equal(b.principal, 'mounjaro precio'); assert.equal(b.datosReales, 2);
+});
+test('contenidos: cada entregable es independiente, respeta límites y no trae afirmaciones médicas ni URLs inventadas', () => {
+  const { out } = setup(); const { rec } = out.A;
+  const v = k => CI.current(rec, 'cat', k).value;
+  assert.ok(v('metaTitle').length <= 60); assert.ok(v('metaDescription').length <= 155); assert.notEqual(v('metaDescription'), v('short')); assert.notEqual(v('metaDescription'), v('long'));
+  assert.match(v('long'), /<h2>/); assert.ok(!/href=/.test(v('long')), 'sin URL verificada no hay enlace');
+  assert.ok(Array.isArray(v('faq')) && v('faq').every(f => f.q && f.a && f.fuente && f.estado === 'pendiente'));
+  const all = [v('metaTitle'), v('metaDescription'), v('short'), v('long'), JSON.stringify(v('faq'))].join(' ');
+  assert.ok(!/\b(cura|elimina|garantiza|el mejor|más vendid)/i.test(all)); assert.ok(!/más vendid/i.test(all));
+  CI.saveVersion(rec, 'cat', 'metaTitle', 'Otro título manual'); assert.equal(v('metaTitle'), 'Otro título manual'); assert.equal(CI.current(rec, 'cat', 'short').value, v('short'));
+  const sub = rec.arch[0]; assert.ok(CI.current(rec, sub.id, 'metaTitle') && CI.current(rec, sub.id, 'faq') && CI.current(rec, sub.id, 'long'), 'cada subcategoría tiene sus entregables');
+});
+test('las dos Endocrinología tienen meta title y texto distintos (se distinguen por la categoría padre)', () => {
+  const { out } = setup(); const mt = c => CI.current(out[c].rec, 'cat', 'metaTitle').value;
+  assert.notEqual(mt('A'), mt('B')); assert.match(mt('A'), /Especialidades/); assert.match(mt('B'), /Medicamentos Generales/);
+  const fixed = CI.audit(out.A.c, out.A.rec, out.A.an, { arch: out.A.ar, otherMeta: [mt('B')] }); assert.ok(fixed.ok.includes('mt-unico'));
+  const same = CI.audit(out.A.c, out.A.rec, out.A.an, { arch: out.A.ar, otherMeta: [mt('A')] }); assert.ok(same.avisos.some(a => /distinto al de otras/.test(a.msg)));
+});
+test('versiones: no se pierde nada, se compara, se aprueba una y las demás quedan reemplazadas', () => {
+  const rec = CI.emptyCat();
+  const a = CI.saveVersion(rec, 'cat', 'short', 'Uno dos tres', { ts: '2026-01-01T00:00:00Z', por: 'Ana' }), b = CI.saveVersion(rec, 'cat', 'short', 'Uno cuatro tres');
+  assert.equal(rec.deliverables['cat:short'].versions.length, 2); assert.equal(CI.saveVersion(rec, 'cat', 'short', 'Uno cuatro tres').id, b.id, 'guardar lo mismo no duplica');
+  assert.equal(a.por, 'Ana'); assert.deepEqual(CI.diff(a.value, b.value), { agregadas: ['cuatro'], quitadas: ['dos'], igual: false });
+  assert.ok(CI.approve(rec, 'cat', 'short', 1)); assert.ok(CI.approve(rec, 'cat', 'short', 2)); assert.deepEqual(rec.deliverables['cat:short'].versions.map(v => v.estado), ['reemplazada', 'aprobada']); assert.equal(CI.approve(rec, 'cat', 'short', 9), false);
+});
+test('auditoría: la puntuación sale de comprobaciones; con críticos no pasa de 69 y nunca da 100 con advertencias', () => {
+  const { out } = setup(); const au = out.A.rec.audit;
+  assert.ok(au.score < 100 && au.checks.length >= 30); assert.equal(Object.values(CI.DIM).reduce((a, b) => a + b, 0), 100);
+  assert.ok(au.avisos.some(a => /datos reales/.test(a.msg)), 'avisa que no hay datos reales'); assert.ok(au.avisos.some(a => /catálogo, no solo de la referencia/.test(a.msg)), 'avisa que los productos son del encargo');
+  const c = out.A.c, rec = out.A.rec, an = out.A.an;
+  CI.saveVersion(rec, 'cat', 'long', '<h2>Hola</h2><p>Este medicamento cura la diabetes y garantiza resultados. Mencionamos Mounjaro y Zepbound.</p>');
+  const bad = CI.audit(c, rec, { ...an, relaciones: [...an.relaciones, { marca: 'Zepbound', principios: [], fuentes: ['encargo'] }] }, { arch: out.A.ar });
+  assert.ok(bad.criticos.some(x => /afirmaciones sin respaldo/.test(x.msg)) && bad.criticos.some(x => /mencionado en el texto existe/.test(x.msg)));
+  assert.ok(bad.score <= 69);
+  const vacio = CI.audit({ id: 'z', nombre: 'Vacía' }, CI.emptyCat(), CI.analyze({ id: 'z', nombre: 'Vacía' }, CI.emptyCat(), {}), {}); assert.ok(vacio.criticos.some(x => /productos identificados/.test(x.msg))); assert.ok(vacio.score <= 69);
+  const again = CI.audit(c, rec, an, { arch: out.A.ar }); assert.equal(typeof again.score, 'number', 'se puede repetir');
+});
+test('rendimiento: importa Search Console, calcula periodos y detecta oportunidades sin simular datos', () => {
+  const c = { id: 'p', nombre: 'Endocrinología' }, rec = CI.emptyCat();
+  assert.equal(CI.performance(c, rec).vacio, true); assert.match(CI.performance(c, rec).nota, /Sin datos disponibles/);
+  const csv = 'Fecha,Consulta,Página,Clics,Impresiones,Posición\n2026-01-01,insulina precio,https://t.mx/endocrinologia,1,300,6\n2026-01-02,insulina precio,https://t.mx/endocrinologia,0,200,6\n2026-01-09,mounjaro,https://t.mx/endocrinologia,20,400,2\n2026-01-09,glucagon,https://t.mx/otra,1,50,25';
+  const r = CI.importPerf(csv); assert.equal(r.rows.length, 4); rec.perf = r.rows;
+  const p = CI.performance(c, rec, { gran: 'semana' }); assert.equal(p.vacio, false); assert.equal(p.clicks, 21); assert.equal(p.impresiones, 900); assert.equal(p.ctr, 2.33);
+  assert.deepEqual(Object.keys(p.serie), ['2025-12-29', '2026-01-05']);
+  assert.equal(p.oportunidades.muchasImpresionesPocosClics[0].query, 'insulina precio'); assert.ok(p.oportunidades.cercaDePrimeraPagina.some(q => q.query === 'insulina precio'));
+  assert.ok(p.oportunidades.fueraDelContenido.some(q => q.query === 'mounjaro'));
+  const cmp = CI.performance(c, rec, { from: '2026-01-05', to: '2026-01-31', compareFrom: '2026-01-01', compareTo: '2026-01-04' }); assert.equal(cmp.comparacion.deltaClicks, 19);
+  const rows = [{ query: 'q', page: 'a' }, { query: 'q', page: 'b' }]; assert.equal(CI.cannibal(rows).length, 1);
+  const t = CI.trends([{ page: 'a', clicks: 5, date: '2026-01-01' }, { page: 'a', clicks: 1, date: '2026-02-01' }, { page: 'b', clicks: 0, date: '2026-01-01' }, { page: 'b', clicks: 4, date: '2026-02-01' }], { from: '2026-01-01', to: '2026-01-31' }, { from: '2026-02-01', to: '2026-02-28' }); assert.equal(t.ganan[0].page, 'b'); assert.equal(t.pierden[0].page, 'a');
+  assert.match(CI.importPerf('a,b\n1,2').error, /columnas/); assert.match(CI.importPerf('').error, /filas/);
+  assert.equal(CI.importPerf('Consulta;Clics;Impresiones\nx;1;10').rows[0].impressions, 10, 'acepta punto y coma');
+});
+test('catálogo CSV: la disponibilidad solo se confirma si el archivo lo dice; ventas reales solo si vienen', () => {
+  const r = CI.importCatalog('sku,nombre,marca,principio activo,categoría,url,disponible,ventas\n1,Mounjaro 5,Mounjaro,tirzepatida,Endocrinología,https://t.mx/m,sí,40\n2,Viejo,Viejo,x,Endocrinología,javascript:x,descontinuado,\n3,Otro,Otro,y,Otra,,');
+  assert.equal(r.rows[0].disponibilidad, 'disponible'); assert.equal(r.rows[1].disponibilidad, 'descontinuado'); assert.equal(r.rows[1].url, ''); assert.match(r.rows[2].disponibilidad, /no confirmada/);
+  const c = { id: 'e', nombre: 'Endocrinología' }, an = CI.analyze(c, CI.emptyCat(), { csv: r.rows });
+  assert.equal(an.products.length, 2); assert.equal(an.disponibilidad.disponible, 1); assert.equal(an.disponibilidad.descontinuado, 1); assert.equal(an.relevancia.hayVentas, true);
+  assert.match(CI.importCatalog('x,y\n1,2').error, /sku o nombre/);
+});
+test('exportación: lo aprobado se separa de lo pendiente y los CSV traen «Sin datos disponibles»', () => {
+  const { out } = setup(), { c, rec, an } = out.A;
+  assert.equal(CI.exportCat(c, rec, an).entregables.length, 0, 'nada aprobado todavía');
+  CI.approve(rec, 'cat', 'metaTitle', 1); const e = CI.exportCat(c, rec, an); assert.equal(e.entregables.length, 1); assert.equal(e.entregables[0].estado, 'aprobada'); assert.ok(e.pendientes > 0);
+  assert.ok(CI.exportCat(c, rec, an, { incluirPendientes: true }).entregables.length > 1);
+  assert.match(CI.csvKeywords(rec), /Sin datos disponibles/); assert.match(CI.csvArch(rec), /Hormona de crecimiento/); assert.match(CI.csvProducts(c, an), /Mounjaro/);
+  assert.equal(CI.csvDeliverables(rec).split('\n').length, 2); assert.ok(CI.csvDeliverables(rec, { incluirPendientes: true }).split('\n').length > 5);
+});
+test('persistencia: normalize acepta basura y conserva lo guardado', () => {
+  assert.deepEqual(CI.normalize(null), CI.empty()); assert.deepEqual(CI.normalize('x'), CI.empty());
+  const { st } = setup(); const back = CI.normalize(JSON.parse(JSON.stringify(st)));
+  assert.equal(Object.keys(back.cats).length, 2); assert.equal(back.extraCats.length, 2); assert.equal(back.cats['ci-demo-esp-endo'].deliverables['cat:metaTitle'].versions.length, 1);
+  assert.ok(CI.normalize({ cats: { a: { arch: [1] } } }).cats.a.brief, 'completa lo que falte');
+});
+test('panel principal: cuenta categorías por estado', () => {
+  const { st, cats } = setup(); const d = CI.dashboard(cats, st); assert.equal(d.rows.length, 2); assert.equal(d.pendientes, 0); assert.equal(d.pendientes + d.analizadas + d.conErrores + d.listas + d.publicadas, 2);
+  st.cats[cats[0].id].publish.estado = 'publicada'; st.cats[cats[0].id].audit.criticos = []; assert.ok(CI.dashboard(cats, st).publicadas + CI.dashboard(cats, st).listas + CI.dashboard(cats, st).analizadas >= 1);
+  assert.equal(CI.dashboard([{ id: 'n', nombre: 'Nueva' }], CI.empty()).pendientes, 1);
+});
+
+test('revisión: comparar FAQ detecta cambios; la referencia del encargo no se cuela en categorías reales; leer no escribe', () => {
+  const a = [{ q: 'P', a: 'uno' }], b = [{ q: 'P', a: 'dos' }]; assert.equal(CI.diff(a, b).igual, false); assert.deepEqual(CI.diff(a, b).agregadas, ['dos']);
+  const st = CI.empty(); CI.seedCase(st); const real = { id: 'real', nombre: 'Vitaminas' };
+  assert.equal(CI.analyze(real, CI.emptyCat(), { ref: st.ref, otherCats: [real, { id: 'o', nombre: 'Otra' }], state: st }).relaciones.length, 0);
+  assert.equal(Object.keys(st.cats).length, 2, 'analizar no crea registros de otras categorías');
+});
+test('revisión: el rendimiento se atribuye a la categoría correcta aunque dos se llamen igual', () => {
+  const rec = CI.emptyCat(), A = { id: 'a', nombre: 'Endocrinología', padre: 'Especialidades' }, B = { id: 'b', nombre: 'Endocrinología', padre: 'Medicamentos Generales' };
+  rec.perf = CI.importPerf('Consulta,Página,Clics,Impresiones\nx,https://t.mx/especialidades/endocrinologia,5,100\ny,https://t.mx/medicamentos-generales/endocrinologia,7,200\nz,https://t.mx/insulinas-otra,1,10').rows;
+  assert.equal(CI.performance(A, rec, { dupName: true }).clicks, 5); assert.equal(CI.performance(B, rec, { dupName: true }).clicks, 7);
+  assert.equal(CI.performance({ id: 'c', nombre: 'Insulinas' }, rec).vacio, true, 'un nombre corto no coincide con otra URL parecida');
+  const own = CI.emptyCat(); own.perf = [{ query: 'q', page: '', clicks: 3, impressions: 9, catId: 'c' }]; assert.equal(CI.performance({ id: 'c', nombre: 'Insulinas' }, own).clicks, 3); assert.equal(CI.performance({ id: 'd', nombre: 'Insulinas' }, own).vacio, true);
+});
+test('revisión: normalize tolera campos con tipos equivocados', () => {
+  const n = CI.normalize({ cats: { x: { arch: null, kws: 'no', deliverables: { 'cat:a': { versions: null }, 'cat:b': { versions: [{ value: 'v' }, null] } }, perf: {}, audit: { score: 5 } } }, extraCats: 'x' });
+  const r = n.cats.x; assert.deepEqual([r.arch, r.kws, r.perf], [[], [], []]); assert.equal(r.audit, null); assert.equal(Object.keys(r.deliverables).length, 1); assert.equal(CI.dashboard([{ id: 'x', nombre: 'X' }], n).rows.length, 1);
+});
