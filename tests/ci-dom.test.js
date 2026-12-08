@@ -92,7 +92,7 @@ test('CI UI: al crear la categoría se pide primero el CSV de Search Console y s
   click(a, '#cg-save'); await wait(500);
   const cats = JSON.parse(a.w.localStorage.getItem('fichas.categorias.v1')), id = cats[0].id;
   const perf = JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'));
-  assert.equal(perf[id].length, 2); assert.ok(store(a).cats[id].kws.some(k => k.term === 'insulina glargina'));
+  assert.equal(perf[id].r.length, 2); assert.ok(store(a).cats[id].kws.some(k => k.term === 'insulina glargina'));
   assert.deepEqual(a.errors, []);
 });
 
@@ -117,11 +117,25 @@ test('CI UI: todo se captura en el editor; un archivo nuevo reemplaza al anterio
   type('cg-nombre', 'Insulinas'); type('cg-kws', 'insulinas\nmedicamentos para la diabetes'); cargar(3);
   click(a, '#cg-save'); await wait(500);
   const id = JSON.parse(a.w.localStorage.getItem('fichas.categorias.v1'))[0].id;
-  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'))[id].length, 3);
+  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'))[id].r.length, 3); assert.match(a.text('#cg-out'), /Guardado en este navegador/);
   assert.deepEqual(store(a).cats[id].kws.filter(k => k.fuente === 'ingresada por ti').map(k => k.term), ['insulinas', 'medicamentos para la diabetes']);
   assert.match(a.text('#cg-out'), /3 filas/);
   cargar(2); click(a, '#cg-save'); await wait(500);
-  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'))[id].length, 2, 'el archivo nuevo reemplaza, no suma');
+  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'))[id].r.length, 2, 'el archivo nuevo reemplaza, no suma');
   assert.match(a.text('#cg-out'), /2 filas/);
   assert.deepEqual(a.errors, []);
+});
+
+test('CI UI: los datos de rendimiento sobreviven a recargar y, si no caben, el editor lo dice', { skip }, async () => {
+  const csv = 'Fecha,Consulta,Página,Clics,Impresiones,CTR,Posición\n2026-03-01,insulina,https://t.mx/p,3,100,3,5\n2026-03-02,saxenda,https://t.mx/q,1,50,2,7';
+  const subir = async a => { click(a, '#cg-new'); await wait(30); const input = a.d.getElementById('cg-gsc'); Object.defineProperty(input, 'files', { value: [new a.w.File([csv], 's.csv', { type: 'text/csv' })], configurable: true }); const n = a.d.getElementById('cg-nombre'); n.value = 'Insulinas'; n.dispatchEvent(new a.w.Event('input', { bubbles: true })); click(a, '#cg-save'); await wait(500); };
+  const a = boot(); await wait(1000); await subir(a);
+  const cats = a.w.localStorage.getItem('fichas.categorias.v1'), ci = a.w.localStorage.getItem('fichas.ci.v1'), perf = a.w.localStorage.getItem('fichas.ci.perf.v1');
+  const b = boot({ 'fichas.categorias.v1': cats, 'fichas.ci.v1': ci, 'fichas.ci.perf.v1': perf }); await wait(1000);
+  const id = JSON.parse(cats)[0].id; b.d.querySelector('#cg-list tr[data-cgid]').click(); await wait(100);
+  assert.match(b.text('#cg-out'), /2 filas/, 'tras recargar los datos siguen ahí');
+  const c = boot(); await wait(1000);
+  const orig = c.w.Storage.prototype.setItem; c.w.Storage.prototype.setItem = function (k, v) { if (k === 'fichas.ci.perf.v1') throw new Error('quota'); return orig.call(this, k, v); };
+  await subir(c);
+  assert.match(c.text('#cg-out'), /No se pudo guardar/); assert.deepEqual(b.errors, []);
 });

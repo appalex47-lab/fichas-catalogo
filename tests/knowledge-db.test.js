@@ -181,9 +181,9 @@ test('escala: 5 000 entidades en IndexedDB y consultas por índice', { skip: ski
   assert.equal(db.backend().stats.fullScans, 0);
 });
 
-test('solo knowledge-db.js toca indexedDB: ningún otro módulo lo usa directamente', () => {
+test('solo knowledge-db.js y ci-store.js (datos de rendimiento de Category Intelligence) tocan indexedDB', () => {
   const fs = require('node:fs'), path = require('node:path'); const dir = path.join(__dirname, '..', 'js');
-  for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js') && x !== 'knowledge-db.js')) {
+  for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js') && x !== 'knowledge-db.js' && x !== 'ci-store.js')) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     if (f === 'app.js') { assert.doesNotMatch(src.replace(/fichas-state/g, ''), /indexedDB\.open\(['"]fichasProductoKnowledge/); continue; }
     assert.doesNotMatch(src, /\bindexedDB\b/, `${f} no debe usar indexedDB directamente`);
