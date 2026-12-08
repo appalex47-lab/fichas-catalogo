@@ -33,11 +33,11 @@ const ESTADO_PUB = { pendiente: 'Pendiente de publicar', cargada: 'Cargada a Mag
 /* ---------- Pantalla principal ---------- */
 function home() {
   const d = CI.dashboard(cats(), st), n = (k, l) => `<div class="stat"><b>${k}</b><span>${l}</span></div>`;
-  const rows = d.rows.map(r => `<tr data-ciopen="${esc(r.id)}" class="click"><td data-label="Categoría">${esc(r.padre ? r.padre + ' › ' : '')}<b>${esc(r.nombre)}</b>${catOf(r.id).demo ? ' ' + badge('caso de prueba', 'warn') : ''}</td><td data-label="Estado">${esc(r.estado)}</td><td data-label="Puntuación">${r.score == null ? '—' : r.score + '/100'}</td><td data-label="Oportunidades">${r.oportunidades || '—'}</td><td><button type="button" class="btn btn--quiet" data-ciopen="${esc(r.id)}">Abrir</button></td></tr>`).join('');
+  const rows = d.rows.map(r => `<tr data-ciopen="${esc(r.id)}" class="click"><td data-label="Categoría">${esc(r.padre ? r.padre + ' › ' : '')}<b>${esc(r.nombre)}</b></td><td data-label="Estado">${esc(r.estado)}</td><td data-label="Puntuación">${r.score == null ? '—' : r.score + '/100'}</td><td data-label="Prioridad">${r.prioridad ? `<b>${r.prioridad}</b> · ${r.enJuego.toLocaleString('es-MX')} impresiones en juego` : '—'}</td><td data-label="Oportunidades">${r.oportunidades || '—'}</td><td><button type="button" class="btn btn--quiet" data-ciopen="${esc(r.id)}">Abrir</button></td></tr>`).join('');
   return `<div class="ci-stats">${n(d.analizadas, 'analizadas')}${n(d.pendientes, 'pendientes')}${n(d.conErrores, 'con errores')}${n(d.listas, 'listas para revisión')}${n(d.publicadas, 'publicadas')}${n(d.oportunidades, 'oportunidades SEO')}</div>
-  <div class="actions"><button type="button" class="btn" data-ci="seed">Cargar caso de prueba: Endocrinología</button><label class="btn btn--quiet" for="ci-csv-cat">Importar catálogo de la tienda (CSV)</label><input type="file" id="ci-csv-cat" accept=".csv,text/csv" hidden><button type="button" class="btn btn--quiet" data-ci="backup">Respaldar Category Intelligence</button><label class="btn btn--quiet" for="ci-restore">Restaurar respaldo</label><input type="file" id="ci-restore" accept=".json,application/json" hidden></div>
+  <div class="actions"><label class="btn btn--quiet" for="ci-csv-cat">Importar catálogo de la tienda (CSV)</label><input type="file" id="ci-csv-cat" accept=".csv,text/csv" hidden><button type="button" class="btn btn--quiet" data-ci="backup">Respaldar Category Intelligence</button><label class="btn btn--quiet" for="ci-restore">Restaurar respaldo</label><input type="file" id="ci-restore" accept=".json,application/json" hidden></div>
   <p class="hint">${csv.length ? `Catálogo de la tienda importado: ${csv.length} productos.` : 'Aún no hay catálogo de la tienda importado: la herramienta usa los productos que ya guardaste en Productos. Esta herramienta no puede entrar a la tienda por su cuenta; exporta el catálogo en CSV (sku, nombre, marca, principio activo, categoría, url, disponible) e impórtalo aquí.'}</p>
-  ${rows ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Categoría</th><th>Estado</th><th>Puntuación</th><th>Oportunidades</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty-state">Guarda una categoría arriba o carga el caso de prueba para empezar.</p>'}`;
+  ${rows ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Categoría</th><th>Estado</th><th>Puntuación</th><th>Prioridad</th><th>Oportunidades</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty-state">Guarda una categoría arriba para empezar.</p>'}`;
 }
 
 /* ---------- Espacio de trabajo ---------- */
@@ -129,7 +129,7 @@ function tabRendimiento(c, rec) {
   const ser = Object.entries(p.serie).sort().map(([k, s]) => `<tr><td data-label="Periodo">${esc(k)}</td><td data-label="Clics">${s.clicks}</td><td data-label="Impresiones">${s.impressions}</td><td data-label="Sesiones">${s.sessions || '—'}</td></tr>`).join('');
   return ctl + `<p><b>${p.clicks}</b> clics · <b>${p.impresiones}</b> impresiones · CTR <b>${p.ctr == null ? SD : p.ctr + '%'}</b> · posición <b>${p.posicion == null ? SD : p.posicion}</b> · sesiones <b>${p.sesiones == null ? SD : p.sesiones}</b></p>${p.comparacion ? `<p class="hint">Periodo de comparación: ${p.comparacion.clicks} clics (${p.comparacion.deltaClicks >= 0 ? '+' : ''}${p.comparacion.deltaClicks}) y ${p.comparacion.impresiones} impresiones (${p.comparacion.deltaImpresiones >= 0 ? '+' : ''}${p.comparacion.deltaImpresiones}).</p>` : ''}
   <div class="table-wrap"><table class="tbl"><thead><tr><th>Periodo</th><th>Clics</th><th>Impresiones</th><th>Sesiones</th></tr></thead><tbody>${ser}</tbody></table></div>
-  <h3>Oportunidades</h3><h4>Muchas impresiones y pocos clics</h4>${list(q(o.muchasImpresionesPocosClics))}<h4>Cerca de la primera página (posición 4 a 10)</h4>${list(q(o.cercaDePrimeraPagina))}<h4>Consultas que no aparecen en el contenido</h4>${list(q(o.fueraDelContenido))}<h4>Sin buen posicionamiento (posición mayor a 20)</h4>${list(q(o.sinBuenPosicionamiento))}
+  <h3>Oportunidades</h3><h4>Muchas impresiones y pocos clics</h4>${list(q(o.muchasImpresionesPocosClics))}<h4>Cerca de la primera página (posición 4 a 10)</h4>${list(q(o.cercaDePrimeraPagina))}<h4>En segunda página (posición 11 a 20, con 50+ impresiones)</h4>${list(q(o.enSegundaPagina || []))}<h4>Consultas que no aparecen en el contenido</h4>${list(q(o.fueraDelContenido))}<h4>Sin buen posicionamiento (posición mayor a 20)</h4>${list(q(o.sinBuenPosicionamiento))}
   <h3>Consultas que traen tráfico</h3>${list(q(p.consultas))}<h3>Canibalización</h3>${list(CI.cannibal(rec.perf).slice(0, 8).map(x => `${esc(x.query)}: ${esc(x.paginas.join(' · '))}`))}`;
 }
 function workspace(c) {
@@ -165,7 +165,6 @@ function onClick(e) {
   if (t.dataset.citab) { ui.tab = t.dataset.citab; return render(); }
   const a = t.dataset.ci, c = ui.sel && catOf(ui.sel), rec = c && CI.get(st, c.id);
   if (a === 'back') { ui.sel = ''; return render(); }
-  if (a === 'seed') { const cs = CI.seedCase(st); save(); note(`Caso de prueba cargado: ${cs.length} categorías de Endocrinología con la referencia del encargo. Son datos de referencia, no del catálogo de la tienda.`); return render(); }
   if (a === 'backup') return dl('category-intelligence-respaldo.json', JSON.stringify({ schema: 'fichas.ci.backup.v1', ci: st, catalogoCsv: csv }, null, 1), 'application/json');
   if (!c) return;
   if (a === 'run') { runAll(c); save(); note('Análisis, arquitectura, palabras, contenidos y auditoría listos. Revisa cada entregable antes de aprobarlo.'); return render(); }
@@ -229,6 +228,7 @@ function onChange(e) {
 function init(api) {
   host = document.getElementById('ci-root'); if (!host) return;
   host.__api = api; st = CI.normalize(rd(KEY, null)); csv = rd(KEYCAT, []) || [];
+  const demoIds = st.extraCats.filter(x => x.demo).map(x => x.id); if (demoIds.length) { st.extraCats = st.extraCats.filter(x => !x.demo); demoIds.forEach(id => delete st.cats[id]); st.ref = []; save(); }
   const pm = rd(KEYPERF, {}) || {}; Object.entries(pm).forEach(([id, rows]) => { if (st.cats[id] && Array.isArray(rows)) st.cats[id].perf = rows; });
   host.addEventListener('click', onClick); host.addEventListener('change', onChange);
   render();

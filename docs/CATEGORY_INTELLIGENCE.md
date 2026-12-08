@@ -84,3 +84,9 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - Se conservan las 30 000 filas con más impresiones; el resto se suma por fecha en una fila «(otras consultas)». Los totales de clics e impresiones y las series quedan completos.
 - Como palabras clave se agregan las 500 consultas con más impresiones; la tabla SEO muestra las 100 primeras (el resto entra a la exportación).
 - Los datos de rendimiento se guardan aparte (`fichas.ci.perf.v1`) para no reescribirlos en cada acción. Si no caben en el navegador se avisa y se usan mientras la página siga abierta.
+
+## Prioridad por oportunidad (v48.3)
+
+- El tablero ordena las categorías por **impresiones en juego**: la suma, sin repetir consultas, de las impresiones de las consultas con muchas impresiones y pocos clics, en posición 4 a 10, o en posición 11 a 20 (con 50+ impresiones).
+- Prioridad alta: 50 % o más de la categoría con más impresiones en juego; media: 15 % o más; baja: el resto. Sin datos de rendimiento no hay prioridad.
+- Se quitó el botón «Cargar caso de prueba». Las categorías de prueba de Endocrinología que ya estuvieran guardadas se borran al abrir.

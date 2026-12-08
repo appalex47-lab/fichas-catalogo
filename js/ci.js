@@ -393,7 +393,7 @@ function performance(cat, rec, opts) {
   const queries = {}; rows.filter(r => r.query && r.query !== OTRAS).forEach(r => { const q = queries[r.query] || (queries[r.query] = { query: r.query, clicks: 0, impressions: 0, pos: 0, w: 0 }); q.clicks += r.clicks || 0; q.impressions += r.impressions || 0; if (r.position != null) { q.pos += r.position * (r.impressions || 1); q.w += r.impressions || 1; } });
   const qs = Object.values(queries).map(q => ({ query: q.query, clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? Math.round(q.clicks / q.impressions * 10000) / 100 : null, position: q.w ? Math.round(q.pos / q.w * 10) / 10 : null }));
   const content = fold(Object.values(rec.deliverables).map(d => textOf('x', d.versions[d.versions.length - 1].value)).join(' '));
-  const oport = { muchasImpresionesPocosClics: qs.filter(q => q.impressions >= 100 && q.ctr != null && q.ctr < 2), cercaDePrimeraPagina: qs.filter(q => q.position != null && q.position > 3 && q.position <= 10), fueraDelContenido: qs.filter(q => q.impressions >= 20 && !content.includes(fold(q.query))), sinBuenPosicionamiento: qs.filter(q => q.position != null && q.position > 20) };
+  const oport = { muchasImpresionesPocosClics: qs.filter(q => q.impressions >= 100 && q.ctr != null && q.ctr < 2), cercaDePrimeraPagina: qs.filter(q => q.position != null && q.position > 3 && q.position <= 10), fueraDelContenido: qs.filter(q => q.impressions >= 20 && !content.includes(fold(q.query))), enSegundaPagina: qs.filter(q => q.position != null && q.position > 10 && q.position <= 20 && q.impressions >= 50), sinBuenPosicionamiento: qs.filter(q => q.position != null && q.position > 20) };
   const out = { vacio: false, clicks, impresiones: imp, ctr: imp ? Math.round(clicks / imp * 10000) / 100 : null, posicion: posAvg, sesiones: sum(rows, 'sessions') || null, serie, consultas: qs.sort((a, b) => b.clicks - a.clicks), oportunidades: oport };
   if (opts.compareFrom && opts.compareTo) { const b = periodOf(mine, opts.compareFrom, opts.compareTo); out.comparacion = { clicks: sum(b, 'clicks'), impresiones: sum(b, 'impressions'), deltaClicks: clicks - sum(b, 'clicks'), deltaImpresiones: imp - sum(b, 'impressions') }; }
   return out;
@@ -454,7 +454,20 @@ const csvDeliverables = (rec, opts) => toCsv(['ambito', 'entregable', 'version',
 
 /* ---------- Panel principal ---------- */
 function dashboard(cats, st, ctxFor) {
-  const rows = cats.map(c => { const rec = st.cats[c.id], a = rec && rec.audit; const hasContent = rec && Object.keys(rec.deliverables).length; const estado = !rec || !(rec.arch.length || hasContent || rec.kws.length) ? 'pendiente' : (a && a.criticos.length ? 'con errores' : (rec.publish && rec.publish.estado === 'publicada' ? 'publicada' : (a && a.score >= 70 && !a.criticos.length ? 'lista para revisión' : 'analizada'))); return { id: c.id, nombre: c.nombre, padre: c.padre || '', estado, score: a ? a.score : null, oportunidades: rec && rec.perf && rec.perf.length ? (() => { const pf = performance(c, rec); return pf.oportunidades ? Object.values(pf.oportunidades).reduce((n, x) => n + x.length, 0) : 0; })() : 0 }; });
+  const rows = cats.map(c => {
+    const rec = st.cats[c.id], a = rec && rec.audit, hasContent = rec && Object.keys(rec.deliverables).length;
+    const estado = !rec || !(rec.arch.length || hasContent || rec.kws.length) ? 'pendiente' : (a && a.criticos.length ? 'con errores' : (rec.publish && rec.publish.estado === 'publicada' ? 'publicada' : (a && a.score >= 70 && !a.criticos.length ? 'lista para revisión' : 'analizada')));
+    let oportunidades = 0, enJuego = 0;
+    if (rec && rec.perf && rec.perf.length) {
+      const pf = performance(c, rec), o = pf.oportunidades || {}, vistos = new Set();
+      ['muchasImpresionesPocosClics', 'cercaDePrimeraPagina', 'enSegundaPagina'].forEach(k => (o[k] || []).forEach(q => { if (!vistos.has(q.query)) { vistos.add(q.query); enJuego += q.impressions || 0; } }));
+      oportunidades = Object.values(o).reduce((n, x) => n + x.length, 0);
+    }
+    return { id: c.id, nombre: c.nombre, padre: c.padre || '', estado, score: a ? a.score : null, oportunidades, enJuego, prioridad: '' };
+  });
+  const max = Math.max(0, ...rows.map(r => r.enJuego));
+  rows.forEach(r => { r.prioridad = !r.enJuego ? '' : (r.enJuego >= max * 0.5 ? 'alta' : (r.enJuego >= max * 0.15 ? 'media' : 'baja')); });
+  rows.sort((x, y) => y.enJuego - x.enJuego);
   const n = k => rows.filter(r => r.estado === k).length;
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }

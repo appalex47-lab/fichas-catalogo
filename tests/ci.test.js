@@ -173,3 +173,15 @@ test('v48.2: un archivo de meses (≈100 mil filas) se compacta sin perder total
   assert.equal(k.rows.reduce((n, x) => n + x.clicks, 0), clk);
   assert.ok(k.rows.some(x => x.query === CI.OTRAS));
 });
+
+test('v48.3: el tablero ordena por impresiones en juego y asigna prioridad', () => {
+  const st = CI.empty(), cats = [{ id: 'a', nombre: 'Insulinas' }, { id: 'b', nombre: 'Tiroides' }, { id: 'c', nombre: 'Vitaminas' }];
+  const mk = (q, imp, clk, pos) => ({ query: q, page: '', clicks: clk, impressions: imp, ctr: null, position: pos, sessions: null, date: '2026-03-01', catId: 'a' });
+  CI.get(st, 'a').perf = [mk('insulina glargina', 5000, 20, 6), mk('insulina precio', 300, 1, 15)];
+  CI.get(st, 'b').perf = [mk('levotiroxina', 800, 40, 5)].map(r => ({ ...r, catId: 'b' }));
+  CI.get(st, 'c');
+  const d = CI.dashboard(cats, st);
+  assert.deepEqual(d.rows.map(r => r.id), ['a', 'b', 'c']);
+  assert.equal(d.rows[0].prioridad, 'alta'); assert.equal(d.rows[2].prioridad, '');
+  assert.ok(d.rows[0].enJuego >= 5000);
+});
