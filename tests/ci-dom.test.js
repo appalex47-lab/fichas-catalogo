@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { boot, skip, wait } = require('./helpers/boot');
 
 const click = (a, sel) => { const el = a.d.querySelector(sel); assert.ok(el, 'falta ' + sel); el.click(); };
-const seedStore = () => { const CIm = require('../js/ci.js'), st = CIm.empty(); CIm.seedCase(st); st.extraCats.forEach(c => { delete c.demo; }); return JSON.stringify(st); };
+const seedStore = () => { const CIm = require('../js/ci.js'), st = CIm.empty(); CIm.seedCase(st); st.extraCats.forEach(c => { delete c.demo; c.subs = 'Insulinas | https://t.mx/insulinas\nTiroides'; }); return JSON.stringify(st); };
 const CI_current = rec => { const d = rec.deliverables['cat:long']; return d ? String(d.versions[d.versions.length - 1].value) : ''; };
 const store = a => JSON.parse(a.w.localStorage.getItem('fichas.ci.v1'));
 
@@ -18,17 +18,14 @@ test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, audita
   rows[0].click(); await wait(100);
   assert.ok(a.d.querySelector('[data-cistep="datos"]') && !a.d.querySelector('[data-citab]'), 'abre en el recorrido guiado'); click(a, '[data-ci="vista"]'); await wait(30);
   assert.deepEqual([...a.d.querySelectorAll('[data-citab]')].map(b => b.textContent), ['Resumen', 'Análisis del catálogo', 'Productos y marcas', 'Arquitectura', 'Estrategia SEO', 'Contenidos', 'Auditoría', 'Rendimiento']);
-  click(a, '[data-citab="arquitectura"]');
-  for (const [n, u] of [['Insulinas', 'https://t.mx/insulinas'], ['Tiroides', ''], ['Mala', 'ftp://x']]) { a.d.getElementById('ci-sub-name').value = n; a.d.getElementById('ci-sub-url').value = u; click(a, '[data-ci="sub-add"]'); await wait(30); }
+  click(a, '[data-citab="arquitectura"]'); assert.match(a.d.getElementById('ci-body').textContent, /Insulinas/); assert.ok(a.d.querySelector('[data-ci="edit-cat"]'));
   click(a, '[data-citab="resumen"]'); click(a, '[data-ci="run"]'); await wait(200);
   const s = store(a), rec = s.cats['ci-demo-esp-endo'];
-  assert.deepEqual(rec.arch.map(x => [x.nombre, x.url]), [['Insulinas', 'https://t.mx/insulinas'], ['Tiroides', '']], 'solo lo escrito a mano; la URL inválida se rechaza');
+  assert.deepEqual(rec.arch.map(x => [x.nombre, x.url]), [['Insulinas', 'https://t.mx/insulinas'], ['Tiroides', '']], 'las subcategorías vienen del editor de la categoría');
   assert.match(a.d.getElementById('ci-body').textContent + CI_current(rec), /Insulinas/);
   assert.ok(rec.kws.length > 10 && rec.audit && rec.audit.score > 0 && rec.audit.score < 100);
   for (const t of ['analisis', 'productos', 'arquitectura', 'seo', 'contenidos', 'auditoria', 'rendimiento']) { click(a, `[data-citab="${t}"]`); await wait(30); assert.ok(a.d.getElementById('ci-body').textContent.length > 40, t); }
   assert.match(a.d.getElementById('ci-body').textContent, /Sin datos disponibles/, 'rendimiento sin datos no simula nada');
-  click(a, '[data-citab="arquitectura"]'); click(a, '[data-ci="sub-del"][data-id="sub-tiroides"]'); await wait(50);
-  assert.deepEqual(store(a).cats['ci-demo-esp-endo'].arch.map(x => x.nombre), ['Insulinas']);
   click(a, '[data-citab="contenidos"]');
   const ta = a.d.querySelector('[data-cied="metaTitle"]'); ta.value = 'Endocrinología | Alta Especialidad'; click(a, '[data-ci="savev"][data-k="metaTitle"]'); await wait(50);
   let d = store(a).cats['ci-demo-esp-endo'].deliverables['cat:metaTitle']; assert.equal(d.versions.length, 2); assert.equal(d.versions[1].value, 'Endocrinología | Alta Especialidad'); assert.equal(d.versions[1].estado, 'pendiente');
@@ -103,7 +100,7 @@ test('CI UI: recorrido guiado de 4 pasos, con un botón que genera todos los tex
   const a = boot({ 'fichas.ci.v1': seedStore() }); await wait(1000);
   a.d.querySelector('#ci-root tr[data-ciopen]').click(); await wait(50);
   assert.deepEqual([...a.d.querySelectorAll('[data-cistep]')].map(b => b.textContent.replace('✓ ', '')), ['1. Datos', '2. Subcategorías', '3. Textos', '4. Revisar y exportar']);
-  click(a, '[data-cistep="subs"]'); assert.ok(a.d.getElementById('ci-sub-name'));
+  click(a, '[data-cistep="subs"]'); assert.ok(a.d.querySelector('[data-ci="edit-cat"]'));
   click(a, '[data-cistep="textos"]'); click(a, '[data-ci="run"]'); await wait(200);
   const id = Object.keys(store(a).cats).find(k => Object.keys(store(a).cats[k].deliverables).length);
   assert.equal(Object.keys(store(a).cats[id].deliverables).length >= 5, true);

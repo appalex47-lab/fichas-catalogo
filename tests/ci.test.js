@@ -287,3 +287,12 @@ test('v48.9: lo que más se busca manda, aunque solo se haya importado el rendim
   assert.doesNotMatch(sh, /Ryzodeg/); assert.ok(!fq.some(f => /degludec/i.test(f.q)), 'ni a las preguntas por principio activo');
   assert.match(fq[0].a, /^Endocrinología incluye Mounjaro, Saxenda, Wegovy, Forteo Colter/);
 });
+
+test('v48.10: las subcategorías del editor se reflejan sin perder lo ya generado', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Endocrinología', padre: '' }, rec = CI.get(st, 'x');
+  assert.equal(CI.syncSubs(rec, cat, [{ nombre: 'Insulinas', url: 'https://t.mx/i' }, { nombre: 'Tiroides', url: '' }]), true);
+  rec.arch[0].desc = 'texto propio';
+  assert.equal(CI.syncSubs(rec, cat, [{ nombre: 'Insulinas', url: 'https://t.mx/i' }, { nombre: 'Tiroides', url: '' }]), false, 'sin cambios no reescribe');
+  assert.equal(CI.syncSubs(rec, cat, [{ nombre: 'Insulinas', url: 'https://t.mx/nueva' }, { nombre: 'Insulinas', url: '' }]), true);
+  assert.deepEqual(rec.arch.map(x => [x.nombre, x.url, x.desc]), [['Insulinas', 'https://t.mx/nueva', 'texto propio']], 'quita las que ya no están y no repite');
+});

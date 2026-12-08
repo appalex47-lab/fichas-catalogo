@@ -178,6 +178,15 @@ function addSub(rec, cat, nombre, url) {
   const sub = { id, nombre, desc: '', objetivo: '', intencion: '', kw: nombre.toLowerCase(), kws: [], productos: [], marcas: [], principios: [], padre: cat.nombre, url, estado: 'existente', manual: true, razon: 'Agregada a mano.' };
   rec.arch.push(sub); return { sub };
 }
+/* Las subcategorías se escriben en el editor de la categoría (nombre | URL, una por línea); aquí solo se reflejan. */
+function syncSubs(rec, cat, lista) {
+  const antes = JSON.stringify(rec.arch.map(x => [x.id, x.nombre, x.url])), prev = new Map(rec.arch.map(x => [x.id, x])), vistos = new Set();
+  rec.arch = (lista || []).filter(x => x && clean(x.nombre)).map(x => {
+    const nombre = clean(x.nombre), url = clean(x.url), id = newId('sub', nombre), old = prev.get(id);
+    return old ? { ...old, nombre, url } : { id, nombre, desc: '', objetivo: '', intencion: '', kw: nombre.toLowerCase(), kws: [], productos: [], marcas: [], principios: [], padre: cat.nombre, url, estado: 'existente', manual: true, razon: 'Del campo Subcategorías de la categoría.' };
+  }).filter(x => !vistos.has(x.id) && vistos.add(x.id));
+  return JSON.stringify(rec.arch.map(x => [x.id, x.nombre, x.url])) !== antes;
+}
 function removeSub(rec, id) { const n = rec.arch.length; rec.arch = rec.arch.filter(x => x.id !== id); return rec.arch.length < n; }
 /* URL sugerida solo si hay una verificada: la que la persona escribió. Nunca se construye una. */
 const verifiedUrl = s => (s && /^(https?:\/\/|\/)\S+$/.test(s.url || '') ? s.url : '');
@@ -546,6 +555,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { syncSubs, faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);

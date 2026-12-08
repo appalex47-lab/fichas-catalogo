@@ -7,7 +7,7 @@ const { boot, skip, wait } = require('./helpers/boot');
 const type = (a, id, v) => { const el = a.d.getElementById(id); el.value = v; el.dispatchEvent(new a.w.Event('input', { bubbles: true })); };
 const saved = a => JSON.parse(a.w.localStorage.getItem('fichas.categorias.v1') || '[]');
 
-test('categorías: sin nombre pide escribirlo; con nombre salen las cinco piezas', { skip }, async () => {
+test('categorías: sin nombre pide escribirlo; con nombre remite a Category Intelligence para los textos', { skip }, async () => {
   const a = boot();
   assert.ok(a.d.getElementById('categorias'));
   assert.equal(a.text('[data-nav="categorias"] .mnav-t'), 'Categorías');
@@ -15,11 +15,9 @@ test('categorías: sin nombre pide escribirlo; con nombre salen las cinco piezas
   type(a, 'cg-nombre', 'Gastroenterología');
   type(a, 'cg-incluye', 'medicamentos para el aparato digestivo');
   type(a, 'cg-subs', 'Antiácidos\nLaxantes | https://tienda.mx/laxantes');
-  const heads = [...a.d.querySelectorAll('#cg-out .cg-head h3')].map(h => h.textContent);
-  assert.deepEqual(heads, ['Meta title', 'Meta description', 'Texto corto', 'Texto largo con subcategorías', 'Preguntas frecuentes']);
-  assert.match(a.text('#cg-out'), /Va arriba, después del título de la categoría/);
-  assert.match(a.text('#cg-out'), /Va hasta abajo, bajo los productos/);
-  assert.match(a.d.querySelector('#cg-out [data-cgcopy="textoLargo"]').closest('.cg-piece').textContent, /Laxantes/);
+  assert.match(a.text('#cg-out'), /Textos de la categoría/); assert.match(a.text('#cg-out'), /Guarda la categoría para poder generar sus textos/);
+  assert.equal(a.d.querySelector('#cg-out [data-cgci="open"]').disabled, true, 'sin guardar no se abre');
+  assert.equal(a.d.querySelectorAll('#cg-out [data-cgcopy]').length, 0, 'los textos ya no se generan aquí');
   assert.deepEqual(a.errors, []);
 });
 
@@ -32,13 +30,18 @@ test('categorías: el tipo se sugiere por el nombre hasta que lo eliges tú', { 
   assert.equal(a.d.getElementById('cg-tipo').value, 'dis', 'lo que elegiste no se pisa');
 });
 
-test('categorías: cada pieza se copia por separado', { skip }, async () => {
+test('categorías: guardar y abrir en Category Intelligence lleva al paso de textos con las subcategorías del editor', { skip }, async () => {
   const a = boot();
-  type(a, 'cg-nombre', 'Analgésicos'); type(a, 'cg-incluye', 'medicamentos para el dolor');
-  a.d.querySelector('#cg-out [data-cgcopy="metaTitle"]').click(); await wait(60);
-  assert.match(a.copied.at(-1), /^Analgésicos/);
-  a.d.querySelector('#cg-out [data-cgcopy="textoCorto"]').click(); await wait(60);
-  assert.match(a.copied.at(-1), /^<p>Analgésicos reúne medicamentos para el dolor\./);
+  type(a, 'cg-nombre', 'Analgésicos'); type(a, 'cg-incluye', 'medicamentos para el dolor'); type(a, 'cg-subs', 'Antiinflamatorios | https://t.mx/ai\nOpioides');
+  a.d.getElementById('cg-save').click(); await wait(200);
+  assert.match(a.text('#cg-out'), /Todavía no se generan textos/);
+  a.d.querySelector('#cg-out [data-cgci="open"]').click(); await wait(100);
+  assert.equal(a.d.querySelector('[data-cistep="textos"]').getAttribute('aria-selected'), 'true');
+  a.d.querySelector('[data-ci="run"]').click(); await wait(300);
+  const rec = Object.values(JSON.parse(a.w.localStorage.getItem('fichas.ci.v1')).cats)[0];
+  assert.deepEqual(rec.arch.map(x => [x.nombre, x.url]), [['Antiinflamatorios', 'https://t.mx/ai'], ['Opioides', '']]);
+  assert.match(rec.deliverables['cat:long'].versions[0].value, /<a href="https:\/\/t\.mx\/ai">Antiinflamatorios<\/a>/);
+  assert.deepEqual(a.errors, []);
 });
 
 test('categorías: guardar crea «Mis categorías», reabrir y quitar con confirmación', { skip }, async () => {

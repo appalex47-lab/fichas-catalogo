@@ -72,12 +72,10 @@ function tabProductos(c, rec, an) {
   <div class="actions"><button type="button" class="btn btn--quiet" data-ci="exp-prod">Exportar productos y marcas (CSV)</button></div>`;
 }
 function tabArquitectura(c, rec, an) {
-  const subs = rec.arch.map(s => `<div class="ci-sub"><b>${esc(s.nombre)}</b> <span class="hint">${esc(CI.verifiedUrl(s) || 'sin URL')}</span>
-    <div class="actions"><button type="button" class="btn btn--quiet" data-ci="sub-edit" data-id="${esc(s.id)}">Editar</button><button type="button" class="btn btn--quiet" data-ci="sub-del" data-id="${esc(s.id)}">Quitar</button></div></div>`).join('');
-  return `<p class="hint">Escribe las subcategorías de esta categoría y su URL. Aparecen en la descripción larga como enlaces; sin URL aparecen como texto. La herramienta no propone ni inventa subcategorías.</p>
-  <div class="field-row"><label for="ci-sub-name">Subcategoría</label><input type="text" id="ci-sub-name" placeholder="Ej. Insulinas"><label for="ci-sub-url">URL</label><input type="text" id="ci-sub-url" placeholder="https://tutienda.mx/insulinas"><button type="button" class="btn btn--primary" data-ci="sub-add">Agregar</button></div>
-  <h3>Subcategorías (${rec.arch.length})</h3>${subs || '<p class="hint">Aún no agregas ninguna.</p>'}
-  <div class="actions"><button type="button" class="btn btn--quiet" data-ci="exp-arch">Exportar subcategorías (CSV)</button></div>`;
+  const subs = rec.arch.map(x => `<li><b>${esc(x.nombre)}</b> <span class="hint">${esc(CI.verifiedUrl(x) || 'sin URL')}</span></li>`).join('');
+  return `<p class="hint">Las subcategorías se escriben en el editor de la categoría, en el campo «Subcategorías» (una por línea: nombre | URL). Aquí se reflejan y salen como enlaces en la descripción larga; sin URL, como texto.</p>
+  <div class="actions"><button type="button" class="btn btn--primary" data-ci="edit-cat">Editar subcategorías en el editor de la categoría</button><button type="button" class="btn btn--quiet" data-ci="exp-arch">Exportar subcategorías (CSV)</button></div>
+  <h3>Subcategorías (${rec.arch.length})</h3>${subs ? `<ul>${subs}</ul>` : '<p class="hint">Aún no hay subcategorías.</p>'}`;
 }
 function tabSeo(c, rec, an) {
   const b = CI.buildBrief(c, rec, an);
@@ -150,8 +148,15 @@ function workspace(c) {
   const body = { resumen: tabResumen, analisis: tabAnalisis, productos: tabProductos, arquitectura: tabArquitectura, seo: tabSeo, contenidos: tabContenidos, auditoria: tabAuditoria, rendimiento: tabRendimiento }[ui.tab](c, rec, an);
   return `<div class="ld-head"><div><b>${esc(c.padre ? c.padre + ' › ' : '')}${esc(c.nombre)}</b></div><button type="button" class="btn btn--quiet" data-ci="back">← Todas las categorías</button></div>${tabs}<div class="ci-body" id="ci-body">${body}</div>${toggle}`;
 }
+/* Refleja el campo «Subcategorías» del editor en cada categoría. */
+function syncAll() {
+  const parse = root.FichasCategorias && root.FichasCategorias.parseSubs; if (!parse) return;
+  let ch = false; cats().forEach(c => { if (typeof c.subs === 'string') ch = CI.syncSubs(CI.get(st, c.id), c, parse(c.subs)) || ch; });
+  if (ch) save();
+}
 function render() {
   if (!host) return;
+  syncAll();
   const c = ui.sel && catOf(ui.sel);
   if (c && ui.scope !== 'cat' && !CI.get(st, c.id).arch.some(s => s.id === ui.scope && s.estado !== 'rechazada')) ui.scope = 'cat';
   if (ui.sel && !c) ui.sel = '';
@@ -183,9 +188,7 @@ function onClick(e) {
   if (!c) return;
   if (a === 'run') { runAll(c); save(); note('Análisis, arquitectura, palabras, contenidos y auditoría listos. Revisa cada entregable antes de aprobarlo.'); return render(); }
   if (a === 'audit') { audit(c); save(); return render(); }
-  if (a === 'sub-add') { const r = CI.addSub(rec, c, ($('#ci-sub-name') || {}).value, ($('#ci-sub-url') || {}).value); if (r.error) return note(r.error, 'warn'); save(); return render(); }
-  if (a === 'sub-del') { CI.removeSub(rec, t.dataset.id); save(); return render(); }
-  if (a === 'sub-edit') { const s = rec.arch.find(x => x.id === t.dataset.id); const n = root.prompt ? root.prompt('Nombre de la subcategoría', s.nombre) : null; if (n && n.trim()) { const u = root.prompt('URL de la subcategoría (déjala vacía si no la tienes)', s.url || ''); CI.setSubEstado(rec, s.id, s.estado, { nombre: n.trim(), url: (u || '').trim() }); save(); } return render(); }
+  if (a === 'edit-cat') { if (host.__api.openCategory) host.__api.openCategory(c.id); return; }
   if (a === 'kws') { CI.mergeKeywords(rec, CI.candidateKeywords(c, analysis(c), rec.arch)); save(); return render(); }
   if (a === 'gen') { CI.generate(c, rec, analysis(c), t.dataset.k, ui.scope, tienda(), { hermanas: cats() }); save(); return render(); }
   if (a === 'savev') { const v = edited(t.dataset.k); if (v == null || (Array.isArray(v) && !v.length)) return note('No hay nada que guardar.', 'warn'); CI.saveVersion(rec, ui.scope, t.dataset.k, v, { origen: 'editado a mano' }); save(); note('Versión guardada. Queda pendiente hasta que la apruebes.'); return render(); }
@@ -249,6 +252,14 @@ function init(api) {
   render();
 }
 /* Desde el editor de categorías: importa el CSV de Search Console directamente a esa categoría. */
+/* Abre una categoría en el paso de textos (desde el editor de categorías). */
+function openCat(id) { if (!host || !catOf(id)) return false; ui.sel = id; ui.vista = 'guiada'; ui.paso = 'textos'; ui.scope = 'cat'; render(); if (host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
+/* Resumen para el editor: cuántos textos hay, cuántos aprobados y la puntuación. */
+function statusOf(id) {
+  const rec = st.cats[id]; if (!rec) return { generados: 0, aprobados: 0, total: CI.DELIV.length, score: null, datos: 0 };
+  const cur = CI.DELIV.map(k => CI.current(rec, 'cat', k));
+  return { generados: cur.filter(Boolean).length, aprobados: cur.filter(x => x && x.estado === 'aprobada').length, total: CI.DELIV.length, score: rec.audit ? rec.audit.score : null, datos: (rec.perf || []).length };
+}
 async function importFor(cat, file) { if (!host || !cat || !file) return; return importGsc(cat, CI.get(st, cat.id), file, true); }
-root.FichasCIUI = { init, render, importFor, _state: () => st };
+root.FichasCIUI = { init, render, importFor, open: openCat, status: statusOf, _state: () => st };
 })(typeof self !== 'undefined' ? self : this);

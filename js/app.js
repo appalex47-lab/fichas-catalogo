@@ -3433,6 +3433,10 @@ function renderCgEditor() {
   $('#cg-title').textContent = state.cg.nombre.trim() || 'Nueva categoría';
   $('#cg-done').checked = !!(saved && saved.cargada && saved.cargadaSig === cgSig(saved));
 }
+function cgOpenById(id) {
+  const c = state.cats.find(x => x.id === id); if (!c) return false;
+  state.cg = { id: c.id, nombre: c.nombre, padre: c.padre || '', descriptor: c.descriptor || '', tipo: c.tipo || 'otro', incluye: c.incluye || '', subs: c.subs || '' }; state.cgManual = true; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); if (!drawerMode()) scrollToEl($('#cg-editor')); return true;
+}
 function renderCgOut() {
   const box = $('#cg-out'); if (!box || !Cat) return;
   $('#cg-tienda').innerHTML = state.meta.tienda ? `Tienda: <strong>${esc(state.meta.tienda)}</strong>. Se cambia en <button type="button" class="linkbtn" data-setopen="magento">Ajustes</button>.` : 'Escribe el nombre de la tienda en <button type="button" class="linkbtn" data-setopen="magento">Ajustes</button> para que salga en el meta title y la meta description.';
@@ -3441,14 +3445,10 @@ function renderCgOut() {
   const k = Cat.key(state.cg), twin = state.cats.filter(c => Cat.key(c) !== k).map(c => ({ c, s: Cat.similarity(Cat.build({ ...c, tienda: state.meta.tienda }).textoLargo, o.textoLargo) })).sort((a, b) => b.s - a.s)[0];
   const warns = o.warnings.slice();
   if (twin && twin.s >= 0.8) warns.push({ level: 'warning', msg: `Se parece mucho a «${twin.c.nombre}» (${Math.round(twin.s * 100)} %). Las guías de SEO advierten de contenido repetido entre categorías.` });
-  const meter = (n, max) => `<span class="hint${n > max ? ' over' : ''}">${n} de ${max} caracteres</span>`;
-  const piece = (id, title, where, body, extra, html) => `<div class="cg-piece"><div class="cg-head"><div><h3>${esc(title)}</h3><div class="hint">${esc(where)}</div></div><button type="button" class="btn" data-cgcopy="${id}">Copiar</button></div>${extra || ''}<pre class="cg-pre" tabindex="0">${esc(body)}</pre>${html ? `<details class="plain"><summary>Vista previa</summary><div class="cg-prev">${body}</div></details>` : ''}</div>`;
+  const stc = window.FichasCIUI && window.FichasCIUI.status && state.cg.id ? window.FichasCIUI.status(state.cg.id) : null;
+  const estado = !state.cg.id ? '<p class="hint">Guarda la categoría para poder generar sus textos.</p>' : (stc && stc.generados ? `<p>Textos generados: <b>${stc.generados} de ${stc.total}</b> · aprobados: <b>${stc.aprobados}</b>${stc.score == null ? '' : ` · puntuación: <b>${stc.score}/100</b>`}.</p>` : '<p class="hint">Todavía no se generan textos para esta categoría.</p>') + (stc && stc.datos ? `<p class="hint">Datos de Search Console cargados: ${stc.datos} filas.</p>` : '<p class="hint">Sin datos de Search Console: los textos usarán solo el catálogo.</p>');
   box.innerHTML = (warns.length ? `<div class="note note--${warns.some(w => w.level === 'error') ? 'warn' : 'info'}"><ul>${warns.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul></div>` : '<div class="note note--ok"><p>Sin avisos.</p></div>')
-    + piece('metaTitle', 'Meta title', 'Meta title de la categoría', o.metaTitle, meter(o.metaTitle.length, Cat.META_TITLE_MAX))
-    + piece('metaDescription', 'Meta description', 'Meta description de la categoría', o.metaDescription, meter(o.metaDescription.length, Cat.META_DESC_MAX))
-    + piece('textoCorto', 'Texto corto', 'Va arriba, después del título de la categoría', o.textoCorto, `<span class="hint">${o.words} palabras</span>`, true)
-    + piece('textoLargo', 'Texto largo con subcategorías', 'Va hasta abajo, bajo los productos', o.textoLargo, '', true)
-    + piece('preguntas', 'Preguntas frecuentes', 'Hasta abajo, después del texto largo (sin JSON-LD)', o.preguntas, '', true);
+    + `<div class="cg-piece cg-ci"><h3>Textos de la categoría</h3><p class="hint">El meta title, la meta description, la descripción corta, la larga y las preguntas frecuentes se generan, revisan, aprueban y copian en Category Intelligence, con los datos de Search Console.</p>${estado}<div class="actions"><button type="button" class="btn btn--primary" data-cgci="open"${state.cg.id ? '' : ' disabled'}>Abrir en Category Intelligence</button></div></div>`;
   state._cgOut = o;
 }
 function renderCgList() {
@@ -3485,15 +3485,16 @@ function cgSave() {
   return item;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('#cg-save,#cg-new,#cg-close,[data-cgfilter],[data-cgcopy],[data-cgopen],[data-cgdel],tr[data-cgid]'); if (!t || !Cat) return;
+  const t = e.target.closest && e.target.closest('#cg-save,#cg-new,#cg-close,[data-cgci],[data-cgfilter],[data-cgcopy],[data-cgopen],[data-cgdel],tr[data-cgid]'); if (!t || !Cat) return;
   if (t.matches('tr[data-cgid]') && e.target.closest('button,a,input,summary')) return;
+  if (t.dataset.cgci) { if (state.cg.id && window.FichasCIUI && window.FichasCIUI.open) window.FichasCIUI.open(state.cg.id); return; }
   if (t.dataset.cgcopy) { const o = state._cgOut; if (o && o[t.dataset.cgcopy]) await copyText(o[t.dataset.cgcopy], 'Copiado. Pégalo en Magento.'); return; }
   if (t.dataset.cgfilter) { state.cgFilter = t.dataset.cgfilter; renderCgList(); return; }
   if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; { const g = $('#cg-gsc'); if (g) g.value = ''; } cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
   if (t.id === 'cg-close') { state.cgOpen = false; renderCgEditor(); renderCgList(); return; }
   if (t.id === 'cg-save') { cgSave(); return; }
   const open = t.dataset.cgopen || t.dataset.cgid;
-  if (open) { const c = state.cats.find(x => x.id === open); if (!c) return; state.cg = { id: c.id, nombre: c.nombre, padre: c.padre || '', descriptor: c.descriptor || '', tipo: c.tipo || 'otro', incluye: c.incluye || '', subs: c.subs || '' }; state.cgManual = true; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); if (!drawerMode()) scrollToEl($('#cg-editor')); return; }
+  if (open) { cgOpenById(open); return; }
   if (t.dataset.cgdel) {
     const c = state.cats.find(x => x.id === t.dataset.cgdel); if (!c) return;
     const ok = await confirmDialog({ title: '¿Quitar esta categoría de tu lista?', message: `Se quitará «${c.nombre}» de tu lista. Los textos que ya copiaste a Magento no se tocan.`, confirmLabel: 'Quitar', danger: true });
@@ -3807,6 +3808,6 @@ renderConnectorCategories(); renderConnectorSource();
 $('#exp-ia').checked = !!state.exp.incIA; $('#exp-rel').checked = state.exp.incRel !== false; $('#exp-attr').value = state.exp.attr; $('#exp-enc').value = state.exp.enc; $('#exp-incf').checked = state.exp.incF; $('#exp-excl').checked = state.exp.excL;
 renderMetaCfg();
 cgInit();
-if (window.FichasCIUI) window.FichasCIUI.init({ getCats: () => state.cats, getItems: () => state.lote, getTienda: () => state.meta.tienda, notify });
+if (window.FichasCIUI) window.FichasCIUI.init({ getCats: () => state.cats, getItems: () => state.lote, getTienda: () => state.meta.tienda, notify, openCategory: cgOpenById });
 resetTracking(); connectorStatus('No hay conexiones configuradas. Elige una fuente, completa los datos y pulsa «Probar» para empezar.'); catalogSync(state.lote.filter(x => x.sku)); renderClasif(); renderCats(); renderForm(); renderOutputs(); renderLote(); renderBulk(); renderAiSuggest(); renderAsst(); renderCalls(); renderPhotos(); renderImgReview(); renderBrandLogo(); setTab('titulo'); renderPersistenceStatus(); void hydratePersistentState().then(() => cloudBoot());
 })();
