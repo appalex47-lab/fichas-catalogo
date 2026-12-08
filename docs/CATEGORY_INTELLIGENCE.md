@@ -102,3 +102,15 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - **Productos más consultados** (hasta 6): páginas cuya URL coincide con el nombre, la marca o el principio activo de un producto de la categoría, ordenadas por clics. El texto del enlace es el nombre del producto.
 - **Categorías relacionadas** (hasta 4): páginas cuya URL coincide con otra categoría de la herramienta (por su URL si la capturaste, o por su nombre; si dos se llaman igual, también por el padre).
 - Se quitan parámetros (`?utm=…`) y la barra final para no duplicar. Las páginas sin coincidencia (por ejemplo, un blog) no se enlazan.
+
+## Subcategorías a mano (v48.6)
+
+- La pestaña Arquitectura ya no propone subcategorías: escribes el nombre y la URL de cada una y pulsas Agregar. Puedes editarlas o quitarlas.
+- Con URL (https:// o /) salen como enlace en la descripción larga; sin URL, como texto.
+- Las propuestas automáticas que hubieran quedado guardadas sin aceptar se borran al abrir. Las que aceptaste o escribiste se conservan.
+- No se generan textos por subcategoría mientras no tengan productos asignados; el diccionario de grupos terapéuticos sigue en el código pero la pantalla no lo usa.
+
+## Crear la categoría empezando por Search Console (v48.6)
+
+- El editor de «Nueva categoría» pide primero el CSV de Search Console (opcional). Al guardar, se importa a esa categoría: palabras clave, oportunidades y enlaces quedan listos de una vez.
+- Sin archivo, la categoría se guarda igual y se puede cargar después en la pestaña Rendimiento.

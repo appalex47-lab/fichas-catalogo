@@ -72,14 +72,12 @@ function tabProductos(c, rec, an) {
   <div class="actions"><button type="button" class="btn btn--quiet" data-ci="exp-prod">Exportar productos y marcas (CSV)</button></div>`;
 }
 function tabArquitectura(c, rec, an) {
-  const ar = CI.proposeArchitecture(c, an, rec.arch), t = CI.tree(c, rec);
-  const subs = rec.arch.map(s => `<div class="ci-sub"><b>${esc(s.nombre)}</b> ${badge(s.estado, s.estado === 'aceptada' || s.estado === 'existente' ? 'ok' : s.estado === 'rechazada' ? 'bad' : 'info')}<div class="hint">${esc(s.razon || s.desc)}</div><div class="hint">Intención: ${esc(s.intencion)} · Palabra principal: ${esc(s.kw)} · Productos: ${s.productos.length} · Marcas: ${esc(s.marcas.join(', '))}</div><div class="hint">URL: ${esc(CI.verifiedUrl(s) || 'sin URL verificada')}</div>
-    <div class="actions"><button type="button" class="btn btn--quiet" data-ci="sub-ok" data-id="${esc(s.id)}">Aceptar</button><button type="button" class="btn btn--quiet" data-ci="sub-no" data-id="${esc(s.id)}">Rechazar</button><button type="button" class="btn btn--quiet" data-ci="sub-edit" data-id="${esc(s.id)}">Editar</button></div></div>`).join('');
-  const tr = `<ul class="ci-tree"><li><b>${esc(t.padre ? t.padre + ' › ' : '')}${esc(t.nombre)}</b><ul>${t.hijos.map(h => `<li>${esc(h.nombre)} <span class="hint">(${esc(h.estado)}, ${h.n})</span></li>`).join('')}</ul></li></ul>`;
-  return `<div class="actions"><button type="button" class="btn btn--primary" data-ci="arch">${rec.arch.length ? 'Volver a proponer' : 'Proponer subcategorías'}</button><button type="button" class="btn btn--quiet" data-ci="exp-arch">Exportar arquitectura (CSV)</button></div>
-  <h3>Arquitectura propuesta</h3>${tr}${subs || '<p class="hint">Aún no hay propuesta.</p>'}
-  <h3>Revisión</h3>${list([ar.sinAsignar.length ? `Productos sin subcategoría: ${esc(ar.sinAsignar.map(p => p.nombre).join(', '))}` : '', ar.sinProductos.length ? `Subcategorías sin productos: ${esc(ar.sinProductos.join(', '))}` : '', ...ar.redundantes.map(r => `Redundantes: ${esc(r[0])} y ${esc(r[1])}`), ...ar.compiten.map(x => `Comparten principio activo (posible competencia de intención): ${esc(x.a)} y ${esc(x.b)} — ${esc(x.por.join(', '))}`), ...ar.nuevas.map(x => `Posible categoría nueva: ${esc(x.nombre)}. ${esc(x.razon)}`)].filter(Boolean))}
-  <p class="hint">No se inventan URLs ni se modifica Magento: las propuestas se revisan aquí antes de exportarse.</p>`;
+  const subs = rec.arch.map(s => `<div class="ci-sub"><b>${esc(s.nombre)}</b> <span class="hint">${esc(CI.verifiedUrl(s) || 'sin URL')}</span>
+    <div class="actions"><button type="button" class="btn btn--quiet" data-ci="sub-edit" data-id="${esc(s.id)}">Editar</button><button type="button" class="btn btn--quiet" data-ci="sub-del" data-id="${esc(s.id)}">Quitar</button></div></div>`).join('');
+  return `<p class="hint">Escribe las subcategorías de esta categoría y su URL. Aparecen en la descripción larga como enlaces; sin URL aparecen como texto. La herramienta no propone ni inventa subcategorías.</p>
+  <div class="field-row"><label for="ci-sub-name">Subcategoría</label><input type="text" id="ci-sub-name" placeholder="Ej. Insulinas"><label for="ci-sub-url">URL</label><input type="text" id="ci-sub-url" placeholder="https://tutienda.mx/insulinas"><button type="button" class="btn btn--primary" data-ci="sub-add">Agregar</button></div>
+  <h3>Subcategorías (${rec.arch.length})</h3>${subs || '<p class="hint">Aún no agregas ninguna.</p>'}
+  <div class="actions"><button type="button" class="btn btn--quiet" data-ci="exp-arch">Exportar subcategorías (CSV)</button></div>`;
 }
 function tabSeo(c, rec, an) {
   const b = CI.buildBrief(c, rec, an);
@@ -148,13 +146,13 @@ function render() {
 
 /* ---------- Acciones ---------- */
 function runAll(c) {
-  const rec = CI.get(st, c.id), an = analysis(c), ar = CI.proposeArchitecture(c, an, rec.arch);
-  rec.arch = ar.subs; CI.mergeKeywords(rec, CI.candidateKeywords(c, an, rec.arch));
+  const rec = CI.get(st, c.id), an = analysis(c);
+  CI.mergeKeywords(rec, CI.candidateKeywords(c, an, rec.arch));
   const an2 = analysis(c); CI.generateAll(c, rec, an2, tienda(), { hermanas: cats() });
   audit(c);
 }
 function audit(c) {
-  const rec = CI.get(st, c.id), an = analysis(c), ar = CI.proposeArchitecture(c, an, rec.arch);
+  const rec = CI.get(st, c.id), an = analysis(c), ar = { subs: rec.arch, sinAsignar: [], sinProductos: [], redundantes: [], compiten: [], nuevas: [], consolidar: [] };
   const otherMeta = cats().filter(o => o.id !== c.id).map(o => { const cur = CI.current(CI.get(st, o.id), 'cat', 'metaTitle'); return cur ? cur.value : ''; }).filter(Boolean);
   rec.audit = CI.audit(c, rec, an, { arch: ar, otherMeta });
 }
@@ -169,9 +167,9 @@ function onClick(e) {
   if (!c) return;
   if (a === 'run') { runAll(c); save(); note('Análisis, arquitectura, palabras, contenidos y auditoría listos. Revisa cada entregable antes de aprobarlo.'); return render(); }
   if (a === 'audit') { audit(c); save(); return render(); }
-  if (a === 'arch') { rec.arch = CI.proposeArchitecture(c, analysis(c), rec.arch).subs; save(); return render(); }
-  if (a === 'sub-ok' || a === 'sub-no') { CI.setSubEstado(rec, t.dataset.id, a === 'sub-ok' ? 'aceptada' : 'rechazada'); save(); return render(); }
-  if (a === 'sub-edit') { const s = rec.arch.find(x => x.id === t.dataset.id); const n = root.prompt ? root.prompt('Nombre de la subcategoría', s.nombre) : null; if (n && n.trim()) { const u = root.prompt('URL verificada (déjala vacía si no la tienes)', s.url || ''); CI.setSubEstado(rec, s.id, s.estado, { nombre: n.trim(), url: (u || '').trim() }); save(); } return render(); }
+  if (a === 'sub-add') { const r = CI.addSub(rec, c, ($('#ci-sub-name') || {}).value, ($('#ci-sub-url') || {}).value); if (r.error) return note(r.error, 'warn'); save(); return render(); }
+  if (a === 'sub-del') { CI.removeSub(rec, t.dataset.id); save(); return render(); }
+  if (a === 'sub-edit') { const s = rec.arch.find(x => x.id === t.dataset.id); const n = root.prompt ? root.prompt('Nombre de la subcategoría', s.nombre) : null; if (n && n.trim()) { const u = root.prompt('URL de la subcategoría (déjala vacía si no la tienes)', s.url || ''); CI.setSubEstado(rec, s.id, s.estado, { nombre: n.trim(), url: (u || '').trim() }); save(); } return render(); }
   if (a === 'kws') { CI.mergeKeywords(rec, CI.candidateKeywords(c, analysis(c), rec.arch)); save(); return render(); }
   if (a === 'gen') { CI.generate(c, rec, analysis(c), t.dataset.k, ui.scope, tienda(), { hermanas: cats() }); save(); return render(); }
   if (a === 'savev') { const v = edited(t.dataset.k); if (v == null || (Array.isArray(v) && !v.length)) return note('No hay nada que guardar.', 'warn'); CI.saveVersion(rec, ui.scope, t.dataset.k, v, { origen: 'editado a mano' }); save(); note('Versión guardada. Queda pendiente hasta que la apruebes.'); return render(); }
@@ -229,9 +227,12 @@ function init(api) {
   host = document.getElementById('ci-root'); if (!host) return;
   host.__api = api; st = CI.normalize(rd(KEY, null)); csv = rd(KEYCAT, []) || [];
   const demoIds = st.extraCats.filter(x => x.demo).map(x => x.id); if (demoIds.length) { st.extraCats = st.extraCats.filter(x => !x.demo); demoIds.forEach(id => delete st.cats[id]); st.ref = []; save(); }
+  Object.values(st.cats).forEach(r => { r.arch = (r.arch || []).filter(x => x.manual || x.estado !== 'propuesta'); });
   const pm = rd(KEYPERF, {}) || {}; Object.entries(pm).forEach(([id, rows]) => { if (st.cats[id] && Array.isArray(rows)) st.cats[id].perf = rows; });
   host.addEventListener('click', onClick); host.addEventListener('change', onChange);
   render();
 }
-root.FichasCIUI = { init, render, _state: () => st };
+/* Desde el editor de categorías: importa el CSV de Search Console directamente a esa categoría. */
+async function importFor(cat, file) { if (!host || !cat || !file) return; return importGsc(cat, CI.get(st, cat.id), file, true); }
+root.FichasCIUI = { init, render, importFor, _state: () => st };
 })(typeof self !== 'undefined' ? self : this);

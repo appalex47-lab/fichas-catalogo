@@ -6,6 +6,7 @@ const { boot, skip, wait } = require('./helpers/boot');
 
 const click = (a, sel) => { const el = a.d.querySelector(sel); assert.ok(el, 'falta ' + sel); el.click(); };
 const seedStore = () => { const CIm = require('../js/ci.js'), st = CIm.empty(); CIm.seedCase(st); st.extraCats.forEach(c => { delete c.demo; }); return JSON.stringify(st); };
+const CI_current = rec => { const d = rec.deliverables['cat:long']; return d ? String(d.versions[d.versions.length - 1].value) : ''; };
 const store = a => JSON.parse(a.w.localStorage.getItem('fichas.ci.v1'));
 
 test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, auditar, versionar, aprobar, exportar)', { skip }, async () => {
@@ -16,13 +17,17 @@ test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, audita
   const rows = [...a.d.querySelectorAll('#ci-root tr[data-ciopen]')]; assert.equal(rows.length, 2);
   rows[0].click(); await wait(100);
   assert.deepEqual([...a.d.querySelectorAll('[data-citab]')].map(b => b.textContent), ['Resumen', 'Análisis del catálogo', 'Productos y marcas', 'Arquitectura', 'Estrategia SEO', 'Contenidos', 'Auditoría', 'Rendimiento']);
-  click(a, '[data-ci="run"]'); await wait(200);
+  click(a, '[data-citab="arquitectura"]');
+  for (const [n, u] of [['Insulinas', 'https://t.mx/insulinas'], ['Tiroides', ''], ['Mala', 'ftp://x']]) { a.d.getElementById('ci-sub-name').value = n; a.d.getElementById('ci-sub-url').value = u; click(a, '[data-ci="sub-add"]'); await wait(30); }
+  click(a, '[data-citab="resumen"]'); click(a, '[data-ci="run"]'); await wait(200);
   const s = store(a), rec = s.cats['ci-demo-esp-endo'];
-  assert.ok(rec.arch.length >= 4 && rec.kws.length > 10 && rec.audit && rec.audit.score > 0 && rec.audit.score < 100);
+  assert.deepEqual(rec.arch.map(x => [x.nombre, x.url]), [['Insulinas', 'https://t.mx/insulinas'], ['Tiroides', '']], 'solo lo escrito a mano; la URL inválida se rechaza');
+  assert.match(a.d.getElementById('ci-body').textContent + CI_current(rec), /Insulinas/);
+  assert.ok(rec.kws.length > 10 && rec.audit && rec.audit.score > 0 && rec.audit.score < 100);
   for (const t of ['analisis', 'productos', 'arquitectura', 'seo', 'contenidos', 'auditoria', 'rendimiento']) { click(a, `[data-citab="${t}"]`); await wait(30); assert.ok(a.d.getElementById('ci-body').textContent.length > 40, t); }
   assert.match(a.d.getElementById('ci-body').textContent, /Sin datos disponibles/, 'rendimiento sin datos no simula nada');
-  click(a, '[data-citab="arquitectura"]'); click(a, '[data-ci="sub-ok"]'); await wait(50);
-  assert.equal(store(a).cats['ci-demo-esp-endo'].arch[0].estado, 'aceptada');
+  click(a, '[data-citab="arquitectura"]'); click(a, '[data-ci="sub-del"][data-id="sub-tiroides"]'); await wait(50);
+  assert.deepEqual(store(a).cats['ci-demo-esp-endo'].arch.map(x => x.nombre), ['Insulinas']);
   click(a, '[data-citab="contenidos"]');
   const ta = a.d.querySelector('[data-cied="metaTitle"]'); ta.value = 'Endocrinología | Alta Especialidad'; click(a, '[data-ci="savev"][data-k="metaTitle"]'); await wait(50);
   let d = store(a).cats['ci-demo-esp-endo'].deliverables['cat:metaTitle']; assert.equal(d.versions.length, 2); assert.equal(d.versions[1].value, 'Endocrinología | Alta Especialidad'); assert.equal(d.versions[1].estado, 'pendiente');
@@ -76,4 +81,19 @@ test('CI UI: las categorías de prueba que ya estaban guardadas se borran al abr
   const a = boot({ 'fichas.ci.v1': JSON.stringify(st) }); await wait(1000);
   assert.equal(a.d.querySelectorAll('#ci-root tr[data-ciopen]').length, 0);
   assert.deepEqual(store(a).extraCats, []); assert.deepEqual(a.errors, []);
+});
+
+test('CI UI: al crear la categoría se pide primero el CSV de Search Console y se carga al guardarla', { skip }, async () => {
+  const a = boot(); await wait(1000);
+  const lbl = a.d.querySelector('label[for="cg-gsc"]'); assert.ok(lbl && /Primero/.test(lbl.textContent));
+  assert.ok(a.d.getElementById('cg-gsc').compareDocumentPosition(a.d.getElementById('cg-nombre')) & 4, 'va antes del nombre');
+  click(a, '#cg-new'); await wait(50);
+  const input = a.d.getElementById('cg-gsc'), f = new a.w.File(['Fecha,Consulta,Página,Clics,Impresiones,CTR,Posición\n2026-03-01,insulina glargina,https://t.mx/lantus,5,300,1.6,6\n2026-03-02,insulina precio,https://t.mx/insulinas,1,200,0.5,12'], 's.csv', { type: 'text/csv' });
+  Object.defineProperty(input, 'files', { value: [f], configurable: true });
+  a.d.getElementById('cg-nombre').value = 'Insulinas'; a.d.getElementById('cg-nombre').dispatchEvent(new a.w.Event('input', { bubbles: true }));
+  click(a, '#cg-save'); await wait(500);
+  const cats = JSON.parse(a.w.localStorage.getItem('fichas.categorias.v1')), id = cats[0].id;
+  const perf = JSON.parse(a.w.localStorage.getItem('fichas.ci.perf.v1'));
+  assert.equal(perf[id].length, 2); assert.ok(store(a).cats[id].kws.some(k => k.term === 'insulina glargina'));
+  assert.deepEqual(a.errors, []);
 });
