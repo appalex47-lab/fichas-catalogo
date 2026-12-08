@@ -5,15 +5,15 @@ const assert = require('node:assert/strict');
 const { boot, skip, wait } = require('./helpers/boot');
 
 const click = (a, sel) => { const el = a.d.querySelector(sel); assert.ok(el, 'falta ' + sel); el.click(); };
+const seedStore = () => { const CIm = require('../js/ci.js'), st = CIm.empty(); CIm.seedCase(st); st.extraCats.forEach(c => { delete c.demo; }); return JSON.stringify(st); };
 const store = a => JSON.parse(a.w.localStorage.getItem('fichas.ci.v1'));
 
 test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, auditar, versionar, aprobar, exportar)', { skip }, async () => {
-  const a = boot(); await wait(1000);
+  const a = boot({ 'fichas.ci.v1': seedStore() }); await wait(1000);
   assert.ok(a.d.getElementById('ci-root')); assert.match(a.d.getElementById('ci-root').textContent, /Category Intelligence/);
   assert.match(a.d.getElementById('ci-root').textContent, /no puede entrar a la tienda por su cuenta/, 'avisa que no consulta la tienda');
-  click(a, '[data-ci="seed"]'); await wait(100);
+  assert.equal(a.d.querySelector('[data-ci="seed"]'), null, 'ya no hay botón de caso de prueba');
   const rows = [...a.d.querySelectorAll('#ci-root tr[data-ciopen]')]; assert.equal(rows.length, 2);
-  assert.match(rows[0].textContent + rows[1].textContent, /caso de prueba/);
   rows[0].click(); await wait(100);
   assert.deepEqual([...a.d.querySelectorAll('[data-citab]')].map(b => b.textContent), ['Resumen', 'Análisis del catálogo', 'Productos y marcas', 'Arquitectura', 'Estrategia SEO', 'Contenidos', 'Auditoría', 'Rendimiento']);
   click(a, '[data-ci="run"]'); await wait(200);
@@ -39,7 +39,7 @@ test('CI UI: caso de Endocrinología completo (cargar, analizar, generar, audita
 });
 
 test('CI UI: lo guardado sobrevive a recargar y el módulo anterior de categorías sigue funcionando', { skip }, async () => {
-  const a = boot(); await wait(800); click(a, '[data-ci="seed"]'); await wait(50);
+  const a = boot({ 'fichas.ci.v1': seedStore() }); await wait(800);
   const saved = a.w.localStorage.getItem('fichas.ci.v1');
   const b = boot({ 'fichas.ci.v1': saved }); await wait(800);
   assert.equal(b.d.querySelectorAll('#ci-root tr[data-ciopen]').length, 2);
@@ -69,4 +69,11 @@ test('CI UI: asignar a mano los productos de la herramienta a una categoría', {
   const rec = store(a).cats.k1; assert.deepEqual(rec.products, ['A2']); assert.deepEqual(rec.exclude, ['A3']);
   assert.match(a.d.getElementById('ci-body').textContent, /Metformina/); assert.deepEqual(a.errors, []);
   assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'))[2].v.categoria, 'Endocrinología', 'la ficha no cambia');
+});
+
+test('CI UI: las categorías de prueba que ya estaban guardadas se borran al abrir', { skip }, async () => {
+  const CIm = require('../js/ci.js'), st = CIm.empty(); CIm.seedCase(st);
+  const a = boot({ 'fichas.ci.v1': JSON.stringify(st) }); await wait(1000);
+  assert.equal(a.d.querySelectorAll('#ci-root tr[data-ciopen]').length, 0);
+  assert.deepEqual(store(a).extraCats, []); assert.deepEqual(a.errors, []);
 });
