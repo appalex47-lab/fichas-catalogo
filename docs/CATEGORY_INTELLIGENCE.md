@@ -148,3 +148,12 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - **Palabras clave propias:** van primero, marcadas «ingresada por ti», sin volumen. La primera es la palabra principal de la categoría si no fijas otra.
 - **«Qué incluye» opcional:** sin él, la apertura de la descripción larga se arma con las subcategorías o, si no hay, con las marcas más buscadas. Ya no deja la categoría «con avisos».
 - **Un archivo nuevo de Search Console reemplaza al anterior** de esa categoría; así un periodo que se traslapa no duplica clics ni impresiones.
+
+## Persistencia de los datos de rendimiento (v48.12)
+
+- Las 30 000 filas que se conservan por categoría pesan unos 6.8 MB como texto, más que el límite de localStorage (≈5 MB). Hasta la v48.11 esa escritura fallaba y los datos se perdían al recargar.
+- Ahora se guardan en **IndexedDB** (módulo `js/ci-store.js`, base `fichas-ci`, almacén `perf`, una entrada por categoría; es, junto con `knowledge-db.js`, el único módulo que toca IndexedDB) en forma compacta (listas de valores). Si el navegador no tiene IndexedDB o falla, se intenta localStorage con el mismo formato compacto.
+- Lo que había en la clave anterior `fichas.ci.perf.v1` se migra solo a IndexedDB al abrir.
+- El panel «Información cargada» del editor dice si quedó «Guardado en este navegador (IndexedDB/localStorage)», «Guardando…» o **«No se pudo guardar»**.
+- Los datos viven en el navegador donde se cargaron; no se sincronizan con Supabase.
+- Probado en Chromium con un archivo de 99 000 filas (importar y recargar).

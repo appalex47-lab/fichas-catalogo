@@ -12,11 +12,33 @@ const rd = (k, d) => { try { const x = localStorage.getItem(k); return x ? JSON.
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const $ = (s, r) => (r || host).querySelector(s);
 const note = (m, t) => host.__api && host.__api.notify && host.__api.notify(m, t);
-let perfDirty = false;
-const KEYPERF = 'fichas.ci.perf.v1';
+let perfDirty = false, perfLoaded = true;
+const KEYPERF = 'fichas.ci.perf.v1', perfState = {};
+/* Los datos de rendimiento son miles de filas: van en IndexedDB (cientos de MB) y en forma compacta; localStorage (≈5 MB) solo si no hay IndexedDB. */
+const COLS = ['query', 'page', 'clicks', 'impressions', 'ctr', 'position', 'sessions', 'date'];
+const packPerf = rows => ({ v: 2, c: COLS, r: rows.map(r => COLS.map(k => r[k] == null ? null : r[k])) });
+const unpackPerf = (p, id) => Array.isArray(p) ? p : (p && Array.isArray(p.r) ? p.r.map(a => { const o = { catId: id }; COLS.forEach((k, i) => { o[k] = a[i]; }); return o; }) : []);
+const Store = root.FichasCIStore || { available: () => false };
+const hasIdb = () => Store.available();
+const refreshEditor = () => { if (host && host.__api && host.__api.refreshEditor) host.__api.refreshEditor(); };
+async function persistPerf() {
+  const ids = Object.keys(st.cats), con = ids.filter(id => st.cats[id].perf.length);
+  con.forEach(id => { perfState[id] = { ok: null, medio: '' }; });
+  if (hasIdb()) {
+    try {
+      await Store.write(Object.fromEntries(con.map(id => [id, packPerf(st.cats[id].perf)])), perfLoaded ? ids.filter(id => !st.cats[id].perf.length) : []);
+      con.forEach(id => { perfState[id] = { ok: true, medio: 'este navegador (IndexedDB)' }; }); try { localStorage.removeItem(KEYPERF); } catch (e) { /* nada */ }
+      return refreshEditor();
+    } catch (e) { /* si IndexedDB falla se intenta localStorage */ }
+  }
+  const ok = wr(KEYPERF, Object.fromEntries(con.map(id => [id, packPerf(st.cats[id].perf)])));
+  con.forEach(id => { perfState[id] = { ok, medio: ok ? 'este navegador (localStorage)' : '' }; });
+  if (!ok) note('Los datos de rendimiento no caben en el almacenamiento del navegador: se usarán mientras la página siga abierta. Vuelve a cargar el archivo después de recargar.', 'warn');
+  refreshEditor();
+}
 const save = () => {
   const light = { ...st, cats: Object.fromEntries(Object.entries(st.cats).map(([id, r]) => [id, { ...r, perf: [] }])) };
-  if (perfDirty) { perfDirty = false; const pm = Object.fromEntries(Object.entries(st.cats).filter(([, r]) => r.perf.length).map(([id, r]) => [id, r.perf])); if (!wr(KEYPERF, pm)) note('Los datos de rendimiento son muy grandes para guardarlos en el navegador: se usarán mientras la página siga abierta. Vuelve a importarlos después de recargar.', 'warn'); }
+  if (perfDirty) { perfDirty = false; persistPerf(); }
   if (!wr(KEY, light)) note('No se pudo guardar Category Intelligence: el almacenamiento del navegador está lleno. Descarga un respaldo.', 'warn'); };
 const cats = () => [...(host.__api.getCats() || []), ...st.extraCats];
 const catOf = id => cats().find(c => c.id === id);
@@ -245,7 +267,11 @@ function init(api) {
   host.__api = api; st = CI.normalize(rd(KEY, null)); csv = rd(KEYCAT, []) || [];
   const demoIds = st.extraCats.filter(x => x.demo).map(x => x.id); if (demoIds.length) { st.extraCats = st.extraCats.filter(x => !x.demo); demoIds.forEach(id => delete st.cats[id]); st.ref = []; save(); }
   Object.values(st.cats).forEach(r => { r.arch = (r.arch || []).filter(x => x.manual || x.estado !== 'propuesta'); });
-  const pm = rd(KEYPERF, {}) || {}; Object.entries(pm).forEach(([id, rows]) => { if (st.cats[id] && Array.isArray(rows)) st.cats[id].perf = rows; });
+  const pm = rd(KEYPERF, {}) || {}; Object.entries(pm).forEach(([id, v]) => { if (st.cats[id]) { st.cats[id].perf = unpackPerf(v, id); if (st.cats[id].perf.length) perfState[id] = { ok: true, medio: 'este navegador (localStorage)' }; } });
+  if (hasIdb()) {
+    perfLoaded = false;
+    Store.readAll().then(all => { Object.entries(all).forEach(([id, v]) => { const r = st.cats[id]; if (r && !r.perf.length) { r.perf = unpackPerf(v, id); if (r.perf.length) perfState[id] = { ok: true, medio: 'este navegador (IndexedDB)' }; } }); perfLoaded = true; if (Object.keys(pm).length) { perfDirty = true; save(); } render(); refreshEditor(); }).catch(() => { perfLoaded = true; });
+  }
   host.addEventListener('click', onClick); host.addEventListener('change', onChange);
   render();
 }
@@ -263,6 +289,6 @@ async function importFor(cat, file) { if (!host || !cat || !file) return; return
 /* Catálogo de la tienda (CSV): se carga desde la sección Categorías. */
 function importCatalogFile(file) { if (!host || !file) return; return readText(file).then(x => { const r = CI.importCatalog(x); if (r.error) return note(r.error, 'warn'); csv = r.rows; if (!wr(KEYCAT, csv)) note('El catálogo es muy grande para guardarlo en el navegador; se usará mientras la página siga abierta.', 'warn'); note(`Catálogo importado: ${csv.length} productos.`); render(); }); }
 /* Qué hay cargado de una categoría (para el editor). */
-function dataSummary(id) { const c = catOf(id), rec = st.cats[id]; if (!c || !rec) return null; const s = CI.perfSummary(rec), b = CI.buildBrief(c, rec, analysis(c)); return { ...s, conMatch: b.delTema.length, propias: rec.kws.filter(k => k.fuente === CI.FUENTE_PROPIA).length, subcategorias: rec.arch.length }; }
+function dataSummary(id) { const c = catOf(id), rec = st.cats[id]; if (!c || !rec) return null; const s = CI.perfSummary(rec), b = CI.buildBrief(c, rec, analysis(c)); return { ...s, conMatch: b.delTema.length, propias: rec.kws.filter(k => k.fuente === CI.FUENTE_PROPIA).length, subcategorias: rec.arch.length, guardado: rec.perf.length ? (perfState[id] || { ok: false, medio: '' }) : null }; }
 root.FichasCIUI = { init, render, importFor, importCatalogFile, dataSummary, open: openCat, status: statusOf, _state: () => st };
 })(typeof self !== 'undefined' ? self : this);
