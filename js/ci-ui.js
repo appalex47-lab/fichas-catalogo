@@ -110,7 +110,7 @@ function tabAuditoria(c, rec) {
   <h3>Comprobaciones superadas (${a.ok.length})</h3><p class="hint">${esc(a.ok.join(', '))}</p>`;
 }
 function tabRendimiento(c, rec) {
-  const p = CI.performance(c, rec, { from: ui.from, to: ui.to, gran: ui.gran, compareFrom: ui.cFrom, compareTo: ui.cTo });
+  const p = CI.performance(c, rec, { from: ui.from, to: ui.to, gran: ui.gran, compareFrom: ui.cFrom, compareTo: ui.cTo, dupName: cats().some(o => o.id !== c.id && CI.fold(o.nombre) === CI.fold(c.nombre)) });
   const ctl = `<div class="actions"><label class="btn btn--quiet" for="ci-csv-perf">Importar CSV de Search Console o GA4</label><input type="file" id="ci-csv-perf" accept=".csv,text/csv" hidden></div>
   <div class="lote-search"><label class="hint" for="ci-from">Desde</label><input type="date" id="ci-from" data-ciset="from" value="${esc(ui.from)}"><label class="hint" for="ci-to">Hasta</label><input type="date" id="ci-to" data-ciset="to" value="${esc(ui.to)}"><label class="hint" for="ci-gran">Por</label><select id="ci-gran" data-ciset="gran">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([k, l]) => `<option value="${k}"${ui.gran === k ? ' selected' : ''}>${l}</option>`).join('')}</select><label class="hint" for="ci-cfrom">Comparar con</label><input type="date" id="ci-cfrom" data-ciset="cFrom" value="${esc(ui.cFrom)}"><input type="date" id="ci-cto" data-ciset="cTo" value="${esc(ui.cTo)}" aria-label="Fin del periodo de comparación"></div>`;
   if (p.vacio) return ctl + `<p class="empty-state">${esc(p.nota)}</p><p class="hint">Search Console y GA4 no están conectados: la conexión directa necesita una cuenta de servicio o un backend, que esta app estática no tiene (ver documentación). Mientras tanto se importan los informes exportados en CSV.</p>`;
@@ -130,6 +130,8 @@ function workspace(c) {
 function render() {
   if (!host) return;
   const c = ui.sel && catOf(ui.sel);
+  if (c && ui.scope !== 'cat' && !CI.get(st, c.id).arch.some(s => s.id === ui.scope && s.estado !== 'rechazada')) ui.scope = 'cat';
+  if (ui.sel && !c) ui.sel = '';
   host.innerHTML = `<h3 id="h-ci" style="margin:18px 0 4px">Category Intelligence</h3><p class="sub" style="margin:0 0 10px">Analiza el catálogo de una categoría, diseña sus subcategorías, define la estrategia SEO, genera cada contenido por separado, audítalo y da seguimiento a su rendimiento. No inventa datos: lo que no se consultó dice «${SD}».</p>${c ? workspace(c) : home()}`;
 }
 
@@ -178,13 +180,15 @@ function onClick(e) {
   if (a === 'exp-del-all') return dl('entregables-con-pendientes.csv', CI.csvDeliverables(rec, { incluirPendientes: true }), 'text/csv;charset=utf-8');
   if (a === 'exp-audit') return dl('auditoria.json', JSON.stringify(rec.audit, null, 1), 'application/json');
 }
+/* Una fila por consulta: suma clics e impresiones de todas las fechas y páginas, y pondera la posición por impresiones. */
+function aggregate(rows) { const m = new Map(); rows.filter(r => r.query).forEach(r => { const q = m.get(r.query) || { query: r.query, clicks: 0, impressions: 0, pw: 0, w: 0, hasPos: false }; q.clicks += r.clicks || 0; q.impressions += r.impressions || 0; if (r.position != null) { q.pw += r.position * (r.impressions || 1); q.w += r.impressions || 1; } m.set(r.query, q); }); return [...m.values()].map(q => ({ query: q.query, clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? Math.round(q.clicks / q.impressions * 10000) / 100 : null, position: q.w ? Math.round(q.pw / q.w * 10) / 10 : null })); }
 function onChange(e) {
   const t = e.target, c = ui.sel && catOf(ui.sel), rec = c && CI.get(st, c.id);
   const file = t.files && t.files[0];
   if (t.id === 'ci-csv-cat' && file) return readText(file).then(x => { const r = CI.importCatalog(x); if (r.error) return note(r.error, 'warn'); csv = r.rows; if (!wr(KEYCAT, csv)) note('El catálogo es muy grande para guardarlo en el navegador; se usará mientras la página siga abierta.', 'warn'); note(`Catálogo importado: ${csv.length} productos.`); render(); });
   if (t.id === 'ci-restore' && file) return readText(file).then(x => { try { const j = JSON.parse(x); if (j.schema !== 'fichas.ci.backup.v1') throw new Error('x'); st = CI.normalize(j.ci); csv = Array.isArray(j.catalogoCsv) ? j.catalogoCsv : []; save(); wr(KEYCAT, csv); note('Respaldo restaurado.'); render(); } catch (err) { note('Ese archivo no es un respaldo de Category Intelligence.', 'warn'); } });
   if (!c) return;
-  if (t.id === 'ci-csv-gsc' || t.id === 'ci-csv-perf') return file && readText(file).then(x => { const r = CI.importPerf(x); if (r.error) return note(r.error, 'warn'); rec.perf = [...rec.perf, ...r.rows]; if (t.id === 'ci-csv-gsc') CI.mergeKeywords(rec, r.rows.filter(q => q.query).map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, tendencia: null, fecha: q.date || ts().slice(0, 10), intencion: CI.classifyIntent(q.query, { marcas: analysis(c).marcas, principios: analysis(c).principios, nombre: c.nombre }), categoria: c.nombre, confianza: 'alta' }))); save(); note(`Importadas ${r.rows.length} filas.`); render(); });
+  if (t.id === 'ci-csv-gsc' || t.id === 'ci-csv-perf') return file && readText(file).then(x => { const r = CI.importPerf(x); if (r.error) return note(r.error, 'warn'); rec.perf = [...rec.perf, ...r.rows.map(x => ({ ...x, catId: c.id }))]; if (t.id === 'ci-csv-gsc') CI.mergeKeywords(rec, aggregate(r.rows).map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, tendencia: null, fecha: ts().slice(0, 10), intencion: CI.classifyIntent(q.query, { marcas: analysis(c).marcas, principios: analysis(c).principios, nombre: c.nombre }), categoria: c.nombre, confianza: 'alta' }))); save(); note(`Importadas ${r.rows.length} filas.`); render(); });
   const k = t.dataset.ciset; if (!k) return;
   if (k === 'pub') { rec.publish = { estado: t.value, fecha: ts().slice(0, 10) }; save(); }
   else if (k === 'kw-main') { rec.brief.principal = t.value.trim(); save(); }

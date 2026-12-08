@@ -46,7 +46,15 @@ function normalize(x) {
   if (!x || typeof x !== 'object') return out;
   if (Array.isArray(x.ref)) out.ref = x.ref.filter(r => r && r.marca);
   if (Array.isArray(x.extraCats)) out.extraCats = x.extraCats.filter(c => c && c.id && c.nombre);
-  Object.entries(x.cats || {}).forEach(([id, c]) => { if (c && typeof c === 'object') out.cats[id] = { ...emptyCat(), ...c, brief: { ...emptyCat().brief, ...(c.brief || {}) }, publish: { ...emptyCat().publish, ...(c.publish || {}) } }; });
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  Object.entries(isObj(x.cats) ? x.cats : {}).forEach(([id, c]) => {
+    if (!isObj(c)) return; const e = emptyCat(), r = { ...e, ...c };
+    ['arch', 'kws', 'products', 'extra', 'perf'].forEach(k => { r[k] = Array.isArray(c[k]) ? c[k].filter(i => i && typeof i === 'object' || (k === 'products' && typeof i === 'string')) : []; });
+    r.arch = r.arch.map(a => ({ productos: [], marcas: [], principios: [], kws: [], ...a }));
+    r.deliverables = {}; Object.entries(isObj(c.deliverables) ? c.deliverables : {}).forEach(([k, d]) => { if (isObj(d) && Array.isArray(d.versions)) r.deliverables[k] = { ...d, versions: d.versions.filter(v => v && typeof v === 'object' && 'value' in v) }; });
+    r.brief = { ...e.brief, ...(isObj(c.brief) ? c.brief : {}) }; if (!Array.isArray(r.brief.secundarias)) r.brief.secundarias = [];
+    r.publish = { ...e.publish, ...(isObj(c.publish) ? c.publish : {}) }; r.audit = isObj(c.audit) && Array.isArray(c.audit.criticos) && Array.isArray(c.audit.avisos) ? c.audit : null;
+    out.cats[id] = r; });
   return out;
 }
 const get = (st, id) => st.cats[id] || (st.cats[id] = emptyCat());
@@ -98,21 +106,21 @@ function relevance(products) {
 function analyze(cat, rec, ctx) {
   ctx = ctx || {};
   const products = gatherProducts(cat, rec, ctx.items, ctx.csv);
-  const rel = relations(products, ctx.ref);
+  const rel = relations(products, cat.demo ? ctx.ref : []);
   const marcas = uniq(products.map(p => p.marca)), principios = uniq(products.flatMap(p => String(p.principio || '').split(/\s*[,;+\/]\s*/).map(clean)));
   const dupes = []; const bySku = {}; products.forEach(p => { const k = fold(p.sku); if (k) (bySku[k] = bySku[k] || []).push(p); }); Object.values(bySku).forEach(a => { if (a.length > 1) dupes.push(a[0].sku); });
   const disp = { disponible: 0, enHerramienta: 0, noConfirmada: 0, descontinuado: 0 };
   products.forEach(p => { const d = fold(p.disponibilidad); if (/^disponible/.test(d)) disp.disponible++; else if (/descontinu/.test(d)) disp.descontinuado++; else if (/herramienta/.test(d)) disp.enHerramienta++; else disp.noConfirmada++; });
   const otras = (ctx.otherCats || []).filter(c => c.id !== cat.id);
   const compartidos = [];
-  otras.forEach(o => { const ps = gatherProducts(o, get(ctx.state || empty(), o.id), ctx.items, ctx.csv); products.forEach(p => { if (ps.some(q => fold(q.sku || q.marca) === fold(p.sku || p.marca))) compartidos.push({ producto: p.nombre || p.marca, con: o.nombre }); }); });
+  otras.forEach(o => { const ps = gatherProducts(o, ((ctx.state || empty()).cats[o.id]) || emptyCat(), ctx.items, ctx.csv); products.forEach(p => { if (ps.some(q => fold(q.sku || q.marca) === fold(p.sku || p.marca))) compartidos.push({ producto: p.nombre || p.marca, con: o.nombre }); }); });
   const problemas = [];
   if (!products.length) problemas.push({ nivel: 'critico', msg: 'No se encontraron productos para esta categoría. Importa el catálogo de la tienda o asigna productos.' });
   if (dupes.length) problemas.push({ nivel: 'critico', msg: `SKU repetidos: ${dupes.join(', ')}.` });
   rel.filter(r => r.conflicto).forEach(r => problemas.push({ nivel: 'posible', msg: `«${r.marca}» aparece con principios distintos según la fuente.` }));
   products.filter(p => !p.marca).forEach(p => problemas.push({ nivel: 'posible', msg: `Producto sin marca: ${p.nombre || p.sku}.` }));
   if (compartidos.length) problemas.push({ nivel: 'posible', msg: `Productos compartidos con otra categoría: ${uniq(compartidos.map(c => `${c.producto} (${c.con})`)).join(', ')}.` });
-  return { products, marcas, principios, relaciones: rel, relevancia: relevance(products), disponibilidad: disp, compartidos, problemas, subExistentes: Cat ? Cat.key && [] : [] };
+  return { products, marcas, principios, relaciones: rel, relevancia: relevance(products), disponibilidad: disp, compartidos, problemas };
 }
 
 /* ---------- ETAPA 2: ARQUITECTURA ---------- */
@@ -121,7 +129,7 @@ const newId = (pre, n) => pre + '-' + slug(n);
 function proposeArchitecture(cat, analysis, existing) {
   const buckets = new Map(), sinAsignar = [];
   analysis.products.forEach(p => {
-    const g = grupoDe(p) || (p.principio ? null : null);
+    const g = grupoDe(p);
     if (!g) { sinAsignar.push(p); return; }
     (buckets.get(g.id) || buckets.set(g.id, { g, ps: [] }).get(g.id)).ps.push(p);
   });
@@ -249,7 +257,7 @@ function genFaq(cat, rec, analysis, brief, scope, tienda, h) {
 }
 const GEN = { metaTitle: genMetaTitle, metaDescription: genMetaDescription, short: genShort, long: genLong, faq: genFaq };
 const delivKey = (scope, kind) => (scope || 'cat') + ':' + kind;
-const textOf = (kind, v) => kind === 'faq' ? JSON.stringify(v) : String(v == null ? '' : v);
+const textOf = (kind, v) => Array.isArray(v) ? v.map(f => f && typeof f === 'object' ? `${f.q || ''} ${f.a || ''}` : String(f)).join(' ') : String(v == null ? '' : v);
 function current(rec, scope, kind) { const d = rec.deliverables[delivKey(scope, kind)]; return d && d.versions.length ? d.versions[d.versions.length - 1] : null; }
 /* Guarda una versión nueva sin perder las anteriores. Nada se aprueba solo. */
 function saveVersion(rec, scope, kind, value, meta) {
@@ -366,8 +374,10 @@ function periodOf(rows, from, to) { return rows.filter(r => !r.date || ((!from |
 function bucketKey(d, gran) { if (!d) return 'total'; if (gran === 'mes') return d.slice(0, 7); if (gran === 'semana') { const t = new Date(d + 'T00:00:00Z'); const day = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - day); return t.toISOString().slice(0, 10); } return d; }
 function performance(cat, rec, opts) {
   opts = opts || {};
-  const sub = fold(cat.url || ''), n = slug(cat.nombre);
-  const mine = (rec.perf || []).filter(r => !r.page || (sub && fold(r.page).includes(sub)) || fold(r.page).includes(n) || r.page === '' );
+  const url = fold(cat.url || ''), n = slug(cat.nombre), pad = slug(cat.padre || '');
+  const seg = p => fold(p).replace(/^https?:\/\/[^/]+/, '').split(/[\/?#]/).map(slug).filter(Boolean);
+  /* Lo importado dentro de esta categoría es suyo; lo que viene sin categoría se atribuye por la URL (o por el segmento de ruta con su nombre, y con el del padre si otra se llama igual). */
+  const mine = (rec.perf || []).filter(r => r.catId ? r.catId === cat.id : !!r.page && (url ? fold(r.page).includes(url) : (seg(r.page).includes(n) && (!opts.dupName || !pad || seg(r.page).includes(pad)))));
   if (!mine.length) return { vacio: true, nota: SIN_DATOS + '. Importa un CSV de Search Console o GA4 para ver el rendimiento.' };
   const rows = periodOf(mine, opts.from, opts.to), clicks = sum(rows, 'clicks'), imp = sum(rows, 'impressions');
   const pos = rows.filter(r => r.position != null && r.impressions); const posAvg = pos.length ? Math.round(pos.reduce((a, r) => a + r.position * r.impressions, 0) / (sum(pos, 'impressions') || 1) * 10) / 10 : null;

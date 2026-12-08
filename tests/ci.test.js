@@ -129,3 +129,21 @@ test('panel principal: cuenta categorías por estado', () => {
   st.cats[cats[0].id].publish.estado = 'publicada'; st.cats[cats[0].id].audit.criticos = []; assert.ok(CI.dashboard(cats, st).publicadas + CI.dashboard(cats, st).listas + CI.dashboard(cats, st).analizadas >= 1);
   assert.equal(CI.dashboard([{ id: 'n', nombre: 'Nueva' }], CI.empty()).pendientes, 1);
 });
+
+test('revisión: comparar FAQ detecta cambios; la referencia del encargo no se cuela en categorías reales; leer no escribe', () => {
+  const a = [{ q: 'P', a: 'uno' }], b = [{ q: 'P', a: 'dos' }]; assert.equal(CI.diff(a, b).igual, false); assert.deepEqual(CI.diff(a, b).agregadas, ['dos']);
+  const st = CI.empty(); CI.seedCase(st); const real = { id: 'real', nombre: 'Vitaminas' };
+  assert.equal(CI.analyze(real, CI.emptyCat(), { ref: st.ref, otherCats: [real, { id: 'o', nombre: 'Otra' }], state: st }).relaciones.length, 0);
+  assert.equal(Object.keys(st.cats).length, 2, 'analizar no crea registros de otras categorías');
+});
+test('revisión: el rendimiento se atribuye a la categoría correcta aunque dos se llamen igual', () => {
+  const rec = CI.emptyCat(), A = { id: 'a', nombre: 'Endocrinología', padre: 'Especialidades' }, B = { id: 'b', nombre: 'Endocrinología', padre: 'Medicamentos Generales' };
+  rec.perf = CI.importPerf('Consulta,Página,Clics,Impresiones\nx,https://t.mx/especialidades/endocrinologia,5,100\ny,https://t.mx/medicamentos-generales/endocrinologia,7,200\nz,https://t.mx/insulinas-otra,1,10').rows;
+  assert.equal(CI.performance(A, rec, { dupName: true }).clicks, 5); assert.equal(CI.performance(B, rec, { dupName: true }).clicks, 7);
+  assert.equal(CI.performance({ id: 'c', nombre: 'Insulinas' }, rec).vacio, true, 'un nombre corto no coincide con otra URL parecida');
+  const own = CI.emptyCat(); own.perf = [{ query: 'q', page: '', clicks: 3, impressions: 9, catId: 'c' }]; assert.equal(CI.performance({ id: 'c', nombre: 'Insulinas' }, own).clicks, 3); assert.equal(CI.performance({ id: 'd', nombre: 'Insulinas' }, own).vacio, true);
+});
+test('revisión: normalize tolera campos con tipos equivocados', () => {
+  const n = CI.normalize({ cats: { x: { arch: null, kws: 'no', deliverables: { 'cat:a': { versions: null }, 'cat:b': { versions: [{ value: 'v' }, null] } }, perf: {}, audit: { score: 5 } } }, extraCats: 'x' });
+  const r = n.cats.x; assert.deepEqual([r.arch, r.kws, r.perf], [[], [], []]); assert.equal(r.audit, null); assert.equal(Object.keys(r.deliverables).length, 1); assert.equal(CI.dashboard([{ id: 'x', nombre: 'X' }], n).rows.length, 1);
+});

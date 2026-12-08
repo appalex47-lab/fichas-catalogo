@@ -2,7 +2,7 @@
 
 Estado: **parcial**. Lo que funciona sin credenciales ni acceso a la tienda está implementado y probado. Lo que depende de ellas está preparado y declarado como pendiente. No se declara cumplimiento total.
 
-Resultado de la suite completa: 681 pruebas, 681 pasan (`npm test`). Verificación en navegador real (Chromium, 390, 820 y 1400 px): sin errores de consola, sin desbordes horizontales, todos los campos con etiqueta.
+Resultado de la suite completa: 684 pruebas, 684 pasan (`npm test`). Verificación en navegador real (Chromium, 390, 820 y 1400 px): sin errores de consola, sin desbordes horizontales, todos los campos con etiqueta.
 
 | # | Criterio | Resultado | Evidencia |
 |---|---|---|---|

@@ -3402,7 +3402,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 
 /* ---------- Categorías de la tienda ----------
  * Una categoría a la vez: se escribe qué incluye, se elige el tipo y se copia cada pieza. Lo guardado forma «Mis categorías». */
-const saveCats = () => store.set('fichas.categorias.v1', state.cats);
+const saveCats = () => { store.set('fichas.categorias.v1', state.cats); if (window.FichasCIUI) window.FichasCIUI.render(); };
 function cgInit() {
   if (!Cat) return;
   $('#cg-tipo').innerHTML = Object.entries(Cat.TIPOS).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');

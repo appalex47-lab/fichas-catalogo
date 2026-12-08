@@ -74,4 +74,4 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 
 ## Pruebas
 
-`npm test` (681 pruebas, incluidas las de regresión de toda la app). Las de este módulo: `node --test tests/ci.test.js tests/ci-dom.test.js`.
+`npm test` (684 pruebas, incluidas las de regresión de toda la app). Las de este módulo: `node --test tests/ci.test.js tests/ci-dom.test.js`.
