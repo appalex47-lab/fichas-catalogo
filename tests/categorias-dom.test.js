@@ -15,7 +15,7 @@ test('categorías: sin nombre pide escribirlo; con nombre remite a Category Inte
   type(a, 'cg-nombre', 'Gastroenterología');
   type(a, 'cg-incluye', 'medicamentos para el aparato digestivo');
   type(a, 'cg-subs', 'Antiácidos\nLaxantes | https://tienda.mx/laxantes');
-  assert.match(a.text('#cg-out'), /Textos de la categoría/); assert.match(a.text('#cg-out'), /Guarda la categoría para poder generar sus textos/);
+  assert.match(a.text('#cg-out'), /Información cargada/); assert.match(a.text('#cg-out'), /Guarda la categoría para cargar su información/);
   assert.equal(a.d.querySelector('#cg-out [data-cgci="open"]').disabled, true, 'sin guardar no se abre');
   assert.equal(a.d.querySelectorAll('#cg-out [data-cgcopy]').length, 0, 'los textos ya no se generan aquí');
   assert.deepEqual(a.errors, []);
@@ -34,7 +34,7 @@ test('categorías: guardar y abrir en Category Intelligence lleva al paso de tex
   const a = boot();
   type(a, 'cg-nombre', 'Analgésicos'); type(a, 'cg-incluye', 'medicamentos para el dolor'); type(a, 'cg-subs', 'Antiinflamatorios | https://t.mx/ai\nOpioides');
   a.d.getElementById('cg-save').click(); await wait(200);
-  assert.match(a.text('#cg-out'), /Todavía no se generan textos/);
+  assert.match(a.text('#cg-out'), /Sin datos de Search Console/);
   a.d.querySelector('#cg-out [data-cgci="open"]').click(); await wait(100);
   assert.equal(a.d.querySelector('[data-cistep="textos"]').getAttribute('aria-selected'), 'true');
   a.d.querySelector('[data-ci="run"]').click(); await wait(300);
@@ -92,10 +92,10 @@ test('categorías: la lista muestra el estado de cada una y los filtros cuentan'
   type(a, 'cg-nombre', 'Gastroenterología'); type(a, 'cg-incluye', 'medicamentos para el aparato digestivo y la digestión de adultos en distintas presentaciones de uso común en farmacia');
   a.d.getElementById('cg-save').click();
   const estado = nombre => a.text(`#cg-list tr:has(b)`) && [...a.d.querySelectorAll('#cg-list tbody tr')].find(r => r.textContent.includes(nombre)).querySelector('.status').textContent.trim();
-  assert.equal(estado('Analgésicos'), 'Con avisos', 'sin «Qué incluye» hay avisos');
+  assert.equal(estado('Analgésicos'), 'Lista', '«Qué incluye» es opcional: sin él no hay avisos');
   assert.match(a.text('#cg-filters'), /Todas \(2\)/);
-  assert.match(a.text('#cg-filters'), /Con avisos \(1\)/, 'un texto corto solo informa y no deja la categoría con avisos');
-  assert.match(a.text('#cg-filters'), /Listas \(1\)/);
+  assert.match(a.text('#cg-filters'), /Con avisos \(0\)/);
+  assert.match(a.text('#cg-filters'), /Listas \(2\)/);
   a.d.querySelector('#cg-filters [data-cgfilter="c"]').click();
   assert.match(a.text('#cg-list'), /Ninguna categoría coincide/);
   a.d.querySelector('#cg-filters [data-cgfilter="todas"]').click();

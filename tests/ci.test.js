@@ -296,3 +296,18 @@ test('v48.10: las subcategorías del editor se reflejan sin perder lo ya generad
   assert.equal(CI.syncSubs(rec, cat, [{ nombre: 'Insulinas', url: 'https://t.mx/nueva' }, { nombre: 'Insulinas', url: '' }]), true);
   assert.deepEqual(rec.arch.map(x => [x.nombre, x.url, x.desc]), [['Insulinas', 'https://t.mx/nueva', 'texto propio']], 'quita las que ya no están y no repite');
 });
+
+test('v48.11: palabras clave propias, apertura sin «Qué incluye» y resumen de lo cargado', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Insulinas', padre: 'Endocrinología' }, rec = CI.get(st, 'x');
+  assert.equal(CI.syncKws(rec, cat, ['insulinas', ' medicamentos para la diabetes ', 'insulinas']), true);
+  assert.equal(CI.syncKws(rec, cat, ['insulinas', 'medicamentos para la diabetes']), false);
+  assert.deepEqual(rec.kws.map(k => [k.term, k.fuente, k.impresiones]), [['insulinas', 'ingresada por ti', null], ['medicamentos para la diabetes', 'ingresada por ti', null]], 'sin volumen inventado');
+  rec.extra = [['Lantus', 'insulina glargina']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Insulinas', fuente: 'tienda', disponibilidad: '', url: '' }));
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
+  const b = CI.buildBrief(cat, rec, an); assert.equal(b.principal, 'insulinas'); assert.ok(b.secundarias.includes('medicamentos para la diabetes'));
+  CI.syncSubs(rec, cat, [{ nombre: 'Basales', url: '' }, { nombre: 'Rápidas', url: '' }]);
+  CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: [cat] });
+  assert.match(CI.current(rec, 'cat', 'long').value, /^<p>Insulinas en FarmaX: incluye basales y rápidas\./, 'sin «Qué incluye» se arma con las subcategorías');
+  rec.perf = [['mounjaro precio', 'https://t.mx/a', '2026-01-02'], ['saxenda', 'https://t.mx/b', '2026-03-05']].map(([query, page, date]) => ({ query, page, clicks: 1, impressions: 10, ctr: 10, position: 5, sessions: null, date, catId: 'x' }));
+  assert.deepEqual(CI.perfSummary(rec), { filas: 2, desde: '2026-01-02', hasta: '2026-03-05', consultas: 2, paginas: 2 });
+});

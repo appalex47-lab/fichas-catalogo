@@ -140,3 +140,11 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 - Los cinco textos (meta title, meta description, descripción corta, larga y preguntas) se generan solo en Category Intelligence. El editor de «Nueva categoría» ya no los genera: muestra cuántos hay, cuántos están aprobados, la puntuación y el botón «Abrir en Category Intelligence», que lleva al paso de textos.
 - Las subcategorías se escriben solo en el campo «Subcategorías» del editor (`nombre | URL`, una por línea). Category Intelligence las refleja, las muestra de solo lectura y las usa como enlaces en la descripción larga.
 - Del generador anterior se conserva el estado de la lista (con avisos, lista, cargada a Magento) y el aviso de categorías muy parecidas, que se calculan con lo que escribes en el editor.
+
+## Captura en el editor, resultados en Category Intelligence (v48.11)
+
+- **Editor de «Nueva categoría» = información en crudo:** nombre, categoría padre, descriptor, tipo, «Qué incluye» (opcional), palabras clave propias, subcategorías con URL y el CSV de Search Console. También el botón «Importar catálogo de la tienda (CSV)», en la barra de la sección. Muestra qué quedó cargado: filas, fechas, consultas, páginas y cuántas consultas hacen match con tus productos.
+- **Category Intelligence = resultados:** ya no tiene botones de importar datos. Los cinco textos solo se ven ahí.
+- **Palabras clave propias:** van primero, marcadas «ingresada por ti», sin volumen. La primera es la palabra principal de la categoría si no fijas otra.
+- **«Qué incluye» opcional:** sin él, la apertura de la descripción larga se arma con las subcategorías o, si no hay, con las marcas más buscadas. Ya no deja la categoría «con avisos».
+- **Un archivo nuevo de Search Console reemplaza al anterior** de esa categoría; así un periodo que se traslapa no duplica clics ni impresiones.

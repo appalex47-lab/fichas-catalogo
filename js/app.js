@@ -162,7 +162,7 @@ const state = {
   state.plat = 'magento';
   state.cats = store.get('fichas.categorias.v1', []);
   if (!Array.isArray(state.cats)) state.cats = [];
-  state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; state.cgFilter = 'todas';
+  state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', kws: '', subs: '' }; state.cgManual = false; state.cgOpen = true; state.cgFilter = 'todas';
   state.dic = { marcas: '', principios: '', labs: '', pos: false, ...(store.get('fichas.dic.v1', null) || {}) };
 }
 Object.assign(state, { dirty: false, changes: [], fOpen: {}, histOpen: false, loteOpen: new Set(), gotos: [], metaRev: 0, _baseSig: '', _prevV: {}, _lastAssess: null, _assessKey: '' });
@@ -3411,12 +3411,13 @@ function cgInit() {
 }
 function cgFill() {
   const c = state.cg;
-  $('#cg-nombre').value = c.nombre; $('#cg-padre').value = c.padre; { const d = $('#cg-descriptor'); if (d) d.value = c.descriptor || ''; } $('#cg-tipo').value = c.tipo; $('#cg-incluye').value = c.incluye; $('#cg-subs').value = c.subs;
+  $('#cg-nombre').value = c.nombre; $('#cg-padre').value = c.padre; { const d = $('#cg-descriptor'); if (d) d.value = c.descriptor || ''; } $('#cg-tipo').value = c.tipo; $('#cg-incluye').value = c.incluye; $('#cg-subs').value = c.subs; { const k = $('#cg-kws'); if (k) k.value = c.kws || ''; }
 }
 const cgData = () => ({ ...state.cg, tienda: state.meta.tienda });
 const cgSig = c => UX.hash(JSON.stringify([c.nombre, c.padre, c.tipo, c.incluye, c.subs, state.meta.tienda]));
 /* Avisos que cuentan para el estado: lo informativo (como un texto corto) no la deja «con avisos», salvo que falte «Qué incluye». */
-const cgWarns = c => Cat.build({ ...c, tienda: state.meta.tienda }).warnings.filter(w => w.level !== 'info' || w.code === 'sin-incluye');
+const CG_SALIDA = ['meta-title', 'meta-desc', 'texto-corto', 'sin-incluye'];
+const cgWarns = c => Cat.build({ ...c, tienda: state.meta.tienda }).warnings.filter(w => w.level !== 'info' && !CG_SALIDA.includes(w.code));
 /* Estado de una categoría guardada: cargada, cambió después de cargar, con avisos o lista. */
 function cgState(c) {
   if (c.cargada) return c.cargadaSig === cgSig(c) ? 'c' : 'x';
@@ -3435,7 +3436,7 @@ function renderCgEditor() {
 }
 function cgOpenById(id) {
   const c = state.cats.find(x => x.id === id); if (!c) return false;
-  state.cg = { id: c.id, nombre: c.nombre, padre: c.padre || '', descriptor: c.descriptor || '', tipo: c.tipo || 'otro', incluye: c.incluye || '', subs: c.subs || '' }; state.cgManual = true; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); if (!drawerMode()) scrollToEl($('#cg-editor')); return true;
+  state.cg = { id: c.id, nombre: c.nombre, padre: c.padre || '', descriptor: c.descriptor || '', tipo: c.tipo || 'otro', incluye: c.incluye || '', kws: c.kws || '', subs: c.subs || '' }; state.cgManual = true; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); if (!drawerMode()) scrollToEl($('#cg-editor')); return true;
 }
 function renderCgOut() {
   const box = $('#cg-out'); if (!box || !Cat) return;
@@ -3443,12 +3444,14 @@ function renderCgOut() {
   const o = Cat.build(cgData());
   if (!state.cg.nombre.trim()) { box.innerHTML = '<div class="empty-state"><p><strong>Escribe el nombre de la categoría.</strong></p><p class="hint">Aquí verás las cinco piezas, cada una con su botón para copiar.</p></div>'; return; }
   const k = Cat.key(state.cg), twin = state.cats.filter(c => Cat.key(c) !== k).map(c => ({ c, s: Cat.similarity(Cat.build({ ...c, tienda: state.meta.tienda }).textoLargo, o.textoLargo) })).sort((a, b) => b.s - a.s)[0];
-  const warns = o.warnings.slice();
+  const warns = o.warnings.filter(w => !CG_SALIDA.includes(w.code));
   if (twin && twin.s >= 0.8) warns.push({ level: 'warning', msg: `Se parece mucho a «${twin.c.nombre}» (${Math.round(twin.s * 100)} %). Las guías de SEO advierten de contenido repetido entre categorías.` });
+  const ds = window.FichasCIUI && window.FichasCIUI.dataSummary && state.cg.id ? window.FichasCIUI.dataSummary(state.cg.id) : null;
+  const datos = !state.cg.id ? '<p class="hint">Guarda la categoría para cargar su información.</p>' : (ds && ds.filas ? `<ul><li>Search Console: <b>${ds.filas.toLocaleString('es-MX')}</b> filas${ds.desde ? ` del ${esc(ds.desde)} al ${esc(ds.hasta)}` : ''}.</li><li><b>${ds.consultas.toLocaleString('es-MX')}</b> consultas distintas y <b>${ds.paginas.toLocaleString('es-MX')}</b> páginas.</li><li><b>${ds.conMatch.toLocaleString('es-MX')}</b> consultas hacen match con tus productos.</li></ul>` : '<p class="hint">Sin datos de Search Console: carga el CSV en el primer campo del editor.</p>') + (ds ? `<p class="hint">Palabras clave propias: ${ds.propias} · Subcategorías: ${ds.subcategorias}.</p>` : '');
   const stc = window.FichasCIUI && window.FichasCIUI.status && state.cg.id ? window.FichasCIUI.status(state.cg.id) : null;
-  const estado = !state.cg.id ? '<p class="hint">Guarda la categoría para poder generar sus textos.</p>' : (stc && stc.generados ? `<p>Textos generados: <b>${stc.generados} de ${stc.total}</b> · aprobados: <b>${stc.aprobados}</b>${stc.score == null ? '' : ` · puntuación: <b>${stc.score}/100</b>`}.</p>` : '<p class="hint">Todavía no se generan textos para esta categoría.</p>') + (stc && stc.datos ? `<p class="hint">Datos de Search Console cargados: ${stc.datos} filas.</p>` : '<p class="hint">Sin datos de Search Console: los textos usarán solo el catálogo.</p>');
+  const estado = datos + (stc && stc.generados ? `<p>Textos generados: <b>${stc.generados} de ${stc.total}</b> · aprobados: <b>${stc.aprobados}</b>${stc.score == null ? '' : ` · puntuación: <b>${stc.score}/100</b>`}.</p>` : '');
   box.innerHTML = (warns.length ? `<div class="note note--${warns.some(w => w.level === 'error') ? 'warn' : 'info'}"><ul>${warns.map(w => `<li>${esc(w.msg)}</li>`).join('')}</ul></div>` : '<div class="note note--ok"><p>Sin avisos.</p></div>')
-    + `<div class="cg-piece cg-ci"><h3>Textos de la categoría</h3><p class="hint">El meta title, la meta description, la descripción corta, la larga y las preguntas frecuentes se generan, revisan, aprueban y copian en Category Intelligence, con los datos de Search Console.</p>${estado}<div class="actions"><button type="button" class="btn btn--primary" data-cgci="open"${state.cg.id ? '' : ' disabled'}>Abrir en Category Intelligence</button></div></div>`;
+    + `<div class="cg-piece cg-ci"><h3>Información cargada</h3><p class="hint">Aquí solo se captura información en crudo. El meta title, la meta description, la descripción corta, la larga y las preguntas frecuentes se arman, revisan, aprueban y copian en Category Intelligence.</p>${estado}<div class="actions"><button type="button" class="btn btn--primary" data-cgci="open"${state.cg.id ? '' : ' disabled'}>Abrir en Category Intelligence</button></div></div>`;
   state._cgOut = o;
 }
 function renderCgList() {
@@ -3465,9 +3468,10 @@ function renderCgList() {
     return `<tr class="click${state.cg.id === c.id && state.cgOpen ? ' sel' : ''}" data-cgid="${esc(c.id)}"><td data-label="Categoría">${esc(c.padre ? c.padre + ' › ' : '')}<b>${esc(c.nombre)}</b></td><td data-label="Tipo">${esc((Cat.TIPOS[c.tipo] || Cat.TIPOS.otro).label)}</td><td data-label="Estado"><span class="status status--${CG_STATE[st][0]}"><span class="sdot" aria-hidden="true"></span> ${esc(CG_STATE[st][1])}</span></td><td data-label="Avisos">${w.length ? esc(w[0].msg.length > 60 ? w[0].msg.slice(0, 59) + '…' : w[0].msg) + (w.length > 1 ? ` (+${w.length - 1})` : '') : '—'}</td><td class="ops"><button type="button" class="btn btn--quiet" data-cgopen="${esc(c.id)}">Abrir</button><button type="button" class="btn btn--quiet" data-cgdel="${esc(c.id)}">Quitar</button></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
+document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'cg-catalog' && t.files && t.files[0] && window.FichasCIUI && window.FichasCIUI.importCatalogFile) { window.FichasCIUI.importCatalogFile(t.files[0]); t.value = ''; } });
 document.addEventListener('input', e => {
-  const f = e.target.closest && e.target.closest('#cg-nombre,#cg-padre,#cg-descriptor,#cg-tipo,#cg-incluye,#cg-subs'); if (!f || !Cat) return;
-  const k = { 'cg-nombre': 'nombre', 'cg-padre': 'padre', 'cg-descriptor': 'descriptor', 'cg-tipo': 'tipo', 'cg-incluye': 'incluye', 'cg-subs': 'subs' }[f.id];
+  const f = e.target.closest && e.target.closest('#cg-nombre,#cg-padre,#cg-descriptor,#cg-tipo,#cg-incluye,#cg-kws,#cg-subs'); if (!f || !Cat) return;
+  const k = { 'cg-nombre': 'nombre', 'cg-padre': 'padre', 'cg-descriptor': 'descriptor', 'cg-tipo': 'tipo', 'cg-incluye': 'incluye', 'cg-kws': 'kws', 'cg-subs': 'subs' }[f.id];
   state.cg[k] = f.value;
   if (k === 'tipo') state.cgManual = true;
   if (k === 'nombre' && !state.cgManual) { state.cg.tipo = Cat.guessTipo(f.value); $('#cg-tipo').value = state.cg.tipo; }
@@ -3477,7 +3481,7 @@ function cgSave() {
   const c = state.cg; if (!c.nombre.trim()) { notify('Escribe el nombre de la categoría.', 'warn'); $('#cg-nombre').focus(); return null; }
   const key = Cat.key(c), i = state.cats.findIndex(x => (c.id && x.id === c.id) || Cat.key(x) === key);
   const prev = i >= 0 ? state.cats[i] : null;
-  const item = { id: prev ? prev.id : uid(), nombre: c.nombre.trim(), padre: c.padre.trim(), descriptor: (c.descriptor || '').trim(), tipo: c.tipo, incluye: c.incluye, subs: c.subs, at: new Date().toISOString(), cargada: prev ? prev.cargada || '' : '', cargadaSig: prev ? prev.cargadaSig || '' : '' };
+  const item = { id: prev ? prev.id : uid(), nombre: c.nombre.trim(), padre: c.padre.trim(), descriptor: (c.descriptor || '').trim(), tipo: c.tipo, incluye: c.incluye, kws: c.kws || '', subs: c.subs, at: new Date().toISOString(), cargada: prev ? prev.cargada || '' : '', cargadaSig: prev ? prev.cargadaSig || '' : '' };
   if (i >= 0) state.cats[i] = item; else state.cats.push(item);
   state.cg.id = item.id; saveCats(); renderCgList(); renderCgEditor(); renderCgOut(); scheduleBackup();
   { const g = $('#cg-gsc'), f = g && g.files && g.files[0]; if (f && window.FichasCIUI && window.FichasCIUI.importFor) { g.value = ''; window.FichasCIUI.importFor(item, f); } }
@@ -3490,7 +3494,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.cgci) { if (state.cg.id && window.FichasCIUI && window.FichasCIUI.open) window.FichasCIUI.open(state.cg.id); return; }
   if (t.dataset.cgcopy) { const o = state._cgOut; if (o && o[t.dataset.cgcopy]) await copyText(o[t.dataset.cgcopy], 'Copiado. Pégalo en Magento.'); return; }
   if (t.dataset.cgfilter) { state.cgFilter = t.dataset.cgfilter; renderCgList(); return; }
-  if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; { const g = $('#cg-gsc'); if (g) g.value = ''; } cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
+  if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', descriptor: '', tipo: 'otro', incluye: '', kws: '', subs: '' }; state.cgManual = false; state.cgOpen = true; { const g = $('#cg-gsc'); if (g) g.value = ''; } cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
   if (t.id === 'cg-close') { state.cgOpen = false; renderCgEditor(); renderCgList(); return; }
   if (t.id === 'cg-save') { cgSave(); return; }
   const open = t.dataset.cgopen || t.dataset.cgid;
@@ -3808,6 +3812,6 @@ renderConnectorCategories(); renderConnectorSource();
 $('#exp-ia').checked = !!state.exp.incIA; $('#exp-rel').checked = state.exp.incRel !== false; $('#exp-attr').value = state.exp.attr; $('#exp-enc').value = state.exp.enc; $('#exp-incf').checked = state.exp.incF; $('#exp-excl').checked = state.exp.excL;
 renderMetaCfg();
 cgInit();
-if (window.FichasCIUI) window.FichasCIUI.init({ getCats: () => state.cats, getItems: () => state.lote, getTienda: () => state.meta.tienda, notify, openCategory: cgOpenById });
+if (window.FichasCIUI) window.FichasCIUI.init({ getCats: () => state.cats, getItems: () => state.lote, getTienda: () => state.meta.tienda, notify, openCategory: cgOpenById, refreshEditor: () => renderCgOut() });
 resetTracking(); connectorStatus('No hay conexiones configuradas. Elige una fuente, completa los datos y pulsa «Probar» para empezar.'); catalogSync(state.lote.filter(x => x.sku)); renderClasif(); renderCats(); renderForm(); renderOutputs(); renderLote(); renderBulk(); renderAiSuggest(); renderAsst(); renderCalls(); renderPhotos(); renderImgReview(); renderBrandLogo(); setTab('titulo'); renderPersistenceStatus(); void hydratePersistentState().then(() => cloudBoot());
 })();
