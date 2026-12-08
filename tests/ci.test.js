@@ -218,3 +218,17 @@ test('v48.5: la descripción larga enlaza productos y categorías solo con URLs 
   rec.perf = []; CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: otras });
   assert.doesNotMatch(CI.current(rec, 'cat', 'long').value, /Productos más consultados|Categorías relacionadas/, 'sin archivo no hay enlaces');
 });
+
+test('v48.6: las subcategorías se escriben a mano con su URL y salen como enlaces en la descripción larga', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Endocrinología', padre: 'Especialidades' }, rec = CI.get(st, 'x');
+  assert.ok(CI.addSub(rec, cat, ' Insulinas ', 'https://t.mx/insulinas').sub);
+  assert.ok(CI.addSub(rec, cat, 'Tiroides', '').sub);
+  assert.ok(CI.addSub(rec, cat, 'Insulinas', '').error, 'no se repite');
+  assert.ok(CI.addSub(rec, cat, 'Mala', 'ftp://x').error); assert.ok(CI.addSub(rec, cat, '', '').error);
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
+  CI.generateAll(cat, rec, an, 'FarmaX', { hermanas: [cat] });
+  assert.deepEqual(Object.keys(rec.deliverables).filter(k => !k.startsWith('cat:')), [], 'sin productos asignados no se generan textos por subcategoría');
+  const h = CI.current(rec, 'cat', 'long').value;
+  assert.match(h, /<li><a href="https:\/\/t\.mx\/insulinas">Insulinas<\/a><\/li>/); assert.match(h, /<li>Tiroides<\/li>/);
+  assert.equal(CI.removeSub(rec, 'sub-tiroides'), true); assert.equal(rec.arch.length, 1);
+});

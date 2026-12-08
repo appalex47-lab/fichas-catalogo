@@ -3480,6 +3480,7 @@ function cgSave() {
   const item = { id: prev ? prev.id : uid(), nombre: c.nombre.trim(), padre: c.padre.trim(), tipo: c.tipo, incluye: c.incluye, subs: c.subs, at: new Date().toISOString(), cargada: prev ? prev.cargada || '' : '', cargadaSig: prev ? prev.cargadaSig || '' : '' };
   if (i >= 0) state.cats[i] = item; else state.cats.push(item);
   state.cg.id = item.id; saveCats(); renderCgList(); renderCgEditor(); renderCgOut(); scheduleBackup();
+  { const g = $('#cg-gsc'), f = g && g.files && g.files[0]; if (f && window.FichasCIUI && window.FichasCIUI.importFor) { g.value = ''; window.FichasCIUI.importFor(item, f); } }
   notify(prev ? `«${item.nombre}» actualizada.` : `«${item.nombre}» guardada.`, 'ok');
   return item;
 }
@@ -3488,7 +3489,7 @@ document.addEventListener('click', async e => {
   if (t.matches('tr[data-cgid]') && e.target.closest('button,a,input,summary')) return;
   if (t.dataset.cgcopy) { const o = state._cgOut; if (o && o[t.dataset.cgcopy]) await copyText(o[t.dataset.cgcopy], 'Copiado. Pégalo en Magento.'); return; }
   if (t.dataset.cgfilter) { state.cgFilter = t.dataset.cgfilter; renderCgList(); return; }
-  if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
+  if (t.id === 'cg-new') { state.cg = { id: '', nombre: '', padre: '', tipo: 'otro', incluye: '', subs: '' }; state.cgManual = false; state.cgOpen = true; { const g = $('#cg-gsc'); if (g) g.value = ''; } cgFill(); renderCgEditor(); renderCgOut(); renderCgList(); $('#cg-nombre').focus(); return; }
   if (t.id === 'cg-close') { state.cgOpen = false; renderCgEditor(); renderCgList(); return; }
   if (t.id === 'cg-save') { cgSave(); return; }
   const open = t.dataset.cgopen || t.dataset.cgid;

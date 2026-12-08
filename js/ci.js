@@ -167,6 +167,18 @@ function setSubEstado(rec, id, estado, edits) {
   if (edits) ['nombre', 'desc', 'objetivo', 'intencion', 'kw', 'url'].forEach(k => { if (k in edits) s[k] = edits[k]; });
   return true;
 }
+/* Subcategorías que la persona escribe a mano, con su URL. Nada se propone ni se deduce. */
+const URL_OK = /^(https?:\/\/|\/)\S+$/;
+function addSub(rec, cat, nombre, url) {
+  nombre = clean(nombre); url = clean(url);
+  if (!nombre) return { error: 'Escribe el nombre de la subcategoría.' };
+  if (url && !URL_OK.test(url)) return { error: 'La URL debe empezar con https:// o con /.' };
+  const id = newId('sub', nombre);
+  if (rec.arch.some(x => x.id === id)) return { error: 'Ya hay una subcategoría con ese nombre.' };
+  const sub = { id, nombre, desc: '', objetivo: '', intencion: '', kw: nombre.toLowerCase(), kws: [], productos: [], marcas: [], principios: [], padre: cat.nombre, url, estado: 'existente', manual: true, razon: 'Agregada a mano.' };
+  rec.arch.push(sub); return { sub };
+}
+function removeSub(rec, id) { const n = rec.arch.length; rec.arch = rec.arch.filter(x => x.id !== id); return rec.arch.length < n; }
 /* URL sugerida solo si hay una verificada: la que la persona escribió. Nunca se construye una. */
 const verifiedUrl = s => (s && /^(https?:\/\/|\/)\S+$/.test(s.url || '') ? s.url : '');
 function tree(cat, rec) {
@@ -325,7 +337,7 @@ function generate(cat, rec, analysis, kind, scope, tienda, meta) {
   return saveVersion(rec, scope, kind, value, { origen: 'generado', ts: meta && meta.ts, por: meta && meta.por });
 }
 function generateAll(cat, rec, analysis, tienda, meta) {
-  const scopes = ['cat', ...rec.arch.filter(s => s.estado !== 'rechazada').map(s => s.id)];
+  const scopes = ['cat', ...rec.arch.filter(s => s.estado !== 'rechazada' && s.productos && s.productos.length).map(s => s.id)];
   scopes.forEach(sc => DELIV.forEach(k => generate(cat, rec, analysis, k, sc, tienda, meta)));
 }
 /* Qué cambió entre dos versiones: palabras agregadas y quitadas. */
@@ -510,6 +522,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);
