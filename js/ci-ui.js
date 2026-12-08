@@ -12,7 +12,12 @@ const rd = (k, d) => { try { const x = localStorage.getItem(k); return x ? JSON.
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const $ = (s, r) => (r || host).querySelector(s);
 const note = (m, t) => host.__api && host.__api.notify && host.__api.notify(m, t);
-const save = () => { if (!wr(KEY, st)) note('No se pudo guardar Category Intelligence: el almacenamiento del navegador está lleno. Descarga un respaldo.', 'warn'); };
+let perfDirty = false;
+const KEYPERF = 'fichas.ci.perf.v1';
+const save = () => {
+  const light = { ...st, cats: Object.fromEntries(Object.entries(st.cats).map(([id, r]) => [id, { ...r, perf: [] }])) };
+  if (perfDirty) { perfDirty = false; const pm = Object.fromEntries(Object.entries(st.cats).filter(([, r]) => r.perf.length).map(([id, r]) => [id, r.perf])); if (!wr(KEYPERF, pm)) note('Los datos de rendimiento son muy grandes para guardarlos en el navegador: se usarán mientras la página siga abierta. Vuelve a importarlos después de recargar.', 'warn'); }
+  if (!wr(KEY, light)) note('No se pudo guardar Category Intelligence: el almacenamiento del navegador está lleno. Descarga un respaldo.', 'warn'); };
 const cats = () => [...(host.__api.getCats() || []), ...st.extraCats];
 const catOf = id => cats().find(c => c.id === id);
 const tienda = () => (host.__api.getTienda && host.__api.getTienda()) || '';
@@ -78,12 +83,12 @@ function tabArquitectura(c, rec, an) {
 }
 function tabSeo(c, rec, an) {
   const b = CI.buildBrief(c, rec, an);
-  const rows = rec.kws.map(k => `<tr><td data-label="Término">${esc(k.term)}</td><td data-label="Intención">${esc(k.intencion)}</td><td data-label="Fuente">${esc(k.fuente)}</td><td data-label="Impresiones">${k.impresiones == null ? SD : k.impresiones}</td><td data-label="Clics">${k.clics == null ? SD : k.clics}</td><td data-label="Posición">${k.posicion == null ? SD : k.posicion}</td><td data-label="Confianza">${esc(k.confianza)}</td></tr>`).join('');
+  const MAXK = 100, rows = rec.kws.slice().sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0)).slice(0, MAXK).map(k => `<tr><td data-label="Término">${esc(k.term)}</td><td data-label="Intención">${esc(k.intencion)}</td><td data-label="Fuente">${esc(k.fuente)}</td><td data-label="Impresiones">${k.impresiones == null ? SD : k.impresiones}</td><td data-label="Clics">${k.clics == null ? SD : k.clics}</td><td data-label="Posición">${k.posicion == null ? SD : k.posicion}</td><td data-label="Confianza">${esc(k.confianza)}</td></tr>`).join('');
   return `<div class="field"><label for="ci-kw-main">Palabra clave principal</label><input type="text" id="ci-kw-main" data-ciset="kw-main" value="${esc(b.principal)}"></div><p class="hint">${esc(b.nota || 'Tomada de datos reales de búsqueda.')}</p>
   <div class="field"><label for="ci-kw-sec">Palabras clave secundarias (una por línea)</label><textarea id="ci-kw-sec" rows="4" data-ciset="kw-sec">${esc(b.secundarias.join('\n'))}</textarea></div>
   <div class="actions"><button type="button" class="btn btn--primary" data-ci="kws">Generar palabras candidatas</button><label class="btn btn--quiet" for="ci-csv-gsc">Importar consultas de Search Console (CSV)</label><input type="file" id="ci-csv-gsc" accept=".csv,text/csv" hidden><button type="button" class="btn btn--quiet" data-ci="exp-kws">Exportar palabras (CSV)</button></div>
   <h3>Por intención</h3>${list(Object.entries(b.porIntencion).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.slice(0, 8).join(', '))}`))}
-  <h3>Palabras (${rec.kws.length})</h3><p class="hint">Las generadas por reglas son ideas a validar: no traen volumen, posición ni tendencia. No se consultó Google Trends, Keyword Planner ni competidores.</p>
+  <h3>Palabras (${rec.kws.length})</h3>${rec.kws.length > MAXK ? `<p class="hint">Se muestran las ${MAXK} con más impresiones; el resto se conserva y entra a la exportación.</p>` : ''}<p class="hint">Las generadas por reglas son ideas a validar: no traen volumen, posición ni tendencia. No se consultó Google Trends, Keyword Planner ni competidores.</p>
   <div class="table-wrap"><table class="tbl"><thead><tr><th>Término</th><th>Intención</th><th>Fuente</th><th>Impresiones</th><th>Clics</th><th>Posición</th><th>Confianza</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Sin palabras.</td></tr>'}</tbody></table></div>
   <h3>Competencia</h3><p class="hint">Sin datos disponibles: esta herramienta no puede consultar sitios competidores ni resultados de Google desde el navegador. Cuando exista un servicio autorizado, se conecta por el adaptador de fuentes (ver documentación). No se simula ninguna consulta.</p>`;
 }
@@ -188,13 +193,31 @@ function onClick(e) {
 }
 /* Una fila por consulta: suma clics e impresiones de todas las fechas y páginas, y pondera la posición por impresiones. */
 function aggregate(rows) { const m = new Map(); rows.filter(r => r.query).forEach(r => { const q = m.get(r.query) || { query: r.query, clicks: 0, impressions: 0, pw: 0, w: 0, hasPos: false }; q.clicks += r.clicks || 0; q.impressions += r.impressions || 0; if (r.position != null) { q.pw += r.position * (r.impressions || 1); q.w += r.impressions || 1; } m.set(r.query, q); }); return [...m.values()].map(q => ({ query: q.query, clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? Math.round(q.clicks / q.impressions * 10000) / 100 : null, position: q.w ? Math.round(q.pw / q.w * 10) / 10 : null })); }
+/* Importa por pasos para que la página no se congele con archivos grandes (meses de consultas). */
+const tick = () => new Promise(r => setTimeout(r, 0));
+async function importGsc(c, rec, file, asKeywords) {
+  const msg = m => { const b = $('#ci-body'); if (b) b.insertAdjacentHTML('afterbegin', `<p class="hint" id="ci-busy" role="status">${esc(m)}</p>`); };
+  msg(`Leyendo ${file.name}…`); await tick();
+  const text = await readText(file), r = CI.importPerf(text); const busy = $('#ci-busy'); if (busy) busy.remove();
+  if (r.error) return note(r.error, 'warn');
+  const k = CI.compactPerf(r.rows.map(x => ({ ...x, catId: c.id })));
+  rec.perf = [...rec.perf, ...k.rows]; const keepMax = 40000; if (rec.perf.length > keepMax * 2) rec.perf = CI.compactPerf(rec.perf, keepMax).rows;
+  if (asKeywords) {
+    const an = analysis(c), ctx = { marcas: an.marcas, principios: an.principios, nombre: c.nombre };
+    const top = aggregate(r.rows).sort((a, b) => b.impressions - a.impressions).slice(0, 500);
+    CI.mergeKeywords(rec, top.map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, tendencia: null, fecha: ts().slice(0, 10), intencion: CI.classifyIntent(q.query, ctx), categoria: c.nombre, confianza: 'alta' })));
+  }
+  perfDirty = true; save();
+  note(`Importadas ${r.rows.length} filas${k.recortadas ? `; se conservaron las ${k.rows.length - 0} más relevantes y el resto se sumó por fecha` : ''}${asKeywords ? '. Se agregaron las 500 consultas con más impresiones como palabras clave.' : '.'}`);
+  render();
+}
 function onChange(e) {
   const t = e.target, c = ui.sel && catOf(ui.sel), rec = c && CI.get(st, c.id);
   const file = t.files && t.files[0];
   if (t.id === 'ci-csv-cat' && file) return readText(file).then(x => { const r = CI.importCatalog(x); if (r.error) return note(r.error, 'warn'); csv = r.rows; if (!wr(KEYCAT, csv)) note('El catálogo es muy grande para guardarlo en el navegador; se usará mientras la página siga abierta.', 'warn'); note(`Catálogo importado: ${csv.length} productos.`); render(); });
   if (t.id === 'ci-restore' && file) return readText(file).then(x => { try { const j = JSON.parse(x); if (j.schema !== 'fichas.ci.backup.v1') throw new Error('x'); st = CI.normalize(j.ci); csv = Array.isArray(j.catalogoCsv) ? j.catalogoCsv : []; save(); wr(KEYCAT, csv); note('Respaldo restaurado.'); render(); } catch (err) { note('Ese archivo no es un respaldo de Category Intelligence.', 'warn'); } });
   if (!c) return;
-  if (t.id === 'ci-csv-gsc' || t.id === 'ci-csv-perf') return file && readText(file).then(x => { const r = CI.importPerf(x); if (r.error) return note(r.error, 'warn'); rec.perf = [...rec.perf, ...r.rows.map(x => ({ ...x, catId: c.id }))]; if (t.id === 'ci-csv-gsc') CI.mergeKeywords(rec, aggregate(r.rows).map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, tendencia: null, fecha: ts().slice(0, 10), intencion: CI.classifyIntent(q.query, { marcas: analysis(c).marcas, principios: analysis(c).principios, nombre: c.nombre }), categoria: c.nombre, confianza: 'alta' }))); save(); note(`Importadas ${r.rows.length} filas.`); render(); });
+  if (t.id === 'ci-csv-gsc' || t.id === 'ci-csv-perf') return file && importGsc(c, rec, file, t.id === 'ci-csv-gsc');
   if (t.dataset.ciassign) { CI.assign(rec, t.dataset.ciassign, t.checked); save(); render(); return; }
   const k = t.dataset.ciset; if (!k) return;
   if (k === 'pub') { rec.publish = { estado: t.value, fecha: ts().slice(0, 10) }; save(); }
@@ -206,6 +229,7 @@ function onChange(e) {
 function init(api) {
   host = document.getElementById('ci-root'); if (!host) return;
   host.__api = api; st = CI.normalize(rd(KEY, null)); csv = rd(KEYCAT, []) || [];
+  const pm = rd(KEYPERF, {}) || {}; Object.entries(pm).forEach(([id, rows]) => { if (st.cats[id] && Array.isArray(rows)) st.cats[id].perf = rows; });
   host.addEventListener('click', onClick); host.addEventListener('change', onChange);
   render();
 }
