@@ -77,3 +77,10 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 ## Pruebas
 
 `npm test` (686 pruebas, incluidas las de regresión de toda la app). Las de este módulo: `node --test tests/ci.test.js tests/ci-dom.test.js`.
+
+## Archivos grandes de Search Console (v48.2)
+
+- La importación se hace por pasos y muestra «Leyendo…», para que la página no se congele.
+- Se conservan las 30 000 filas con más impresiones; el resto se suma por fecha en una fila «(otras consultas)». Los totales de clics e impresiones y las series quedan completos.
+- Como palabras clave se agregan las 500 consultas con más impresiones; la tabla SEO muestra las 100 primeras (el resto entra a la exportación).
+- Los datos de rendimiento se guardan aparte (`fichas.ci.perf.v1`) para no reescribirlos en cada acción. Si no caben en el navegador se avisa y se usan mientras la página siga abierta.

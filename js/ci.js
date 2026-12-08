@@ -390,13 +390,24 @@ function performance(cat, rec, opts) {
   const rows = periodOf(mine, opts.from, opts.to), clicks = sum(rows, 'clicks'), imp = sum(rows, 'impressions');
   const pos = rows.filter(r => r.position != null && r.impressions); const posAvg = pos.length ? Math.round(pos.reduce((a, r) => a + r.position * r.impressions, 0) / (sum(pos, 'impressions') || 1) * 10) / 10 : null;
   const serie = {}; rows.forEach(r => { const k = bucketKey(r.date, opts.gran || 'dia'); const s = serie[k] || (serie[k] = { clicks: 0, impressions: 0, sessions: 0 }); s.clicks += r.clicks || 0; s.impressions += r.impressions || 0; s.sessions += r.sessions || 0; });
-  const queries = {}; rows.filter(r => r.query).forEach(r => { const q = queries[r.query] || (queries[r.query] = { query: r.query, clicks: 0, impressions: 0, pos: 0, w: 0 }); q.clicks += r.clicks || 0; q.impressions += r.impressions || 0; if (r.position != null) { q.pos += r.position * (r.impressions || 1); q.w += r.impressions || 1; } });
+  const queries = {}; rows.filter(r => r.query && r.query !== OTRAS).forEach(r => { const q = queries[r.query] || (queries[r.query] = { query: r.query, clicks: 0, impressions: 0, pos: 0, w: 0 }); q.clicks += r.clicks || 0; q.impressions += r.impressions || 0; if (r.position != null) { q.pos += r.position * (r.impressions || 1); q.w += r.impressions || 1; } });
   const qs = Object.values(queries).map(q => ({ query: q.query, clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? Math.round(q.clicks / q.impressions * 10000) / 100 : null, position: q.w ? Math.round(q.pos / q.w * 10) / 10 : null }));
   const content = fold(Object.values(rec.deliverables).map(d => textOf('x', d.versions[d.versions.length - 1].value)).join(' '));
   const oport = { muchasImpresionesPocosClics: qs.filter(q => q.impressions >= 100 && q.ctr != null && q.ctr < 2), cercaDePrimeraPagina: qs.filter(q => q.position != null && q.position > 3 && q.position <= 10), fueraDelContenido: qs.filter(q => q.impressions >= 20 && !content.includes(fold(q.query))), sinBuenPosicionamiento: qs.filter(q => q.position != null && q.position > 20) };
   const out = { vacio: false, clicks, impresiones: imp, ctr: imp ? Math.round(clicks / imp * 10000) / 100 : null, posicion: posAvg, sesiones: sum(rows, 'sessions') || null, serie, consultas: qs.sort((a, b) => b.clicks - a.clicks), oportunidades: oport };
   if (opts.compareFrom && opts.compareTo) { const b = periodOf(mine, opts.compareFrom, opts.compareTo); out.comparacion = { clicks: sum(b, 'clicks'), impresiones: sum(b, 'impressions'), deltaClicks: clicks - sum(b, 'clicks'), deltaImpresiones: imp - sum(b, 'impressions') }; }
   return out;
+}
+/* Un archivo de meses enteros puede traer cientos de miles de filas. Se conservan las de más impresiones (tope `max`) y el resto se suma
+ * por fecha en una fila «(otras consultas)»: los totales y las series quedan completos, y el navegador no se traba. */
+const OTRAS = '(otras consultas)';
+function compactPerf(rows, max) {
+  max = max || 30000; if (rows.length <= max) return { rows, recortadas: 0 };
+  const idx = rows.map((r, i) => i).sort((a, b) => (rows[b].impressions || 0) - (rows[a].impressions || 0)), keep = new Set(idx.slice(0, max)), otras = {};
+  const out = rows.filter((r, i) => keep.has(i));
+  rows.forEach((r, i) => { if (keep.has(i)) return; const o = otras[r.date] || (otras[r.date] = { query: OTRAS, page: '', clicks: 0, impressions: 0, ctr: null, position: null, sessions: null, date: r.date }); o.clicks += r.clicks || 0; o.impressions += r.impressions || 0; if (r.sessions != null) o.sessions = (o.sessions || 0) + r.sessions; });
+  Object.values(otras).forEach(o => { o.ctr = o.impressions ? Math.round(o.clicks / o.impressions * 10000) / 100 : null; out.push(o); });
+  return { rows: out, recortadas: rows.length - max };
 }
 /* Canibalización: una misma consulta que trae tráfico a más de una página. */
 function cannibal(rows) { const m = {}; rows.filter(r => r.query && r.page).forEach(r => { (m[r.query] = m[r.query] || new Set()).add(r.page); }); return Object.entries(m).filter(([, s]) => s.size > 1).map(([q, s]) => ({ query: q, paginas: [...s] })); }
@@ -443,11 +454,11 @@ const csvDeliverables = (rec, opts) => toCsv(['ambito', 'entregable', 'version',
 
 /* ---------- Panel principal ---------- */
 function dashboard(cats, st, ctxFor) {
-  const rows = cats.map(c => { const rec = st.cats[c.id], a = rec && rec.audit; const hasContent = rec && Object.keys(rec.deliverables).length; const estado = !rec || !(rec.arch.length || hasContent || rec.kws.length) ? 'pendiente' : (a && a.criticos.length ? 'con errores' : (rec.publish && rec.publish.estado === 'publicada' ? 'publicada' : (a && a.score >= 70 && !a.criticos.length ? 'lista para revisión' : 'analizada'))); return { id: c.id, nombre: c.nombre, padre: c.padre || '', estado, score: a ? a.score : null, oportunidades: rec && rec.perf ? (performance(c, rec).oportunidades ? Object.values(performance(c, rec).oportunidades).reduce((n, x) => n + x.length, 0) : 0) : 0 }; });
+  const rows = cats.map(c => { const rec = st.cats[c.id], a = rec && rec.audit; const hasContent = rec && Object.keys(rec.deliverables).length; const estado = !rec || !(rec.arch.length || hasContent || rec.kws.length) ? 'pendiente' : (a && a.criticos.length ? 'con errores' : (rec.publish && rec.publish.estado === 'publicada' ? 'publicada' : (a && a.score >= 70 && !a.criticos.length ? 'lista para revisión' : 'analizada'))); return { id: c.id, nombre: c.nombre, padre: c.padre || '', estado, score: a ? a.score : null, oportunidades: rec && rec.perf && rec.perf.length ? (() => { const pf = performance(c, rec); return pf.oportunidades ? Object.values(pf.oportunidades).reduce((n, x) => n + x.length, 0) : 0; })() : 0 }; });
   const n = k => rows.filter(r => r.estado === k).length;
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);

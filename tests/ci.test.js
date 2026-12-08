@@ -160,3 +160,16 @@ test('asignar: lo marcado a mano entra, lo quitado a mano sale aunque coincida p
   assert.equal(JSON.stringify(items), snap, 'las fichas no se modifican');
   assert.deepEqual(CI.normalize({ cats: { x: { products: ['a', 5], exclude: 'z' } } }).cats.x.exclude, []);
 });
+
+test('v48.2: un archivo de meses (≈100 mil filas) se compacta sin perder totales', () => {
+  const lines = ['Fecha,Consulta,Página,Clics,Impresiones,CTR,Posición'];
+  let imp = 0, clk = 0;
+  for (let d = 0; d < 330; d++) for (let q = 0; q < 300; q++) { const i = 1 + ((d * 7 + q) % 50), c = i % 3 === 0 ? 1 : 0; imp += i; clk += c; lines.push(`2026-01-${String(1 + (d % 28)).padStart(2, '0')},consulta ${q},https://x.mx/p${q % 20},${c},${i},0,${1 + q % 30}`); }
+  const r = CI.importPerf(lines.join('\n'));
+  assert.equal(r.rows.length, 99000);
+  const k = CI.compactPerf(r.rows, 30000);
+  assert.ok(k.rows.length < 35000 && k.recortadas === 69000);
+  assert.equal(k.rows.reduce((n, x) => n + x.impressions, 0), imp);
+  assert.equal(k.rows.reduce((n, x) => n + x.clicks, 0), clk);
+  assert.ok(k.rows.some(x => x.query === CI.OTRAS));
+});
