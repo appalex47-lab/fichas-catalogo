@@ -200,3 +200,21 @@ test('v48.4: meta description con lo más consultado según Search Console y met
   assert.match(txt, /dentro de Especialidades/); assert.ok(txt.length <= CI.LIM.metaDescription);
   assert.doesNotMatch(txt, /Tresiba/, 'lo que nadie busca no se destaca');
 });
+
+test('v48.5: la descripción larga enlaza productos y categorías solo con URLs del archivo de Search Console', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Insulinas', padre: 'Especialidades' }, rec = CI.get(st, 'x');
+  const otras = [cat, { id: 'p', nombre: 'Diabetes', padre: '' }, { id: 'q', nombre: 'Tiroides', padre: '' }];
+  rec.extra = [['Lantus', 'insulina glargina'], ['Tresiba', 'insulina degludec']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Insulinas', fuente: 'tienda', disponibilidad: '', url: '' }));
+  const pg = (page, clicks, imp) => ({ query: 'q', page, clicks, impressions: imp, ctr: null, position: 5, sessions: null, date: '2026-03-01', catId: 'x' });
+  rec.perf = [pg('https://t.mx/lantus-solostar?utm=1', 50, 900), pg('https://t.mx/lantus-solostar/', 10, 100), pg('https://t.mx/diabetes', 30, 500), pg('https://t.mx/tiroides', 5, 50), pg('https://t.mx/blog/que-es-la-insulina', 99, 999), pg('https://t.mx/insulinas', 40, 400)];
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: otras, state: st });
+  const r = CI.internalLinks(cat, rec, an.products, otras);
+  assert.deepEqual(r.productos.map(x => [x.nombre, x.url]), [['Lantus', 'https://t.mx/lantus-solostar']]);
+  assert.deepEqual(r.categorias.map(x => x.nombre), ['Diabetes', 'Tiroides']);
+  CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: otras });
+  const h = CI.current(rec, 'cat', 'long').value;
+  assert.match(h, /<h2>Productos más consultados<\/h2>\s*<ul><li><a href="https:\/\/t\.mx\/lantus-solostar">Lantus<\/a>/);
+  assert.match(h, /Categorías relacionadas/); assert.doesNotMatch(h, /href="[^"]*(blog|tresiba|insulinas)/);
+  rec.perf = []; CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: otras });
+  assert.doesNotMatch(CI.current(rec, 'cat', 'long').value, /Productos más consultados|Categorías relacionadas/, 'sin archivo no hay enlaces');
+});

@@ -257,6 +257,28 @@ function genShort(cat, rec, analysis, brief, scope, tienda, h) {
   return ps.join(' ');
 }
 const linkOrText = (s, url) => url ? `<a href="${esc(url)}">${esc(s)}</a>` : esc(s);
+/* Enlaces internos que salen SOLO de las páginas del archivo de rendimiento: productos de la categoría y categorías relacionadas, ordenados por clics. */
+const pathSegs = p => fold(String(p || '')).replace(/^https?:\/\/[^/]+/, '').split(/[\/?#]/).map(slug).filter(Boolean);
+const cleanUrl = u => String(u || '').split(/[?#]/)[0].replace(/\/+$/, '');
+function internalLinks(cat, rec, ps, otras, opts) {
+  opts = opts || {};
+  const pages = {};
+  (rec.perf || []).forEach(r => { if (!r.page || !/^(https?:\/\/|\/)\S+$/.test(r.page)) return; const u = cleanUrl(r.page), g = pages[u] || (pages[u] = { url: u, clicks: 0, impressions: 0 }); g.clicks += r.clicks || 0; g.impressions += r.impressions || 0; });
+  const lista = Object.values(pages).sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions);
+  const propia = slug(cat.nombre), claves = ps.map(p => ({ p, ks: uniq([slug(p.nombre), slug([p.marca, p.principio].filter(Boolean).join(' ')), slug(p.marca)]).filter(k => k.length >= 4) }));
+  const catsOtras = (otras || []).filter(c => c.id !== cat.id && c.nombre);
+  const productos = [], categorias = [], usados = new Set();
+  lista.forEach(pg => {
+    const sg = pathSegs(pg.url), ult = sg[sg.length - 1] || '';
+    if (!ult || usados.has(pg.url)) return;
+    const esCat = catsOtras.find(c => (c.url ? cleanUrl(c.url) === pg.url : ult === slug(c.nombre) && (!c.padre || !catsOtras.some(o => o.id !== c.id && slug(o.nombre) === slug(c.nombre)) || sg.includes(slug(c.padre)))));
+    if (esCat) { if (categorias.length < (opts.maxCat || 4)) { categorias.push({ nombre: esCat.nombre, url: pg.url, clicks: pg.clicks }); usados.add(pg.url); } return; }
+    if (ult === propia) return;
+    let mejor = null, len = 0; claves.forEach(({ p, ks }) => ks.forEach(k => { if (ult.includes(k) && k.length > len) { mejor = p; len = k.length; } }));
+    if (mejor && productos.length < (opts.maxProd || 6)) { productos.push({ nombre: clean(mejor.nombre) || clean(mejor.marca), url: pg.url, clicks: pg.clicks }); usados.add(pg.url); }
+  });
+  return { productos, categorias };
+}
 function genLong(cat, rec, analysis, brief, scope, tienda, herm) {
   const sub = scopeOf(cat, rec, scope), n = names(analysis, sub), base = sub ? sub.nombre : cat.nombre + (dupName(cat, herm) ? ` (${cat.padre})` : ''), tipo = Cat && Cat.TIPOS[cat.tipo] ? Cat.TIPOS[cat.tipo] : { nota: '' };
   const h = [`<h2>${esc(cap(base))}</h2>`, `<p>${esc(`Esta página reúne los productos de ${base.toLowerCase()} disponibles en ${tienda || 'la tienda'}. ${sub ? sub.desc : ''}`.trim())}</p>`];
@@ -264,6 +286,9 @@ function genLong(cat, rec, analysis, brief, scope, tienda, herm) {
   if (n.marcas.length) h.push('<h2>Marcas comerciales</h2>', `<ul>${n.marcas.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`);
   if (n.principios.length) h.push('<h2>Principios activos</h2>', `<p>${esc('Un mismo principio activo puede comercializarse con distintas marcas. Estos son los principios activos que aparecen en esta categoría: ' + list(n.principios) + '.')}</p>`);
   if (!sub && rec.arch.filter(s => s.estado !== 'rechazada').length) h.push('<h2>Subcategorías</h2>', `<ul>${rec.arch.filter(s => s.estado !== 'rechazada').map(s => `<li>${linkOrText(s.nombre, verifiedUrl(s))}</li>`).join('')}</ul>`);
+  const enl = internalLinks(sub ? { id: sub.id, nombre: sub.nombre } : cat, rec, n.ps, herm);
+  if (enl.productos.length) h.push('<h2>Productos más consultados</h2>', `<ul>${enl.productos.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
+  if (enl.categorias.length) h.push('<h2>Categorías relacionadas</h2>', `<ul>${enl.categorias.map(x => `<li>${linkOrText(x.nombre, x.url)}</li>`).join('')}</ul>`);
   h.push('<h2>Cómo encontrar tu producto</h2>', `<p>${esc('Puedes buscar por el nombre comercial, por el principio activo o por la presentación. Si tienes dudas sobre cuál elegir, consulta a tu médico o a un profesional de la salud.')}</p>`);
   if (tipo.nota) h.push('<h2>Información importante</h2>', `<p>${esc(tipo.nota)}</p>`);
   return h.join('\n');
@@ -485,6 +510,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);
