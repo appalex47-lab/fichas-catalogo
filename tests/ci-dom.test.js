@@ -56,3 +56,17 @@ test('CI UI: importar el catálogo de la tienda cambia la fuente de los producto
   assert.match(a.d.getElementById('ci-body').textContent, /Confirmados como disponibles: 1/); assert.match(a.d.getElementById('ci-body').textContent, /Descontinuados: 1/);
   assert.match(a.d.getElementById('ci-body').textContent, /Sin datos de ventas propios/);
 });
+
+test('CI UI: asignar a mano los productos de la herramienta a una categoría', { skip }, async () => {
+  const mk = (id, sku, cat) => ({ id, sku, cat: 'med', img: '', ai: {}, v: { marca: 'M' + sku, concentracion: '5 mg', principio: 'Metformina', forma: 'Tabletas', contenido: '30', laboratorio: 'L', via: 'Oral', receta: 'si', categoria: cat } });
+  const a = boot({ 'fichas.lote.v1': JSON.stringify([mk('1', 'A1', 'Endocrinología'), mk('2', 'A2', 'Endo'), mk('3', 'A3', 'Endocrinología')]), 'fichas.categorias.v1': JSON.stringify([{ id: 'k1', nombre: 'Endocrinología', padre: '', tipo: 'rx', incluye: '', subs: '' }]) }); await wait(900);
+  a.d.querySelector('#ci-root tr[data-ciopen="k1"]').click(); await wait(50); click(a, '[data-citab="productos"]');
+  const boxes = () => [...a.d.querySelectorAll('[data-ciassign]')], on = () => boxes().filter(b => b.checked).map(b => b.dataset.ciassign);
+  assert.deepEqual(on().sort(), ['A1', 'A3']); assert.match(a.d.getElementById('ci-body').textContent, /Asignar productos de la herramienta \(2 de 3\)/);
+  const tog = (sku, v) => { const b = boxes().find(x => x.dataset.ciassign === sku); b.checked = v; b.dispatchEvent(new a.w.Event('change', { bubbles: true })); };
+  tog('A2', true); await wait(30); tog('A3', false); await wait(30);
+  assert.deepEqual(on().sort(), ['A1', 'A2']);
+  const rec = store(a).cats.k1; assert.deepEqual(rec.products, ['A2']); assert.deepEqual(rec.exclude, ['A3']);
+  assert.match(a.d.getElementById('ci-body').textContent, /Metformina/); assert.deepEqual(a.errors, []);
+  assert.equal(JSON.parse(a.w.localStorage.getItem('fichas.lote.v1'))[2].v.categoria, 'Endocrinología', 'la ficha no cambia');
+});

@@ -53,10 +53,16 @@ function tabAnalisis(c, rec, an) {
   <h3>Relevancia comercial</h3><p class="hint">${esc(an.relevancia.nota || 'Ordenado con datos de ventas propios.')}</p>${an.relevancia.hayVentas ? list(an.relevancia.ventasReales.map(p => esc(p.nombre) + ' — ventas reales: ' + p.ventas)) : list(an.relevancia.porPrincipioActivo.slice(0, 12).map(p => esc(p.nombre) + ' — ' + esc(p.criterio)))}
   <h3>Productos compartidos con otras categorías</h3>${list(an.compartidos.map(x => esc(x.producto) + ' ↔ ' + esc(x.con)))}`;
 }
+function assignBox(c, rec, an) {
+  const items = (host.__api.getItems() || []), inCat = new Set(an.products.filter(p => p.fuente === 'lote').map(p => p.ref));
+  if (!items.length) return '<p class="hint">Todavía no hay productos guardados en Productos para asignar.</p>';
+  const rows = items.map(it => { const v = it.v || {}, ref = (String(it.sku || '').trim()) || 'id:' + it.id; return `<label class="check"><input type="checkbox" data-ciassign="${esc(ref)}"${inCat.has(ref) ? ' checked' : ''}><span>${esc(it.sku || 'sin SKU')} · ${esc([v.marca, v.principio, v.concentracion].filter(Boolean).join(' ') || '—')} <span class="hint">(categoría en la ficha: ${esc(v.categoria || 'sin categoría')})</span></span></label>`; }).join('');
+  return `<details${inCat.size ? '' : ' open'}><summary>Asignar productos de la herramienta (${inCat.size} de ${items.length})</summary><p class="hint">Marca los productos que pertenecen a esta categoría. Entran solos los que tienen el mismo nombre en su campo «Categoría»; aquí puedes agregar los que no y quitar los que no corresponden. No cambia la ficha del producto.</p>${rows}</details>`;
+}
 function tabProductos(c, rec, an) {
   const rows = an.products.map(p => `<tr><td data-label="Marca">${esc(p.marca || '—')}</td><td data-label="Producto">${esc(p.nombre)}</td><td data-label="Principio activo">${esc(p.principio || '—')}</td><td data-label="Fuente">${esc(p.fuente)}</td><td data-label="Disponibilidad">${esc(p.disponibilidad)}</td></tr>`).join('');
   const rel = an.relaciones.map(r => `<tr><td data-label="Marca">${esc(r.marca)}</td><td data-label="Principio activo">${esc(r.principios.join(', ') || 'Por verificar')}</td><td data-label="Verificación">${r.verificado ? badge('del catálogo', 'ok') : badge('referencia del encargo, sin verificar', 'warn')}${r.conflicto ? ' ' + badge('conflicto', 'bad') : ''}</td></tr>`).join('');
-  return `<h3>Productos</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>Marca</th><th>Producto</th><th>Principio activo</th><th>Fuente</th><th>Disponibilidad</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Sin productos.</td></tr>'}</tbody></table></div>
+  return `${assignBox(c, rec, an)}<h3>Productos</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>Marca</th><th>Producto</th><th>Principio activo</th><th>Fuente</th><th>Disponibilidad</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Sin productos.</td></tr>'}</tbody></table></div>
   <h3>Marca → principio activo</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>Marca</th><th>Principio activo</th><th>Verificación</th></tr></thead><tbody>${rel}</tbody></table></div>
   <div class="actions"><button type="button" class="btn btn--quiet" data-ci="exp-prod">Exportar productos y marcas (CSV)</button></div>`;
 }
@@ -189,6 +195,7 @@ function onChange(e) {
   if (t.id === 'ci-restore' && file) return readText(file).then(x => { try { const j = JSON.parse(x); if (j.schema !== 'fichas.ci.backup.v1') throw new Error('x'); st = CI.normalize(j.ci); csv = Array.isArray(j.catalogoCsv) ? j.catalogoCsv : []; save(); wr(KEYCAT, csv); note('Respaldo restaurado.'); render(); } catch (err) { note('Ese archivo no es un respaldo de Category Intelligence.', 'warn'); } });
   if (!c) return;
   if (t.id === 'ci-csv-gsc' || t.id === 'ci-csv-perf') return file && readText(file).then(x => { const r = CI.importPerf(x); if (r.error) return note(r.error, 'warn'); rec.perf = [...rec.perf, ...r.rows.map(x => ({ ...x, catId: c.id }))]; if (t.id === 'ci-csv-gsc') CI.mergeKeywords(rec, aggregate(r.rows).map(q => ({ term: q.query, fuente: 'Search Console (CSV importado)', volumen: null, impresiones: q.impressions, clics: q.clicks, ctr: q.ctr, posicion: q.position, tendencia: null, fecha: ts().slice(0, 10), intencion: CI.classifyIntent(q.query, { marcas: analysis(c).marcas, principios: analysis(c).principios, nombre: c.nombre }), categoria: c.nombre, confianza: 'alta' }))); save(); note(`Importadas ${r.rows.length} filas.`); render(); });
+  if (t.dataset.ciassign) { CI.assign(rec, t.dataset.ciassign, t.checked); save(); render(); return; }
   const k = t.dataset.ciset; if (!k) return;
   if (k === 'pub') { rec.publish = { estado: t.value, fecha: ts().slice(0, 10) }; save(); }
   else if (k === 'kw-main') { rec.brief.principal = t.value.trim(); save(); }
