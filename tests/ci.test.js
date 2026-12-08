@@ -213,7 +213,7 @@ test('v48.5: la descripción larga enlaza productos y categorías solo con URLs 
   assert.deepEqual(r.categorias.map(x => x.nombre), ['Diabetes', 'Tiroides']);
   CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: otras });
   const h = CI.current(rec, 'cat', 'long').value;
-  assert.match(h, /<h2>Productos más consultados<\/h2>\s*<ul><li><a href="https:\/\/t\.mx\/lantus-solostar">Lantus<\/a>/);
+  assert.match(h, /<h2>Productos más consultados de insulinas<\/h2>\s*<ul><li><a href="https:\/\/t\.mx\/lantus-solostar">Lantus<\/a>/);
   assert.match(h, /Categorías relacionadas/); assert.doesNotMatch(h, /href="[^"]*(blog|tresiba|insulinas)/);
   rec.perf = []; CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: otras });
   assert.doesNotMatch(CI.current(rec, 'cat', 'long').value, /Productos más consultados|Categorías relacionadas/, 'sin archivo no hay enlaces');
@@ -231,4 +231,21 @@ test('v48.6: las subcategorías se escriben a mano con su URL y salen como enlac
   const h = CI.current(rec, 'cat', 'long').value;
   assert.match(h, /<li><a href="https:\/\/t\.mx\/insulinas">Insulinas<\/a><\/li>/); assert.match(h, /<li>Tiroides<\/li>/);
   assert.equal(CI.removeSub(rec, 'sub-tiroides'), true); assert.equal(rec.arch.length, 1);
+});
+
+test('v48.7: descripción corta sin cantidades, larga con estructura SEO y preguntas con H3', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Insulinas', padre: 'Especialidades', incluye: 'insulinas y análogos para el manejo de la diabetes' }, rec = CI.get(st, 'x');
+  rec.extra = [['Lantus', 'insulina glargina'], ['Tresiba', 'insulina degludec']].map(([m, p]) => ({ sku: '', nombre: m, marca: m, principio: p, categoria: 'Insulinas', fuente: 'tienda', disponibilidad: '', url: '' }));
+  CI.addSub(rec, cat, 'Insulinas basales', 'https://t.mx/basales');
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: [cat], state: st });
+  CI.generateAll(cat, rec, an, 'FarmaX', { hermanas: [cat] });
+  const sh = CI.current(rec, 'cat', 'short').value, lg = CI.current(rec, 'cat', 'long').value;
+  assert.doesNotMatch(sh, /\d/, 'la corta no lleva cantidades'); assert.match(sh, /Lantus/);
+  assert.match(lg, /^<p>Insulinas en FarmaX: insulinas y análogos para el manejo de la diabetes\./, 'abre con un párrafo con la palabra principal, sin H2 repetido');
+  assert.match(lg, /<h2>Subcategorías de insulinas<\/h2>/); assert.match(lg, /<h2>Cómo elegir insulinas<\/h2>/);
+  assert.doesNotMatch(lg, /Actualmente se muestran|\d+ producto/);
+  const html = CI.faqHtml(CI.current(rec, 'cat', 'faq').value, 'Insulinas');
+  assert.match(html, /^<h2>Preguntas frecuentes sobre insulinas<\/h2>\n<h3>/); assert.ok((html.match(/<h3>/g) || []).length >= 2);
+  rec.deliverables['cat:faq'].versions[0].estado = 'aprobada';
+  assert.match(CI.csvDeliverables(rec, { nombre: 'Insulinas' }), /<h3>/);
 });

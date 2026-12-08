@@ -7,7 +7,7 @@
 const CI = root.FichasCI; if (!CI) return;
 const KEY = 'fichas.ci.v1', KEYCAT = 'fichas.ci.catalog.v1';
 const esc = CI.esc, SD = CI.SIN_DATOS;
-let host = null, st = CI.empty(), csv = [], ui = { sel: '', tab: 'resumen', scope: 'cat', gran: 'dia', from: '', to: '', cFrom: '', cTo: '' };
+let host = null, st = CI.empty(), csv = [], ui = { sel: '', vista: 'guiada', paso: 'datos', tab: 'resumen', scope: 'cat', gran: 'dia', from: '', to: '', cFrom: '', cTo: '' };
 const rd = (k, d) => { try { const x = localStorage.getItem(k); return x ? JSON.parse(x) : d; } catch (e) { return d; } };
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const $ = (s, r) => (r || host).querySelector(s);
@@ -130,11 +130,25 @@ function tabRendimiento(c, rec) {
   <h3>Oportunidades</h3><h4>Muchas impresiones y pocos clics</h4>${list(q(o.muchasImpresionesPocosClics))}<h4>Cerca de la primera página (posición 4 a 10)</h4>${list(q(o.cercaDePrimeraPagina))}<h4>En segunda página (posición 11 a 20, con 50+ impresiones)</h4>${list(q(o.enSegundaPagina || []))}<h4>Consultas que no aparecen en el contenido</h4>${list(q(o.fueraDelContenido))}<h4>Sin buen posicionamiento (posición mayor a 20)</h4>${list(q(o.sinBuenPosicionamiento))}
   <h3>Consultas que traen tráfico</h3>${list(q(p.consultas))}<h3>Canibalización</h3>${list(CI.cannibal(rec.perf).slice(0, 8).map(x => `${esc(x.query)}: ${esc(x.paginas.join(' · '))}`))}`;
 }
+const PASOS = [['datos', '1. Datos'], ['subs', '2. Subcategorías'], ['textos', '3. Textos'], ['revisar', '4. Revisar y exportar']];
+function guiada(c, rec, an) {
+  const hecho = { datos: rec.perf.length > 0, subs: rec.arch.length > 0, textos: Object.keys(rec.deliverables).length > 0, revisar: !!rec.audit };
+  const pasos = `<div class="chips" role="tablist" aria-label="Pasos">${PASOS.map(([k, l]) => `<button type="button" role="tab" class="chip" data-cistep="${k}" aria-selected="${ui.paso === k}" aria-pressed="${ui.paso === k}">${hecho[k] ? '✓ ' : ''}${l}</button>`).join('')}</div>`;
+  const cuerpo = {
+    datos: () => `<p class="hint">Paso 1. Carga el CSV de Search Console de esta categoría. De ahí salen las palabras clave, las oportunidades y los enlaces internos. Es opcional, pero sin datos los textos usan solo el catálogo.</p>${tabRendimiento(c, rec)}`,
+    subs: () => `<p class="hint">Paso 2. Escribe las subcategorías con su URL. Si no tiene, sáltate este paso.</p>${tabArquitectura(c, rec, an)}`,
+    textos: () => `<p class="hint">Paso 3. Genera los cinco textos de una vez; después edita, aprueba o regenera cada uno.</p><div class="actions"><button type="button" class="btn btn--primary" data-ci="run">${Object.keys(rec.deliverables).length ? 'Volver a generar todos los textos' : 'Generar todos los textos'}</button></div>${tabContenidos(c, rec)}`,
+    revisar: () => `<p class="hint">Paso 4. Revisa lo que falta y exporta lo aprobado.</p><div class="actions"><button type="button" class="btn btn--quiet" data-ci="exp-del">Exportar aprobados (CSV)</button></div>${tabAuditoria(c, rec)}`
+  }[ui.paso]();
+  return `${pasos}<div class="ci-body" id="ci-body">${cuerpo}</div>`;
+}
 function workspace(c) {
   const rec = CI.get(st, c.id), an = analysis(c);
+  const toggle = `<div class="actions"><button type="button" class="btn btn--quiet" data-ci="vista">${ui.vista === 'guiada' ? 'Vista avanzada (todas las pestañas)' : 'Volver al recorrido guiado'}</button></div>`;
+  if (ui.vista === 'guiada') return `<div class="ld-head"><div><b>${esc(c.padre ? c.padre + ' › ' : '')}${esc(c.nombre)}</b></div><button type="button" class="btn btn--quiet" data-ci="back">← Todas las categorías</button></div>${guiada(c, rec, an)}${toggle}`;
   const tabs = `<div class="chips" role="tablist" aria-label="Secciones de la categoría">${TABS.map(([k, l]) => `<button type="button" role="tab" class="chip" data-citab="${k}" aria-selected="${ui.tab === k}" aria-pressed="${ui.tab === k}">${l}</button>`).join('')}</div>`;
   const body = { resumen: tabResumen, analisis: tabAnalisis, productos: tabProductos, arquitectura: tabArquitectura, seo: tabSeo, contenidos: tabContenidos, auditoria: tabAuditoria, rendimiento: tabRendimiento }[ui.tab](c, rec, an);
-  return `<div class="ld-head"><div><b>${esc(c.padre ? c.padre + ' › ' : '')}${esc(c.nombre)}</b></div><button type="button" class="btn btn--quiet" data-ci="back">← Todas las categorías</button></div>${tabs}<div class="ci-body" id="ci-body">${body}</div>`;
+  return `<div class="ld-head"><div><b>${esc(c.padre ? c.padre + ' › ' : '')}${esc(c.nombre)}</b></div><button type="button" class="btn btn--quiet" data-ci="back">← Todas las categorías</button></div>${tabs}<div class="ci-body" id="ci-body">${body}</div>${toggle}`;
 }
 function render() {
   if (!host) return;
@@ -158,10 +172,12 @@ function audit(c) {
 }
 const edited = (kind) => { const t = $(`[data-cied="${kind}"]`); if (!t) return null; if (kind !== 'faq') return t.value; return t.value.split(/\n\s*\n/).map(b => b.trim().split('\n')).filter(b => b[0]).map(b => ({ q: b[0].trim(), a: b.slice(1).join(' ').trim(), fuente: 'editado a mano', estado: 'pendiente' })); };
 function onClick(e) {
-  const t = e.target.closest('[data-ci],[data-citab],[data-ciopen]'); if (!t || !host.contains(t)) return;
-  if (t.dataset.ciopen) { ui.sel = t.dataset.ciopen; ui.tab = 'resumen'; ui.scope = 'cat'; return render(); }
+  const t = e.target.closest('[data-ci],[data-citab],[data-ciopen],[data-cistep]'); if (!t || !host.contains(t)) return;
+  if (t.dataset.ciopen) { ui.sel = t.dataset.ciopen; ui.tab = 'resumen'; ui.paso = 'datos'; ui.scope = 'cat'; return render(); }
+  if (t.dataset.cistep) { ui.paso = t.dataset.cistep; return render(); }
   if (t.dataset.citab) { ui.tab = t.dataset.citab; return render(); }
   const a = t.dataset.ci, c = ui.sel && catOf(ui.sel), rec = c && CI.get(st, c.id);
+  if (a === 'vista') { ui.vista = ui.vista === 'guiada' ? 'avanzada' : 'guiada'; return render(); }
   if (a === 'back') { ui.sel = ''; return render(); }
   if (a === 'backup') return dl('category-intelligence-respaldo.json', JSON.stringify({ schema: 'fichas.ci.backup.v1', ci: st, catalogoCsv: csv }, null, 1), 'application/json');
   if (!c) return;
@@ -174,7 +190,7 @@ function onClick(e) {
   if (a === 'gen') { CI.generate(c, rec, analysis(c), t.dataset.k, ui.scope, tienda(), { hermanas: cats() }); save(); return render(); }
   if (a === 'savev') { const v = edited(t.dataset.k); if (v == null || (Array.isArray(v) && !v.length)) return note('No hay nada que guardar.', 'warn'); CI.saveVersion(rec, ui.scope, t.dataset.k, v, { origen: 'editado a mano' }); save(); note('Versión guardada. Queda pendiente hasta que la apruebes.'); return render(); }
   if (a === 'approve') { const cur = CI.current(rec, ui.scope, t.dataset.k); if (cur) CI.approve(rec, ui.scope, t.dataset.k, cur.id); save(); return render(); }
-  if (a === 'copy') { const cur = CI.current(rec, ui.scope, t.dataset.k); if (!cur) return; const txt = t.dataset.k === 'faq' ? cur.value.map(f => `${f.q}\n${f.a}`).join('\n\n') : cur.value; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => note('Copiado.'), () => note('No se pudo copiar. Selecciona el texto y cópialo.', 'warn')); return; }
+  if (a === 'copy') { const cur = CI.current(rec, ui.scope, t.dataset.k); if (!cur) return; const txt = t.dataset.k === 'faq' ? CI.faqHtml(cur.value, c.nombre) : cur.value; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => note('Copiado.'), () => note('No se pudo copiar. Selecciona el texto y cópialo.', 'warn')); return; }
   if (a === 'ver' || a === 'restaurar') { const d = rec.deliverables[(ui.scope || 'cat') + ':' + t.dataset.k], v = d.versions.find(x => x.id === +t.dataset.v), cur = CI.current(rec, ui.scope, t.dataset.k);
     if (a === 'restaurar') { CI.saveVersion(rec, ui.scope, t.dataset.k, v.value, { origen: 'restaurada de v' + v.id }); save(); return render(); }
     const df = CI.diff(v.value, cur.value), box = $('#ci-diff-' + t.dataset.k); box.textContent = df.igual ? 'Es igual a la actual.' : `Frente a v${v.id}, la actual agrega: ${df.agregadas.slice(0, 25).join(' ') || '—'} · y quita: ${df.quitadas.slice(0, 25).join(' ') || '—'}`; return; }
@@ -184,8 +200,8 @@ function onClick(e) {
   if (a === 'exp-prod') return dl('productos-y-marcas.csv', CI.csvProducts(c, A), 'text/csv;charset=utf-8');
   if (a === 'exp-arch') return dl('arquitectura.csv', CI.csvArch(rec), 'text/csv;charset=utf-8');
   if (a === 'exp-kws') return dl('palabras-clave.csv', CI.csvKeywords(rec), 'text/csv;charset=utf-8');
-  if (a === 'exp-del') return dl('entregables-aprobados.csv', CI.csvDeliverables(rec), 'text/csv;charset=utf-8');
-  if (a === 'exp-del-all') return dl('entregables-con-pendientes.csv', CI.csvDeliverables(rec, { incluirPendientes: true }), 'text/csv;charset=utf-8');
+  if (a === 'exp-del') return dl('entregables-aprobados.csv', CI.csvDeliverables(rec, { nombre: c.nombre }), 'text/csv;charset=utf-8');
+  if (a === 'exp-del-all') return dl('entregables-con-pendientes.csv', CI.csvDeliverables(rec, { incluirPendientes: true, nombre: c.nombre }), 'text/csv;charset=utf-8');
   if (a === 'exp-audit') return dl('auditoria.json', JSON.stringify(rec.audit, null, 1), 'application/json');
 }
 /* Una fila por consulta: suma clics e impresiones de todas las fechas y páginas, y pondera la posición por impresiones. */
