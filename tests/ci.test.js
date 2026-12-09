@@ -333,3 +333,19 @@ test('v48.14: las páginas sin emparejar se asignan a mano y mandan sobre lo que
   assert.deepEqual(CI.normalize(JSON.parse(JSON.stringify({ ...st, cats: { x: { ...rec, links: { a: { t: 'zz' }, b: { t: 'c', n: 'Ok' } } } } }))).cats.x.links, { b: { t: 'c', n: 'Ok' } }, 'un respaldo viejo o dañado no rompe');
   assert.deepEqual(CI.normalize({ cats: { x: { perf: [] } } }).cats.x.links, {});
 });
+
+test('v48.15: avisa cuando los textos generados de dos categorías se parecen demasiado', () => {
+  const st = CI.empty(), A = { id: 'a', nombre: 'Insulinas', padre: '' }, B = { id: 'b', nombre: 'Insulinas basales', padre: '' }, C = { id: 'c', nombre: 'Tiroides', padre: '' };
+  const prod = (rec, ms) => { rec.extra = ms.map(([m, pr]) => ({ sku: '', nombre: m, marca: m, principio: pr, categoria: 'x', fuente: 'tienda', disponibilidad: '', url: '' })); };
+  const ra = CI.get(st, 'a'), rb = CI.get(st, 'b'), rc = CI.get(st, 'c');
+  prod(ra, [['Lantus', 'insulina glargina']]); prod(rb, [['Lantus', 'insulina glargina']]); prod(rc, [['Eutirox', 'levotiroxina']]);
+  const otras = [A, B, C], gen = (c, r) => { const an = CI.analyze(c, r, { items: [], csv: [], ref: [], otherCats: otras, state: st }); CI.generate(c, r, an, 'long', 'cat', 'FarmaX', { hermanas: otras }); CI.generate(c, r, an, 'short', 'cat', 'FarmaX', { hermanas: otras }); return an; };
+  gen(A, ra); gen(B, rb); gen(C, rc);
+  const txt = id => { const r = st.cats[id]; return { id, nombre: otras.find(c => c.id === id).nombre, textos: { long: CI.current(r, 'cat', 'long').value, short: CI.current(r, 'cat', 'short').value } }; };
+  assert.deepEqual(CI.similares(A, ra, [txt('c')]), [], 'categorías distintas no se marcan');
+  const mismo = CI.similares(A, ra, [{ ...txt('b'), textos: { long: CI.current(ra, 'cat', 'long').value } }]);
+  assert.equal(mismo.length, 1); assert.equal(mismo[0].texto, 'long'); assert.equal(mismo[0].s, 100);
+  const au = CI.audit(A, ra, CI.analyze(A, ra, { items: [], csv: [], ref: [], otherCats: otras, state: st }), { otherTexts: [{ ...txt('b'), textos: { long: CI.current(ra, 'cat', 'long').value } }] });
+  assert.ok(au.avisos.some(x => x.id === 'unico'));
+  assert.deepEqual(CI.similares(A, ra, []), []);
+});

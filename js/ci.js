@@ -424,6 +424,32 @@ const CLAIM_RE = /\b(cura|curan|elimina|garantiza|sin efectos secundarios|100% (
 const GENERIC_RE = /\b(calidad garantizada|somos l[ií]deres|la mejor opci[oó]n|amplia gama|tu mejor aliado|no te lo pierdas)\b/i;
 const headingsOk = html => { const hs = [...String(html).matchAll(/<h([1-6])\b/g)].map(m => +m[1]); if (!hs.length) return false; let prev = 1; return hs.every(h => { const ok = h <= prev + 1; prev = h; return ok; }); };
 const dupSentences = t => { const s = clean(String(t).replace(/<[^>]*>/g, ' ')).split(/(?<=[.!?])\s+/).map(fold).filter(x => x.length > 40); return s.length - new Set(s).size; };
+/* Textos publicables de esta categoría que se parecen demasiado a los de otra. Compara lo último generado o editado (descripción larga, corta y meta description). */
+const SIM_MIN = { long: 0.6, short: 0.75, metaDescription: 0.8 };
+const palabrasDe = t => new Set(fold(String(t).replace(/<[^>]*>/g, ' ')).split(/[^a-z0-9ñ]+/).filter(w => w.length > 3));
+/* Palabras de la plantilla: las que salen aunque la categoría no tenga productos. Se ignoran para que dos categorías no parezcan iguales solo por compartir la estructura. */
+const plantilla = {};
+function plantillaDe(k) {
+  if (plantilla[k]) return plantilla[k];
+  const c = { id: '_plantilla', nombre: 'Zzz', padre: '' }, st = empty(), rec = get(st, c.id);
+  rec.extra = [{ sku: '', nombre: 'Zzz', marca: 'Zzz', principio: 'zzz', categoria: 'Zzz', fuente: 'tienda', disponibilidad: '', url: '' }];
+  try { const an = analyze(c, rec, { items: [], csv: [], ref: [], otherCats: [], state: st }); generate(c, rec, an, k, 'cat', 'Zzz', { hermanas: [] }); plantilla[k] = palabrasDe(current(rec, 'cat', k).value); } catch (e) { plantilla[k] = new Set(); }
+  return plantilla[k];
+}
+function parecido(a, b, k) {
+  const T = plantillaDe(k), A = [...palabrasDe(a)].filter(w => !T.has(w)), B = new Set([...palabrasDe(b)].filter(w => !T.has(w)));
+  if (A.length < 5 || B.size < 5) return 0;
+  const n = A.filter(w => B.has(w)).length; return n / (A.length + B.size - n);
+}
+/* Textos publicables de esta categoría que se parecen demasiado a los de otra. Compara lo último generado o editado (descripción larga, corta y meta description), sin contar las palabras de la plantilla. */
+function similares(cat, rec, otros) {
+  const out = [];
+  (otros || []).forEach(o => {
+    const hit = Object.keys(SIM_MIN).map(k => { const a = current(rec, 'cat', k), b = o.textos && o.textos[k]; return a && b ? { k, s: parecido(a.value, b, k) } : null; }).filter(x => x && x.s >= SIM_MIN[x.k]).sort((x, y) => y.s - x.s)[0];
+    if (hit) out.push({ id: o.id, nombre: o.nombre, texto: hit.k, s: Math.round(hit.s * 100) });
+  });
+  return out.sort((a, b) => b.s - a.s);
+}
 function audit(cat, rec, analysis, ctx) {
   ctx = ctx || {};
   const checks = []; const add = (dim, id, ok, max, msg, nivel, evid) => checks.push({ dim, id, ok: ok === true, parcial: typeof ok === 'number' ? ok : (ok ? 1 : 0), max, msg: ok === true || ok === 1 ? msg : 'No se cumple: ' + msg.charAt(0).toLowerCase() + msg.slice(1), nivel: ok === true || ok === 1 ? 'ok' : (nivel || 'aviso'), evidencia: evid || '' });
@@ -440,6 +466,7 @@ function audit(cat, rec, analysis, ctx) {
   add('contenido', 'corta', !!sh && words(sh) >= 30, 4, 'La descripción corta existe y tiene al menos 30 palabras.', 'aviso', sh ? words(sh) + ' palabras' : 'no generada');
   add('contenido', 'larga', !!lg && words(lg) >= 150, 4, 'La descripción larga existe y tiene al menos 150 palabras.', 'aviso', lg ? words(lg) + ' palabras' : 'no generada');
   add('contenido', 'encabezados', !!lg && headingsOk(lg), 3, 'Los encabezados siguen una jerarquía correcta.', 'aviso');
+  const sim = similares(cat, rec, ctx.otherTexts); add('contenido', 'unico', !sim.length, 3, 'Los textos no se parecen demasiado a los de otras categorías.', 'aviso', sim.length ? sim.map(x => `${x.nombre} (${x.s} %)`).join(', ') : '');
   add('contenido', 'repeticion', !all || dupSentences(all) === 0, 3, 'No hay frases repetidas.', 'aviso');
   add('contenido', 'generico', !GENERIC_RE.test(all), 3, 'No hay texto genérico de relleno.', 'aviso', (all.match(GENERIC_RE) || [])[0] || '');
   add('contenido', 'afirmaciones', !CLAIM_RE.test(all + JSON.stringify(fq || '')), 3, 'No hay afirmaciones sin respaldo (curas, garantías, comparaciones).', 'critico', (all.match(CLAIM_RE) || [])[0] || '');
@@ -592,6 +619,6 @@ function dashboard(cats, st, ctxFor) {
   return { rows, pendientes: n('pendiente'), analizadas: n('analizada'), conErrores: n('con errores'), listas: n('lista para revisión'), publicadas: n('publicada'), oportunidades: rows.reduce((a, r) => a + r.oportunidades, 0) };
 }
 
-const api = { setPageLink, syncKws, perfSummary, FUENTE_PROPIA, syncSubs, faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
+const api = { similares, setPageLink, syncKws, perfSummary, FUENTE_PROPIA, syncSubs, faqHtml, addSub, removeSub, internalLinks, compactPerf, OTRAS, assign, REF, GRUPOS, DELIV, DELIV_LABEL, DIM, DIM_LABEL, LIM, SIN_DATOS, empty, emptyCat, normalize, get, analyze, assign, relations, relevance, gatherProducts, proposeArchitecture, setSubEstado, verifiedUrl, tree, classifyIntent, candidateKeywords, mergeKeywords, buildBrief, generate, generateAll, saveVersion, approve, current, diff, audit, parseCsv, importPerf, performance, cannibal, trends, importCatalog, seedCase, exportCat, csvProducts, csvArch, csvKeywords, csvDeliverables, dashboard, fold, esc, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasCI = api;
 })(typeof self !== 'undefined' ? self : this);
