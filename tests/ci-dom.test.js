@@ -139,3 +139,21 @@ test('CI UI: los datos de rendimiento sobreviven a recargar y, si no caben, el e
   await subir(c);
   assert.match(c.text('#cg-out'), /No se pudo guardar/); assert.deepEqual(b.errors, []);
 });
+
+test('CI UI: el editor lista las páginas sin emparejar, se asignan a mano y salen como enlace; el respaldo no lleva las filas de Search Console', { skip }, async () => {
+  const csv = 'Fecha,Consulta,Página,Clics,Impresiones,CTR,Posición\n2026-03-01,insulina,https://t.mx/p/10234,3,100,3,5\n2026-03-02,saxenda,https://t.mx/blog/x,1,50,2,7';
+  const a = boot(); await wait(1000);
+  click(a, '#cg-new'); await wait(30); { const n0 = a.d.getElementById('cg-nombre'); n0.value = 'Tiroides'; n0.dispatchEvent(new a.w.Event('input', { bubbles: true })); click(a, '#cg-save'); await wait(300); }
+  click(a, '#cg-new'); await wait(30); const input = a.d.getElementById('cg-gsc'); Object.defineProperty(input, 'files', { value: [new a.w.File([csv], 's.csv', { type: 'text/csv' })], configurable: true });
+  const n = a.d.getElementById('cg-nombre'); n.value = 'Insulinas'; n.dispatchEvent(new a.w.Event('input', { bubbles: true })); click(a, '#cg-save'); await wait(600);
+  [...a.d.querySelectorAll('#cg-list tr[data-cgid]')].find(r => /Insulinas/.test(r.textContent)).click(); await wait(100);
+  const sels = [...a.d.querySelectorAll('#cg-out select[data-cgpage]')]; assert.equal(sels.length, 2); assert.match(a.text('#cg-out'), /sin emparejar \(2\)/);
+  sels[0].value = 'c:Tiroides'; sels[0].dispatchEvent(new a.w.Event('change', { bubbles: true })); await wait(100);
+  const cid = JSON.parse(a.w.localStorage.getItem('fichas.categorias.v1')).find(c => c.nombre === 'Insulinas').id, rec = JSON.parse(a.w.localStorage.getItem('fichas.ci.v1')).cats[cid];
+  assert.deepEqual(rec.links, { 'https://t.mx/p/10234': { t: 'c', n: 'Tiroides' } });
+  assert.match(a.text('#cg-out'), /sin emparejar \(1\)/);
+  const m = a.downloads.length; click(a, '[data-ci="backup"]'); await wait(100);
+  const bk = JSON.parse(Buffer.from(await a.downloads[m].arrayBuffer()).toString('utf8'));
+  assert.equal(bk.sinRendimiento, true); assert.ok(Object.values(bk.ci.cats).every(r => r.perf.length === 0), 'sin filas de Search Console'); assert.deepEqual(bk.ci.cats[cid].links, rec.links, 'las asignaciones sí van');
+  assert.deepEqual(a.errors, []);
+});

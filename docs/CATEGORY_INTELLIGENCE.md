@@ -162,3 +162,8 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 
 - El campo se marca como opcional y avisa que la herramienta arma la apertura de los textos sola. Todo lo demás en el editor (palabras clave propias, subcategorías, descriptor) también es opcional salvo el nombre.
 - Se corrigió el ejemplo de «Palabras clave propias», que mostraba `\n` literal.
+
+## v48.14: respaldo ligero y páginas sin emparejar
+
+- **Respaldo**: `category-intelligence-respaldo.json` ya no incluye las filas de Search Console (llegaban a 30 000 por categoría). Lleva textos, versiones, palabras clave, subcategorías, asignaciones de páginas y el catálogo. Al restaurar en el mismo navegador se conservan las filas que ya estaban; en otro navegador hay que volver a cargar los CSV.
+- **Páginas sin emparejar**: en el editor de la categoría, dentro de «Información cargada», aparece la lista de páginas del archivo cuya URL no coincide con ningún producto ni categoría (las 25 con más clics). Cada una se asigna como producto, categoría relacionada o «Ignorar». La asignación se guarda en `rec.links` (`{ url: { t: 'p'|'c'|'i', n } }`), manda sobre lo deducido de la URL y se usa la próxima vez que se genere la descripción larga (sección «Productos más consultados» y «Categorías relacionadas»). No se inventa nada: solo se enlaza lo que la persona asignó y la URL viene del archivo.
