@@ -44,6 +44,7 @@ const cats = () => [...(host.__api.getCats() || []), ...st.extraCats];
 const catOf = id => cats().find(c => c.id === id);
 const tienda = () => (host.__api.getTienda && host.__api.getTienda()) || '';
 const ctxFor = c => ({ items: host.__api.getItems(), csv, ref: st.ref, otherCats: cats(), state: st });
+const otherTexts = id => cats().filter(o => o.id !== id && st.cats[o.id]).map(o => { const r = st.cats[o.id], t = {}; ['long', 'short', 'metaDescription'].forEach(k => { const cur = CI.current(r, 'cat', k); if (cur) t[k] = cur.value; }); return { id: o.id, nombre: o.nombre, textos: t }; });
 const analysis = c => CI.analyze(c, CI.get(st, c.id), ctxFor(c));
 const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain;charset=utf-8' })); a.download = name; a.rel = 'noopener'; a.target = '_blank'; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 const ts = () => new Date().toISOString();
@@ -195,7 +196,7 @@ function runAll(c) {
 function audit(c) {
   const rec = CI.get(st, c.id), an = analysis(c), ar = { subs: rec.arch, sinAsignar: [], sinProductos: [], redundantes: [], compiten: [], nuevas: [], consolidar: [] };
   const otherMeta = cats().filter(o => o.id !== c.id).map(o => { const cur = CI.current(CI.get(st, o.id), 'cat', 'metaTitle'); return cur ? cur.value : ''; }).filter(Boolean);
-  rec.audit = CI.audit(c, rec, an, { arch: ar, otherMeta });
+  rec.audit = CI.audit(c, rec, an, { arch: ar, otherMeta, otherTexts: otherTexts(c.id) });
 }
 const edited = (kind) => { const t = $(`[data-cied="${kind}"]`); if (!t) return null; if (kind !== 'faq') return t.value; return t.value.split(/\n\s*\n/).map(b => b.trim().split('\n')).filter(b => b[0]).map(b => ({ q: b[0].trim(), a: b.slice(1).join(' ').trim(), fuente: 'editado a mano', estado: 'pendiente' })); };
 function onClick(e) {
@@ -299,5 +300,6 @@ function pagesInfo(id) {
   return { paginas: enl.paginas.slice(0, 25), total: enl.paginas.length, productos, categorias: otras };
 }
 function assignPage(id, url, valor) { const rec = st.cats[id]; if (!rec || !CI.setPageLink(rec, url, valor)) return false; save(); render(); refreshEditor(); return true; }
-root.FichasCIUI = { pagesInfo, assignPage, init, render, importFor, importCatalogFile, dataSummary, open: openCat, status: statusOf, _state: () => st };
+function similares(id) { const c = catOf(id), rec = st.cats[id]; return c && rec ? CI.similares(c, rec, otherTexts(id)) : []; }
+root.FichasCIUI = { similares, pagesInfo, assignPage, init, render, importFor, importCatalogFile, dataSummary, open: openCat, status: statusOf, _state: () => st };
 })(typeof self !== 'undefined' ? self : this);

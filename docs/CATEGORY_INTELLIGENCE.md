@@ -167,3 +167,10 @@ No hay llaves ni credenciales en el código. Search Console y GA4 exigen OAuth o
 
 - **Respaldo**: `category-intelligence-respaldo.json` ya no incluye las filas de Search Console (llegaban a 30 000 por categoría). Lleva textos, versiones, palabras clave, subcategorías, asignaciones de páginas y el catálogo. Al restaurar en el mismo navegador se conservan las filas que ya estaban; en otro navegador hay que volver a cargar los CSV.
 - **Páginas sin emparejar**: en el editor de la categoría, dentro de «Información cargada», aparece la lista de páginas del archivo cuya URL no coincide con ningún producto ni categoría (las 25 con más clics). Cada una se asigna como producto, categoría relacionada o «Ignorar». La asignación se guarda en `rec.links` (`{ url: { t: 'p'|'c'|'i', n } }`), manda sobre lo deducido de la URL y se usa la próxima vez que se genere la descripción larga (sección «Productos más consultados» y «Categorías relacionadas»). No se inventa nada: solo se enlaza lo que la persona asignó y la URL viene del archivo.
+
+## v48.15: aviso de textos parecidos entre categorías
+
+- Antes el editor comparaba un texto antiguo que ya no se publica. Ahora se comparan los textos que genera Category Intelligence (lo último generado o editado de la descripción larga, la corta y la meta description) contra los de las demás categorías.
+- No se cuentan las palabras de la plantilla (las que salen aunque la categoría no tenga productos), para que dos categorías no parezcan iguales solo por compartir estructura. Umbrales: descripción larga 60 %, corta 75 %, meta description 80 %. Textos con menos de 5 palabras propias no se comparan.
+- El aviso sale en el editor de la categoría y como control «unico» en la auditoría (dimensión Contenido). Si la categoría aún no tiene textos generados, el editor sigue usando la comparación anterior.
+- Límite: mide palabras compartidas, no significado. Si dos categorías comparten muchos productos, el aviso saltará aunque los textos estén bien escritos.
