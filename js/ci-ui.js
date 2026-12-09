@@ -206,7 +206,7 @@ function onClick(e) {
   const a = t.dataset.ci, c = ui.sel && catOf(ui.sel), rec = c && CI.get(st, c.id);
   if (a === 'vista') { ui.vista = ui.vista === 'guiada' ? 'avanzada' : 'guiada'; return render(); }
   if (a === 'back') { ui.sel = ''; return render(); }
-  if (a === 'backup') return dl('category-intelligence-respaldo.json', JSON.stringify({ schema: 'fichas.ci.backup.v1', ci: st, catalogoCsv: csv }, null, 1), 'application/json');
+  if (a === 'backup') return dl('category-intelligence-respaldo.json', JSON.stringify({ schema: 'fichas.ci.backup.v1', ci: { ...st, cats: Object.fromEntries(Object.entries(st.cats).map(([id, r]) => [id, { ...r, perf: [] }])) }, sinRendimiento: true, catalogoCsv: csv }, null, 1), 'application/json');
   if (!c) return;
   if (a === 'run') { runAll(c); save(); note('Análisis, arquitectura, palabras, contenidos y auditoría listos. Revisa cada entregable antes de aprobarlo.'); return render(); }
   if (a === 'audit') { audit(c); save(); return render(); }
@@ -252,7 +252,7 @@ async function importGsc(c, rec, file, asKeywords, replace) {
 function onChange(e) {
   const t = e.target, c = ui.sel && catOf(ui.sel), rec = c && CI.get(st, c.id);
   const file = t.files && t.files[0];
-  if (t.id === 'ci-restore' && file) return readText(file).then(x => { try { const j = JSON.parse(x); if (j.schema !== 'fichas.ci.backup.v1') throw new Error('x'); st = CI.normalize(j.ci); csv = Array.isArray(j.catalogoCsv) ? j.catalogoCsv : []; save(); wr(KEYCAT, csv); note('Respaldo restaurado.'); render(); } catch (err) { note('Ese archivo no es un respaldo de Category Intelligence.', 'warn'); } });
+  if (t.id === 'ci-restore' && file) return readText(file).then(x => { try { const j = JSON.parse(x); if (j.schema !== 'fichas.ci.backup.v1') throw new Error('x'); const previo = st; st = CI.normalize(j.ci); Object.entries(st.cats).forEach(([id, r]) => { if (!r.perf.length && previo.cats[id] && previo.cats[id].perf.length) r.perf = previo.cats[id].perf; }); csv = Array.isArray(j.catalogoCsv) ? j.catalogoCsv : []; save(); wr(KEYCAT, csv); note('Respaldo restaurado. Los datos de Search Console no van en el respaldo: se conservan los que ya estaban en este navegador; si es otro navegador, vuelve a cargar los archivos.'); render(); } catch (err) { note('Ese archivo no es un respaldo de Category Intelligence.', 'warn'); } });
   if (!c) return;
   if (t.dataset.ciassign) { CI.assign(rec, t.dataset.ciassign, t.checked); save(); render(); return; }
   const k = t.dataset.ciset; if (!k) return;
@@ -290,5 +290,14 @@ async function importFor(cat, file) { if (!host || !cat || !file) return; return
 function importCatalogFile(file) { if (!host || !file) return; return readText(file).then(x => { const r = CI.importCatalog(x); if (r.error) return note(r.error, 'warn'); csv = r.rows; if (!wr(KEYCAT, csv)) note('El catálogo es muy grande para guardarlo en el navegador; se usará mientras la página siga abierta.', 'warn'); note(`Catálogo importado: ${csv.length} productos.`); render(); }); }
 /* Qué hay cargado de una categoría (para el editor). */
 function dataSummary(id) { const c = catOf(id), rec = st.cats[id]; if (!c || !rec) return null; const s = CI.perfSummary(rec), b = CI.buildBrief(c, rec, analysis(c)); return { ...s, conMatch: b.delTema.length, propias: rec.kws.filter(k => k.fuente === CI.FUENTE_PROPIA).length, subcategorias: rec.arch.length, guardado: rec.perf.length ? (perfState[id] || { ok: false, medio: '' }) : null }; }
-root.FichasCIUI = { init, render, importFor, importCatalogFile, dataSummary, open: openCat, status: statusOf, _state: () => st };
+/* Páginas del archivo de Search Console que no se pudieron emparejar con un producto, para asignarlas a mano. */
+function pagesInfo(id) {
+  const c = catOf(id), rec = st.cats[id]; if (!c || !rec || !rec.perf.length) return null;
+  const an = analysis(c), ps = (an && an.products) || [];
+  const enl = CI.internalLinks(c, rec, ps, cats(), { maxProd: 99, maxCat: 99 });
+  const productos = [...new Set(ps.map(p => p.nombre).filter(Boolean))].sort(), otras = cats().filter(o => o.id !== id && o.nombre).map(o => o.nombre).sort();
+  return { paginas: enl.paginas.slice(0, 25), total: enl.paginas.length, productos, categorias: otras };
+}
+function assignPage(id, url, valor) { const rec = st.cats[id]; if (!rec || !CI.setPageLink(rec, url, valor)) return false; save(); render(); refreshEditor(); return true; }
+root.FichasCIUI = { pagesInfo, assignPage, init, render, importFor, importCatalogFile, dataSummary, open: openCat, status: statusOf, _state: () => st };
 })(typeof self !== 'undefined' ? self : this);

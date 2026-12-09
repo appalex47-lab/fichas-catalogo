@@ -311,3 +311,25 @@ test('v48.11: palabras clave propias, apertura sin «Qué incluye» y resumen de
   rec.perf = [['mounjaro precio', 'https://t.mx/a', '2026-01-02'], ['saxenda', 'https://t.mx/b', '2026-03-05']].map(([query, page, date]) => ({ query, page, clicks: 1, impressions: 10, ctr: 10, position: 5, sessions: null, date, catId: 'x' }));
   assert.deepEqual(CI.perfSummary(rec), { filas: 2, desde: '2026-01-02', hasta: '2026-03-05', consultas: 2, paginas: 2 });
 });
+
+test('v48.14: las páginas sin emparejar se asignan a mano y mandan sobre lo que se deduce de la URL', () => {
+  const st = CI.empty(), cat = { id: 'x', nombre: 'Insulinas', padre: 'Especialidades' }, rec = CI.get(st, 'x');
+  const otras = [cat, { id: 'p', nombre: 'Diabetes', padre: '' }];
+  rec.extra = [{ sku: '', nombre: 'Lantus', marca: 'Lantus', principio: 'insulina glargina', categoria: 'Insulinas', fuente: 'tienda', disponibilidad: '', url: '' }];
+  const pg = (page, clicks) => ({ query: 'q', page, clicks, impressions: clicks * 10, ctr: null, position: 5, sessions: null, date: '2026-03-01', catId: 'x' });
+  rec.perf = [pg('https://t.mx/lantus-solostar', 50), pg('https://t.mx/p/10234', 40), pg('https://t.mx/c/77?x=1', 30), pg('https://t.mx/blog/otra', 20)];
+  const an = CI.analyze(cat, rec, { items: [], csv: [], ref: [], otherCats: otras, state: st });
+  let r = CI.internalLinks(cat, rec, an.products, otras);
+  assert.deepEqual(r.paginas.map(g => [g.url, g.estado]), [['https://t.mx/p/10234', 'sin'], ['https://t.mx/c/77', 'sin'], ['https://t.mx/blog/otra', 'sin']]);
+  assert.ok(CI.setPageLink(rec, 'https://t.mx/p/10234/?a=1', 'p:Lantus Solostar')); assert.ok(CI.setPageLink(rec, 'https://t.mx/c/77', 'c:Diabetes')); assert.ok(CI.setPageLink(rec, 'https://t.mx/blog/otra', 'i'));
+  assert.equal(CI.setPageLink(rec, 'https://t.mx/z', 'p:'), false, 'sin nombre no se asigna');
+  r = CI.internalLinks(cat, rec, an.products, otras);
+  assert.deepEqual(r.productos.map(x => [x.nombre, x.url]), [['Lantus Solostar', 'https://t.mx/p/10234'], ['Lantus', 'https://t.mx/lantus-solostar']].sort((a, b) => 0));
+  assert.deepEqual(r.categorias.map(x => [x.nombre, x.url]), [['Diabetes', 'https://t.mx/c/77']]);
+  assert.deepEqual(r.paginas.map(g => g.estado), ['manual', 'manual', 'manual']);
+  CI.generate(cat, rec, an, 'long', 'cat', 'FarmaX', { hermanas: otras });
+  assert.match(CI.current(rec, 'cat', 'long').value, /<a href="https:\/\/t\.mx\/p\/10234">Lantus Solostar<\/a>/);
+  assert.ok(CI.setPageLink(rec, 'https://t.mx/p/10234', '')); assert.equal(Object.keys(rec.links).length, 2, 'quitar la asignación la borra');
+  assert.deepEqual(CI.normalize(JSON.parse(JSON.stringify({ ...st, cats: { x: { ...rec, links: { a: { t: 'zz' }, b: { t: 'c', n: 'Ok' } } } } }))).cats.x.links, { b: { t: 'c', n: 'Ok' } }, 'un respaldo viejo o dañado no rompe');
+  assert.deepEqual(CI.normalize({ cats: { x: { perf: [] } } }).cats.x.links, {});
+});
