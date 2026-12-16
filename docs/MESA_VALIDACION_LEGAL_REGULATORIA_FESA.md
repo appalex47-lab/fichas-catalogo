@@ -1,7 +1,7 @@
 # Expediente técnico de validación legal y regulatoria para la construcción de fichas de producto E-commerce de FESA
 
-**Documento de trabajo para la mesa de validación. Borrador 4 (Fase 4: cierre de investigación normativa y auditoría de preparación institucional; incluye las fases 2 y 3). Fecha de elaboración y de consulta de fuentes: 2026-12-16.**
-Base técnica: SmartCatalog Manager v48.19; matriz regulatoria `js/regulatory.js` versión 2 (revisada 2026-12-16); rama `ccr-3e0ba4eb-sw1hxs`.
+**Documento de trabajo para la mesa de validación. Borrador 5 — Consolidación documental posterior a auditoría técnica Fase 5 (Fase 6; incluye las fases 2, 3 y 4). Fecha de elaboración: 2026-12-16. Las fuentes normativas conservan su fecha de consulta (2026-12-16).**
+Base técnica: SmartCatalog Manager v48.19; matriz regulatoria `js/regulatory.js` versión 2 (revisada 2026-12-16); rama `ccr-3e0ba4eb-sw1hxs`; commit de referencia del Borrador 4: `e72d72e1daf10ab68f580a6c22c62615e9c8df79`.
 
 > **Alcance y límites de este documento.**
 > 1. Está elaborado desde la perspectiva de una persona especialista en asuntos regulatorios, **sin serlo de FESA**: no es opinión legal, no sustituye al Responsable Sanitario ni a Legal, y no declara aprobado ningún criterio.
@@ -9,6 +9,23 @@ Base técnica: SmartCatalog Manager v48.19; matriz regulatoria `js/regulatory.js
 > 3. No garantiza el cumplimiento legal de ninguna ficha. Un criterio que la mesa apruebe reduce riesgos conocidos; no los elimina.
 > 4. Las referencias normativas marcadas como **verificadas** se leyeron en texto oficial el 2026-12-16 (sección 14, Anexo C, incluido C.4 de la Fase 2). «Verificada» significa que se leyó el texto del numeral en la fuente oficial indicada; **no** significa que la norma aplique a una ficha en línea (eso es [IJ]). Todo lo demás está marcado literalmente como **«Pendiente de validación normativa»**.
 > 5. No modifica código, reglas, comportamiento de SmartCatalog, el CSV de 104 columnas, JSON-LD, Magento ni pruebas. Los 47 controles y sus identificadores se citan tal como existen hoy y siguen **«Sin aprobar»**.
+
+## Control documental del Borrador 5
+
+| Dato | Valor |
+|---|---|
+| Versión | **Borrador 5** (consolida el Borrador 4 y los resultados verificables de la Fase 5) |
+| Fecha de elaboración | 2026-12-16 |
+| Rama y commit de referencia | `ccr-3e0ba4eb-sw1hxs`; Borrador 4 en `e72d72e1daf10ab68f580a6c22c62615e9c8df79` (HEAD y remoto coincidían al iniciar la Fase 6) |
+| Estado del Borrador 5 | **Sin confirmar en Git** (cambios en el árbol de trabajo; no hay commit del Borrador 5) |
+| Informe de la Fase 5 | `docs/AUDITORIA_CONSISTENCIA_EXPEDIENTE_SMARTCATALOG_FASE5.md`: presente **solo en local**, sin confirmar; **no existe en el remoto** |
+| Alcance | Documental. No modifica código, reglas, pruebas, CSV de 104 columnas, JSON-LD, Magento ni datos de catálogo |
+| Estado de validación | **Ninguna decisión institucional tomada.** 47 de 47 controles «Sin aprobar». No hay aprobación de Legal, Asuntos Regulatorios ni del Responsable Sanitario |
+| Qué agrega | §6.20 (integración de la Fase 5), correcciones señaladas «Borrador 5» en REG-B-001, REG-F-*, REG-I-001, §6.9.3 y §6.14, y el Anexo H quater |
+| Registro de cambios | `docs/CONTROL_CAMBIOS_BORRADOR_5.md` |
+| **Advertencia** | **Este documento no constituye aprobación legal ni regulatoria.** Describir un comportamiento del software no lo aprueba |
+
+**Estructura y continuidad.** Para no romper las referencias cruzadas existentes, el Borrador 5 **conserva la numeración del Borrador 4** y añade el material nuevo en §6.20 y Anexo H quater; no se creó un documento alterno. El mapa entre la estructura mínima de la Fase 6 y las secciones está en «1 bis».
 
 ## Cómo leer este documento (para quien nunca ha usado SmartCatalog)
 
@@ -58,9 +75,13 @@ Cada criterio de este expediente indica cuál de estos tratamientos se propone y
 
 **Qué recibe Tecnología al cierre** (sección 11): criterios aprobados, versionados y con responsable; nada técnico se implementa sin ellos.
 
+**Actualización del Borrador 5 (Fase 6, 2026-12-16).** La auditoría técnica de la Fase 5 contrastó este expediente con el código: de los 47 controles, 37 coinciden con lo descrito, 7 coinciden parcialmente y 3 (REG-F-cos, REG-F-hig, REG-F-beb) **contradecían** el Borrador 4; encontró además 44 reglas fuera de los 47 (13 sin documentar), 14 discrepancias (D5-01 a D5-14) y 17 hallazgos nuevos (2 críticos, 6 altos, 6 medios, 3 bajos). Los dos críticos son: (F5-01) el texto que REG-F retiene puede salir por `meta_description` y `short_description` cuando la estructura de meta está confirmada, y (F5-02) un valor de `receta` no normalizado evade el único bloqueo. **Este Borrador 5 corrige el texto del expediente (D5), pero no corrige el software**: los hallazgos técnicos siguen abiertos y dependen de decisiones institucionales (DF5-01 a DF5-15, §6.20.9). Se registra además, como **criterio propuesto sin aprobar**, el complemento sobre clasificación OTC (§6.20.8-C, DF5-08). **Estado de preparación: no listo para la mesa institucional**; apto como material de revisión técnica por especialistas. Ninguna decisión de FESA ha sido tomada.
+
 ### 1 bis. Mapa de la estructura de 21 partes de la Fase 4
 
 Para no duplicar contenido, las 21 partes que pide la Fase 4 se ubican en las secciones existentes: resumen y estado (§1); alcance y metodología (encabezado, «Cómo leer», §8–§9); estado de la rama y del árbol (Anexo H ter); marco normativo y fichas por disposición (§6.10, Anexo C, Anexo K); publicidad en la ficha de producto (§6.11); 47 controles individuales y tabla final (§6.2); reglas fuera de los 47 (§6.4, §6.8, §6.8 bis); matriz de campos (§6.12); vocabulario de estatus (§6.13); hallazgos F3-01 a F3-21 (§6.14, Anexo I); criterios de IA y procedencia (§6.15); criterios de contenido (§6.16); casos representativos (§6.17); correspondencia entre los tres niveles (§6.5, §6.18); criterios de aprobación y plan de validación (§6.19); decisiones por competencia (§7, §7.6); riesgos y cierre (§12, §13); trazabilidad de fuentes (Anexo K); limitaciones y cambios (Anexos H, H bis, H ter).
+
+**Mapa de la estructura de la Fase 6 (Borrador 5).** Portada y control documental (antes de «Cómo leer»); propósito y alcance (encabezado, §2); resumen ejecutivo (§1); uso en la mesa (§8–§9); modelo de tres niveles (§4 y 6.20.14); marco normativo (§6.10, Anexo C, Anexo K y 6.20.13); familias y categorías (§5, Bloques A–J); criterios regulatorios (§6.16); 47 controles (§6.2 y 6.20.5); reglas adicionales (§6.4, §6.8, 6.20.6); campos sanitarios y fuentes (§6.12 y 6.20.8); procedencia, confirmación y aprobación (6.20.8); gobierno de IA (§6.15 y 6.20.8); publicidad y contenido digital (§6.11); canales (6.20.7); hallazgos de la Fase 3 (§6.14, 6.20.10); hallazgos de la Fase 5 (6.20.3); discrepancias D5 (6.20.4); casos (§6.17, 6.20.11); riesgos (§12, 6.20.12); decisiones por área (§7, 6.20.9); correspondencia normativa-documental-técnica (§6.5, §6.18); plan y criterios de aceptación (§6.19, 6.20.14); limitaciones (Anexos H a H quater); anexos de evidencia (Anexos A a K).
 
 ## 2. Objetivo de la mesa
 
@@ -1413,7 +1434,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Medicamentos |
 | 4. Campo(s) que evalúa | ¿Requiere receta médica |
 | 5. Condición que activa el control | En medicamentos, la receta la declara una persona; sin ese dato la descripción de Magento no se genera y la fila no se exporta. La IA nunca la decide. |
-| 6. Comportamiento actual del código | No genera la descripción de Magento ni exporta la fila hasta que una persona declare si requiere receta. Dónde se aplica: buildMg, magentoBatch (excluded.bloqueadas), MR-002. Efecto: Bloquea la descripción y la fila del CSV de ese producto. Es un bloqueo ya existente: su base normativa no está validada. |
+| 6. Comportamiento actual del código | No genera la descripción de Magento ni exporta la fila hasta que una persona declare si requiere receta. Dónde se aplica: buildMg, magentoBatch (excluded.bloqueadas), MR-002. Efecto: Bloquea la descripción y la fila del CSV de ese producto. Es un bloqueo ya existente: su base normativa no está validada. **Corrección Borrador 5 (D5-03, D5-04; F5-02, F5-03, F5-07):** el bloqueo se activa **solo con `receta` vacía**; un valor no vacío distinto de `si`/`no` (p. ej. «Sí», «true») no bloquea, no genera la frase de receta y la fila se exporta (confirmado técnicamente). No aplica a Merchant Center. La frase «La IA nunca la decide» sigue siendo cierta para la IA, pero `receta` puede quedar fijada por `extractRaw` (reglas de texto, sin IA), por el conector y por la restauración de respaldos (ver 6.20.3-B). |
 | 7. Comportamiento descrito en la matriz | Tipo de control **bloqueo**; severidad **alta**; riesgo **alto**; clase «condicionada». Restricción: Sin receta capturada: no se genera la descripción y no se exporta la fila. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** El nombre «Receta obligatoria en medicamentos» sugiere bloqueo cuando la receta es Sí; el código bloquea cuando **no está declarada** (`buildMg`: `c.id==="med" && !v.receta`). |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Sin disposición expresa identificada. Nota del análisis: Único bloqueo. Descripción actual en la matriz: «dato regulatorio obligatorio: requiere receta». Debe permanecer descrito como **medida precautoria provisional pendiente de validación**, no como política aprobada. Hallazgo: no distingue «sin dato» de «dato incorrecto»: la herramienta no comprueba la receta. |
@@ -1447,7 +1468,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Medicamentos |
 | 4. Campo(s) que evalúa | Indicaciones, Posología o cómo se usa. |
 | 5. Condición que activa el control | Se publican solo con el campo OTC en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene indicaciones y posología de lo publicado hasta que una persona confirme que es OTC. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene indicaciones y posología de lo publicado hasta que una persona confirme que es OTC. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Nota Borrador 5 (D5-01):** no se observó fuga a la meta con la plantilla por defecto de medicamentos (C1–C3). Sigue abierta la contradicción OTC/receta (F3-01) y el hecho de que `otc` es una bandera anónima (F5-04). |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **alta**; riesgo **alto**; clase «condicionada». Restricción: Medicamentos sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** El nombre dice «solo con OTC confirmado»; el código retiene cuando OTC≠Sí y **no considera** el dato de receta (F3-01). |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Sin disposición expresa identificada. Nota del análisis: Retiene Indicaciones y Posología. Perfil `med-otc`. «Sin declarar» cuenta como No. Pendiente: si «OTC = Sí» equivale a medicamento de libre venta ante la autoridad (Legal/RS), y qué ocurre con medicamentos con receta (bloque D). |
@@ -1474,7 +1495,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Dermocosméticos/cosméticos |
 | 4. Campo(s) que evalúa | Modo de uso, Precauciones, Beneficio principal, Tipo de piel o necesidad declarada. |
 | 5. Condición que activa el control | Se publican solo con «Los textos están copiados del empaque» en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Corrección Borrador 5 (D5-01, F5-01; confirmado técnicamente):** la afirmación «no sale en … CSV» es **inexacta** para `meta_description` y `short_description`. `computeFor` entrega a `buildMeta` los valores sin el filtro de retención; con las plantillas por defecto de esta categoría (`{beneficio_piel}`), el texto retenido (`beneficio`, `piel`) se copia a esas dos columnas **cuando la estructura de meta de la categoría está confirmada** (por defecto solo lo está medicamentos). La retención de este control **no impide**, por sí sola, que el texto salga por esa ruta. Hoy la ruta está latente mientras no se confirme la estructura. Ver 6.20.3-A. |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **media**; riesgo **medio**; clase «condicionada». Restricción: Sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** «Sin declarar cuenta como No» (la retención opera por defecto). La confirmación es una casilla: no registra persona, fecha ni versión del empaque. |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Campos retenidos: Modo de uso, Precauciones, Beneficio principal, Tipo de piel o necesidad declarada. Base específica: Reglamento arts. 60–62 [OE]; NOM de etiquetado: Pendiente de validación normativa. |
@@ -1501,7 +1522,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Cuidado personal e higiene |
 | 4. Campo(s) que evalúa | Modo de uso, Precauciones, Beneficio principal, Dirigido a. |
 | 5. Condición que activa el control | Se publican solo con «Los textos están copiados del empaque» en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Corrección Borrador 5 (D5-01, F5-01; confirmado técnicamente):** la afirmación «no sale en … CSV» es **inexacta** para `meta_description` y `short_description`: con la estructura de meta confirmada, el texto retenido (`beneficio`, `publico`) se copia a esas columnas (plantilla `{beneficio_pub}`). La retención **no impide** por sí sola la salida por esa ruta; está latente mientras no se confirme la estructura. Ver 6.20.3-A. |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **media**; riesgo **medio**; clase «condicionada». Restricción: Sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** «Sin declarar cuenta como No» (la retención opera por defecto). La confirmación es una casilla: no registra persona, fecha ni versión del empaque. |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Campos retenidos: Modo de uso, Precauciones, Beneficio principal, Dirigido a. Base específica: Reglamento arts. 54–56 [OE]. Relación con REG-M/REG-C en higiene (asimetría documentada). |
@@ -1528,7 +1549,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Suplementos alimenticios |
 | 4. Campo(s) que evalúa | Modo de consumo, Advertencias, Dirigido a. |
 | 5. Condición que activa el control | Se publican solo con «Los textos están copiados del empaque» en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Nota Borrador 5 (D5-01):** `computeFor` no aplica el filtro de retención a la meta; la plantilla por defecto de esta categoría no usa campos retenidos y **no se reprodujo fuga**, pero toda clave de campo es un token disponible en plantillas editables (F5-01). |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **alta**; riesgo **alto**; clase «condicionada». Restricción: Sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** «Sin declarar cuenta como No» (la retención opera por defecto). La confirmación es una casilla: no registra persona, fecha ni versión del empaque. |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Campos retenidos: Modo de consumo, Advertencias, Dirigido a. Base específica: Reglamento art. 28 (leyenda determinada en la autorización de la publicidad), arts. 20–22 [OE]. La FEUM no se asume aplicable a suplementos: Pendiente de validación normativa. |
@@ -1555,7 +1576,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Bebidas e hidratación |
 | 4. Campo(s) que evalúa | Modo de consumo, Beneficio principal, Beneficios, Dirigido a. |
 | 5. Condición que activa el control | Se publican solo con «Los textos están copiados del empaque» en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Corrección Borrador 5 (D5-01, F5-01; confirmado técnicamente):** la afirmación «no sale en … CSV» es **inexacta** para `meta_description` y `short_description`: con la estructura de meta confirmada, el texto retenido (`beneficio`, `publico`) se copia a esas columnas. La retención **no impide** por sí sola la salida por esa ruta; está latente mientras no se confirme la estructura. Ver 6.20.3-A. |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **media**; riesgo **medio**; clase «condicionada». Restricción: Sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** «Sin declarar cuenta como No» (la retención opera por defecto). La confirmación es una casilla: no registra persona, fecha ni versión del empaque. |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Campos retenidos: Modo de consumo, Beneficio principal, Beneficios, Dirigido a. Base específica: LGS art. 307 y Reglamento arts. 20–22 [OE]. «Advertencias» no forma parte de los campos retenidos en esta categoría; si debe retenerse es decisión pendiente. |
@@ -1582,7 +1603,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Dispositivos médicos |
 | 4. Campo(s) que evalúa | Instrucciones de uso, Advertencias. |
 | 5. Condición que activa el control | Se publican solo con «Los textos están copiados del empaque» en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Nota Borrador 5 (D5-01):** igual que REG-F-sup: sin fuga reproducida con la plantilla por defecto (campos retenidos `[]` en la prueba), pero la meta no pasa por el filtro (F5-01, F5-13). |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **media**; riesgo **medio**; clase «condicionada». Restricción: Sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** «Sin declarar cuenta como No» (la retención opera por defecto). La confirmación es una casilla: no registra persona, fecha ni versión del empaque. |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Campos retenidos: Instrucciones de uso, Advertencias. Base específica: Reglamento arts. 52–54 y LGS art. 262, 376 [OE]. |
@@ -1609,7 +1630,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Accesorios y generales |
 | 4. Campo(s) que evalúa | Modo de uso, Cuidado y limpieza, Advertencias, Beneficios. |
 | 5. Condición que activa el control | Se publican solo con «Los textos están copiados del empaque» en «Sí», confirmado por una persona. Sin declarar cuenta como No. |
-| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. |
+| 6. Comportamiento actual del código | Retiene esos textos de lo publicado hasta que una persona confirme que vienen del empaque. El texto sigue guardado. Dónde se aplica: buildMg, buildMC, buildFaq, CSV Magento (REG-001). Efecto: El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV; no impide exportar el resto del producto. Aviso REG-001. **Nota Borrador 5 (D5-01):** igual que REG-F-sup: sin fuga reproducida con la plantilla por defecto; la meta no pasa por el filtro (F5-01). |
 | 7. Comportamiento descrito en la matriz | Tipo de control **revision_humana**; severidad **media**; riesgo **medio**; clase «condicionada». Restricción: Sin confirmar: el texto sigue guardado y no se publica. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** «Sin declarar cuenta como No» (la retención opera por defecto). La confirmación es una casilla: no registra persona, fecha ni versión del empaque. |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Sin disposición expresa identificada. Nota del análisis: Campos retenidos: Modo de uso, Cuidado y limpieza, Advertencias, Beneficios. Base normativa específica: Pendiente de validación normativa (accesorios y generales no tienen una categoría normativa propia verificada). |
@@ -1643,7 +1664,7 @@ Cada bloque se desarrolla en **diez partes**, seguidas de preguntas de resoluci�
 | 3. Categorías afectadas | Todas las categorías (med, dis, cos, sup, beb, hig, acc) |
 | 4. Campo(s) que evalúa | Cualquier campo de texto de la ficha y los textos generados (descripción, meta, alt, preguntas frecuentes). |
 | 5. Condición que activa el control | Datos capturados por una persona; la IA solo los sugiere y requieren confirmación antes de exportar (MAG-004). |
-| 6. Comportamiento actual del código | Usa los datos capturados. La IA solo sugiere y no se exporta sin confirmación humana (MAG-004). Dónde se aplica: buildTitle, buildMeta, buildMC, buildMg. Efecto: Sin restricción propia; MAG-004 bloquea datos de IA sin confirmar (regla existente). |
+| 6. Comportamiento actual del código | Usa los datos capturados. La IA solo sugiere y no se exporta sin confirmación humana (MAG-004). Dónde se aplica: buildTitle, buildMeta, buildMC, buildMg. Efecto: Sin restricción propia; MAG-004 bloquea datos de IA sin confirmar (regla existente). **Corrección Borrador 5 (D5-02, F5-05):** el principio «la IA solo sugiere» no se cumple en una ruta: los datos extraídos por IA del texto crudo (marca `extraido`) **se exportan sin confirmación**; solo `sugerido` e `imagen` bloquean. Ver 6.20.8. |
 | 7. Comportamiento descrito en la matriz | Tipo de control **informativo**; severidad **baja**; riesgo **bajo**; clase «identificativa». Restricción: sin restricción propia. Estado: **Sin aprobar**; responsable «Legal y/o Responsable Sanitario de FESA (por asignar)». |
 | 8. Discrepancias detectadas | **Específica:** La matriz lo lista como control «informativo» sin restricción; la restricción real es MAG-004 (regla externa). |
 | 9. Disposición normativa relacionada y 10. artículo o numeral | Sin disposición expresa identificada. Nota del análisis: Agrupa muchos datos (marca, producto, concentración, forma, contenido, fabricante, categoría, FPS, medidas, ingredientes) en un solo control: no es un control sancionable sino una nota. Propuesta: mantener como informativo y no tratarlo como regla regulatoria. |
@@ -2023,7 +2044,7 @@ El riesgo de fondo es que una advertencia **desaparezca** de la ficha por una co
 
 #### 6.9.3 Medicamentos de receta (REG-B-001)
 
-Sigue siendo **«medida precautoria provisional pendiente de validación»**; no es una obligación legal aprobada. Corrección: bloquea si la receta **no está declarada**, no si es «Sí». Con receta = Sí se publica la ficha con la leyenda de receta; el nombre, presentación, contraindicaciones, población y leyendas salen; indicaciones y posología quedan retenidas **solo si OTC no es Sí**. El riesgo no cubierto es F3-01.
+Sigue siendo **«medida precautoria provisional pendiente de validación»**; no es una obligación legal aprobada. Corrección: bloquea si la receta **no está declarada**, no si es «Sí». Con receta = Sí se publica la ficha con la leyenda de receta; el nombre, presentación, contraindicaciones, población y leyendas salen; indicaciones y posología quedan retenidas **solo si OTC no es Sí**. El riesgo no cubierto es F3-01. **Actualización Borrador 5:** además, el bloqueo solo cubre el valor vacío (F5-02) y no aplica a Merchant Center (F5-07); ver 6.20.3-B.
 
 #### 6.9.4 Clasificación sanitaria
 
@@ -2205,6 +2226,8 @@ Mientras no exista el nivel 1 de criterios aprobados, los mensajes y textos de i
 
 ### 6.14 Cierre individual de los hallazgos F3-01 a F3-21 (Fase 4)
 
+> **Nota Borrador 5.** Los estados de esta tabla son los del Borrador 4. El estado actualizado con la evidencia de la Fase 5 está en **§6.20.10**. En particular, la nota de F3-16 («protege incidentalmente») vale **solo para el cross-sell**: `upsell_skus` sí incluye medicamentos con receta (F5-06). «Corregido documentalmente» **no** significa corregido técnicamente.
+
 **Estados posibles:** *Confirmado* · *Corregido documentalmente* · *Requiere prueba técnica* · *Requiere decisión de FESA* · *Requiere validación jurídica* · *No confirmado*. Un hallazgo puede acumular varios; se indica el principal y, entre paréntesis, los adicionales. La descripción original de cada uno está en el Anexo I.
 
 | ID | Evidencia técnica (Fase 4) | Riesgo e impacto en la ficha | Relevancia regulatoria | Estado | Recomendación | Qué falta para cerrarlo |
@@ -2335,6 +2358,873 @@ Cada criterio parte de la **clasificación regulatoria del producto**, que es pr
 5. **Cierre:** actas firmadas; actualización de matriz y código **solo después** (no en este expediente).
 
 **Qué se entrega a Tecnología después:** criterios aprobados con ID, versión y evidencia; la regla técnica no se desarrolla antes.
+
+### 6.20 Integración de la Fase 5 (Borrador 5): auditoría de consistencia entre este expediente y SmartCatalog
+
+> **Qué es esta sección.** Integra los resultados de `docs/AUDITORIA_CONSISTENCIA_EXPEDIENTE_SMARTCATALOG_FASE5.md` (informe de la Fase 5, elaborado el 2026-12-16 sobre el commit `e72d72e1daf10ab68f580a6c22c62615e9c8df79`, Borrador 4). Todo lo que aquí se describe como «comportamiento actual» se verificó en lectura de código y con ejecuciones sintéticas en memoria, sin persistir datos. **Nada de lo que aquí aparece como «recomendación», «propuesta» o «criterio» es política aprobada de FESA ni obligación normativa.** Describir un comportamiento del software **no** lo aprueba. La Fase 6 es exclusivamente documental: no corrige el software.
+
+#### 6.20.1 Auditoría de integridad del informe de la Fase 5
+
+Antes de integrar, se contrastaron las cifras del informe de la Fase 5 entre su resumen y su desarrollo, y se re-ejecutaron en la Fase 6 (modo lectura, en memoria) los escenarios de mayor riesgo (meta con texto retenido, `receta` no normalizada, normalización de textos, `extractRaw`).
+
+| Cifra | Resumen del informe | Desarrollo del informe | Verificación en la Fase 6 | Resultado |
+|---|---|---|---|---|
+| Controles revisados | 47 | 47 filas en la tabla de §6 del informe | `matrix()` devuelve 47 entradas | Coincide |
+| Coincidentes / parciales / contradicción | 37 / 7 / 3 | 37 C, 7 P, 3 X | Recontadas en la tabla | Coincide |
+| Reglas adicionales | 44 (16 D, 15 P, 13 N) | R-01 a R-44 | Recontadas por columna «Doc.» | Coincide |
+| Discrepancias D5 | 14 | D5-01 a D5-14 | Recontadas | Coincide |
+| Hallazgos F5 | 17 (2 críticos, 6 altos, 6 medios, 3 bajos) | F5-01 a F5-17 | Recontados | Coincide |
+| Escenarios | 25 (12 + 13) | C1–C12 y N-1 a N-14 (con N-3b) | Ver nota 1 | **Coincide con reserva** |
+| Pruebas automatizadas | 760 de 760 | 760 de 760 | `npm test` de la Fase 5 (no se re-ejecutó la suite completa en la Fase 6) | Reportado; no re-ejecutado |
+
+**Inconsistencias del informe de la Fase 5 que esta fase registra y resuelve documentalmente** (el informe de la Fase 5 **no se modifica**; las correcciones viven aquí y en `docs/CONTROL_CAMBIOS_BORRADOR_5.md`):
+
+1. **Escenarios.** El informe identifica N-1 a N-14 y una variante N-3b: son 15 identificadores. N-14 es un **análisis estático no ejecutado**; N-3b es una variante de N-3; N-6 repite la matriz de banderas de IA de C12. Cuenta consistente: **25 escenarios ejecutados = 12 (C1–C12) + 13 nuevos (N-1 a N-13)**; N-14 queda como *pendiente de prueba* y no se cuenta.
+2. **N-3b (dispositivos y accesorios, meta con `uso`).** El informe dice «Texto retenido no sale». En la re-ejecución de la Fase 6 los campos retenidos en `dis` y `acc` fueron `[]`: **no hay texto retenido que se fugue**; lo observado es que `uso` entra a la meta sin pasar por el filtro de retención (campo sin gate). Queda como observación de F5-13, no como caso de F5-01.
+3. **F5-14.** El informe afirma que la prueba `tests/gobierno-regulatorio.test.js:101` es solo un chequeo estático. Re-lectura: **es mixta**: la parte sobre `ai.js`, `knowledge.js` y `connector.js` es una expresión regular sobre el texto fuente (estática); pero también ejecuta `Bulk.sinConfirmaciones` y `Bulk.mergeUpdate` y comprueba que un archivo no puede poner `otc` ni `empaque` (comportamiento). F5-14 se reformula: la protección **sí** tiene una prueba de comportamiento para la importación por archivo; **no** la tiene para el conector (solo regex) ni para el diálogo de cambios masivos.
+4. **F5-04.** El informe dice que las confirmaciones «se ponen por lote con una casilla» y que `mergeUpdate` puede llenar protegidos. Re-lectura: un **archivo** no puede poner ni cambiar `otc`/`empaque` (`bulk.js`: `CONFIRMACIONES`, `sinConfirmaciones`); `mergeUpdate` solo completa campos protegidos que estaban **vacíos** y **conserva** una confirmación previa. El camino que sí pone confirmaciones en bloque es el **diálogo «Cambios masivos»** (`app.js:3785`), con una sola casilla «Confirma que revisaste los productos contra su ficha» para todos los productos marcados. F5-04 se reformula con ese alcance.
+5. **C9 (higiene).** El informe lo marca como diferencia nueva; la diferencia de alcance entre cosméticos e higiene ya estaba documentada en el expediente (D-3). Se reclasifica como **diferencia ya documentada**.
+6. **Reglas R-23 y R-31** figuran como «Crítico» en la tabla de reglas del informe y como F5-02/F5-01 en hallazgos; son el mismo riesgo visto desde dos ángulos. En este expediente se enlazan, no se cuentan dos veces.
+
+**Integridad confirmada:** ninguna cifra del informe se modifica; las reservas anteriores son de **alcance o redacción**, no de recuento.
+
+#### 6.20.2 Estados utilizados desde el Borrador 5
+
+| Estado | Significado | Qué **no** significa |
+|---|---|---|
+| Confirmado técnicamente | Reproducido por ejecución sintética en memoria | Que sea una infracción legal ni que ocurra en datos reales de FESA |
+| Confirmado documentalmente | Está en el código o en un documento y se leyó; no se ejecutó | Que se haya reproducido |
+| Confirmado parcialmente | Parte reproducida o leída; parte pendiente | — |
+| No reproducido | Se intentó y no se reprodujo | Que no exista |
+| Pendiente de verificación | Falta una prueba o lectura | — |
+| Pendiente de decisión institucional | Depende de una decisión de FESA | — |
+| Pendiente de validación jurídica | Depende de interpretación de Legal | — |
+| Corregido documentalmente | El **texto del expediente** ya no afirma lo erróneo | Que el software se haya corregido ni que el riesgo haya desaparecido |
+| Corregido técnicamente | Cambio real en el software con evidencia | **No se aplica a ningún elemento en la Fase 6** |
+
+«Cerrado» solo se usa en el sentido de «corregido documentalmente» y siempre con esa palabra.
+
+#### 6.20.3 Hallazgos F5-01 a F5-17 (integración)
+
+**Criterio de lectura.** Cada hallazgo repite el identificador original de la Fase 5 y conserva sus 17 elementos. «Impacto regulatorio potencial» solo cita fundamentos ya leídos en este expediente (§6.10); donde no hay fundamento suficiente se dice así. Las «correcciones técnicas posteriores» son **posibilidades a evaluar tras decisión institucional**, no instrucciones.
+
+##### F5-01: Texto retenido por REG-F que sale por `meta_description` y `short_description`
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-01 |
+| 2. Nombre | Texto retenido por REG-F que sale por `meta_description` y `short_description` |
+| 3. Descripción del comportamiento observado | `computeFor` entrega a `buildMeta` los valores **sin** el filtro de retención, mientras que la descripción de Magento y la de Merchant Center sí lo aplican (`gateSource`). Cuando la estructura de meta de la categoría está **confirmada**, el texto de campos retenidos (p. ej. `beneficio`, `piel`, `publico`) puede copiarse a esas dos columnas del CSV. |
+| 4. Evidencia técnica disponible | Escenarios N-1, N-2, N-3 (Fase 5) y re-ejecución en la Fase 6: cosmético con `empaque` vacío y estructura confirmada → `short_description` y `meta_description` contienen «Trata la dermatitis y cura el acné para piel seca» aunque `retenidos = [beneficio, piel]`; higiene → «Controla la dermatitis para niños»; bebida → «Cura la deshidratación para bebés». |
+| 5. Archivo y función | `js/logic.js`, `computeFor` (≈1357-1363) → `buildMeta`; `gateSource` (≈1013) usado por `buildMc`/`buildMg`; `magentoBatch` (≈1998). |
+| 6. Condición o escenario que lo produce | Categoría con plantilla de meta que incluye un campo retenido **y** estructura de meta confirmada. Por defecto solo `med` tiene la estructura confirmada, por lo que para cos/hig/beb la ruta está **latente** hasta que alguien confirme la estructura o edite la plantilla. |
+| 7. Campo o dato afectado | `beneficio`, `piel`, `publico`, `advertencias` y cualquier clave de campo, porque todas son tokens disponibles en plantillas editables. |
+| 8. Categoría de producto afectada | Observada en cos, hig y beb (plantillas por defecto). En sup, dis y acc la plantilla por defecto no usa campos retenidos y no se reprodujo fuga; en dis/acc los campos retenidos fueron `[]` (ver nota 2 de §6.20.1). |
+| 9. Canal afectado | CSV Magento (columnas `meta_description` y `short_description`). La descripción larga, Merchant Center y FAQ **sí** respetan la retención. |
+| 10. Riesgo operativo | La retención «revisión humana» no impide que el texto salga por otra ruta; quien confirma la estructura de meta puede publicar sin saberlo texto no confirmado. Riesgo de integridad y de publicación. |
+| 11. Posible impacto regulatorio | Si FESA o Legal consideran que el texto de la ficha es publicidad (LGS art. 301; **[IJ] de Legal**), un texto retenido por falta de confirmación de fuente que se publica por meta no habría pasado por el control que el expediente describe. No se atribuye infracción: depende de la interpretación jurídica y del contenido concreto. |
+| 12. Criterio institucional por resolver | (a) Si «retener» debe significar que el texto no sale por **ninguna** ruta o solo por las que hoy lo respetan. (b) Si la meta y la short description se consideran texto publicado sujeto a REG-F. (c) Quién confirma la estructura de meta. |
+| 13. Área responsable de revisar | Responsable Sanitario y Asuntos Regulatorios (criterio de retención); Ecommerce/Operación (quién confirma la estructura de meta); Tecnología solo para la correspondencia posterior. |
+| 14. Recomendación documental | **Definir «retención» con precisión** (ver 6.20.3-A). Mientras no exista decisión, no afirmar que REG-F protege el contenido en todas las rutas; documentar que el CSV puede llevar texto retenido en meta cuando la estructura está confirmada. |
+| 15. Corrección técnica que podría requerirse después | Aplicar el mismo criterio de retención a las rutas de meta y short description, o impedir que las plantillas usen campos retenidos; prueba de regresión que compare las cinco rutas. **No se implementa en la Fase 6.** |
+| 16. Evidencia necesaria para considerar resuelto | Decisión escrita sobre el alcance de «retener»; prueba que demuestre que ningún campo retenido aparece en ninguna columna exportada acordada; revisión por RS. |
+| 17. Estado actual | **Confirmado técnicamente** (reproducido en Fase 5 y re-ejecutado en Fase 6). **Pendiente de decisión institucional.** |
+
+**6.20.3-A. Qué significa «retener» (aclaración solicitada para F5-01).**
+
+| Concepto | Qué es hoy | Qué **no** es |
+|---|---|---|
+| **Campo de origen** | El valor que la persona captura (p. ej. `advertencias`); se guarda siempre | No se borra al retenerlo |
+| **Retención** (`gateSource`) | Una función que, según las confirmaciones `otc`/`empaque`, **omite** el campo al armar la descripción de Magento, la de Merchant Center y la FAQ | No es un bloqueo de la fila ni impide exportarla; no es una prohibición general de que el texto aparezca en otro lado |
+| **Campo normalizado** | El texto pasado por `sentenceCase` y `normUnits` (mayúsculas de oración, unidades); es el que se publica | No es copia literal del texto capturado (F5-10) |
+| **Meta description / short description** | Textos armados por `buildMeta` con una plantilla por categoría; reciben los valores **antes** del filtro | No son el campo de origen ni pasan por `gateSource` |
+| **Réplica de un dato retenido** | Si una plantilla usa un campo retenido, el texto se copia a otro campo exportado | La retención del campo de origen no se propaga a la copia |
+
+Consecuencia documental: **este expediente no afirma que la retención proteja el contenido**; afirma que la retención omite el campo en las rutas que hoy aplican el filtro (descripción de Magento, Merchant Center, FAQ) y que existe al menos una ruta que no (meta y short description).
+
+**Rutas de exportación que deben revisarse en la mesa:** columnas `meta_description`, `short_description`, `description`, `meta_title`/ALT si existen, feed de Merchant Center, JSON-LD, FAQ y contenido de categoría (matriz de canales en 6.20.7).
+
+##### F5-02: Valor de `receta` no normalizado evade el bloqueo REG-B-001
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-02 |
+| 2. Nombre | Valor de `receta` no normalizado evade el bloqueo REG-B-001 |
+| 3. Descripción del comportamiento observado | REG-B-001 bloquea cuando `receta` está **vacía**. Un valor no vacío distinto de `si`/`no` (p. ej. «Sí», «SI», «true», «Requiere», «No») no bloquea, **no genera la frase de receta**, clasifica el producto como `med-sin-clasificar` y la fila se exporta. Calidad lo marca como error crítico (`invalid-option`) y Magento Readiness queda en «con avisos», pero la fila sale. |
+| 4. Evidencia técnica disponible | N-4 y N-12 (Fase 5), re-ejecutados en la Fase 6: seis variantes con `bloqueado: false`, 1 fila de CSV, sin la frase «requiere receta» en el HTML, `recetaMeta` vacío, `quality: crítico [invalid-option:receta]`, `MR: READY_WITH_WARNINGS`. |
+| 5. Archivo y función | `js/logic.js`, `buildMg` (≈1344: `c.id==="med" && !v.receta`); ruta de conector `app.js` (≈1825-1850); restauración de respaldo `app.js` (≈3351-3365) y `backup.js`. |
+| 6. Condición o escenario que lo produce | Entrada de `receta` por una vía que no la reduzca a `si`/`no`: conector (copia el valor tal cual) o restauración de respaldo (valida solo categoría y objeto de valores). La captura manual y el CSV masivo la normalizan. |
+| 7. Campo o dato afectado | `receta` (y, por derivación, la frase de receta, `perfilOf`, `complementEligible`). |
+| 8. Categoría de producto afectada | Medicamentos (`med`). |
+| 9. Canal afectado | CSV Magento (sale con fila); Merchant Center (no bloquea en ningún caso, ver F5-07); PDP generado (sin la frase de receta). |
+| 10. Riesgo operativo | Un medicamento cuya condición de receta es desconocida o mal escrita sale como si estuviera clasificado; riesgo de integridad de datos y de publicación. |
+| 11. Posible impacto regulatorio | La condición de venta y suministro de los medicamentos se regula en la LGS (art. 226, leído en §6.10, N-4). Aquí no se concluye infracción alguna: lo que se documenta es que el sistema puede publicar sin dejar constancia visible de la condición. |
+| 12. Criterio institucional por resolver | Valores admitidos para `receta`; qué ocurre con un valor desconocido (bloqueo, revisión humana o descarte); fuente válida de la clasificación (registro sanitario o empaque, ver REG-B-001, campo 19). |
+| 13. Área responsable de revisar | Asuntos Regulatorios y Responsable Sanitario (clasificación y fuente); Legal (consecuencias de publicar sin condición de venta); Ecommerce/Operación (conector y respaldos). |
+| 14. Recomendación documental | Documentar que REG-B-001 es un control de **dato vacío**, no de dato válido (ya corregido en el REG-B-001 de §6.2). **No** proponer que el sistema infiera la condición legal de un medicamento: la clasificación debe quedar sujeta a una fuente válida y a decisión institucional. |
+| 15. Corrección técnica que podría requerirse después | Validar que `receta` sea exactamente uno de los valores aceptados antes de generar o exportar; registrar el origen (manual, conector, respaldo). Sujeto a la decisión anterior. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión sobre valores y tratamiento de valores inválidos; prueba que reproduzca N-4 con las seis variantes y demuestre el comportamiento acordado; evidencia de la fuente de clasificación. |
+| 17. Estado actual | **Confirmado técnicamente** para el comportamiento de salida (N-4). La entrada por conector y respaldo está **confirmada por lectura de código; no se ejecutó con datos reales**. **Pendiente de decisión institucional.** |
+
+**6.20.3-B. Cómo se obtiene el valor `receta` hoy (solicitado para F5-02).**
+
+| Vía | Valores admitidos | Qué ocurre con valores contradictorios o desconocidos | ¿Se pasa por REG-B-001? | Evidencia |
+|---|---|---|---|---|
+| Captura manual (formulario) | Selector `si`/`no` | No aplica: el selector restringe | Sí | Definición del campo (`F('receta', …)`) |
+| CSV/Excel masivo | `parseReceta` lo reduce a `si`/`no` | Un valor no reconocido se **descarta** (queda vacío → bloquea) | Sí | `logic.js` ≈1564-1570 |
+| Texto crudo (`extractRaw`) | Expresión regular: «sin receta/venta libre/otc» → `no`; «con receta/requiere receta/c/receta/c/rx/rx» → `si` | La negación «NO requiere receta» da `si`; si aparecen ambos tipos de frase, gana `no` (ver F5-03) | Sí, pero ya con valor | `logic.js` ≈2285-2287; N-5 |
+| Cambios masivos (diálogo) | Opciones `si`/`no` | Restringido por el selector; una casilla de confirmación para todos los productos marcados | Sí | `bulk.js` (definición); `app.js` ≈3785 |
+| Conector (Sheets/REST) | **Ninguna restricción**: copia el valor | Pasa cualquier texto | **Sí, solo vacío** | `app.js` ≈1825-1850 |
+| Restauración de respaldo | **Ninguna restricción** sobre el valor | Se restaura lo que traiga el respaldo | **Sí, solo vacío** | `app.js` ≈3351-3365; `backup.js` |
+| Conocimiento (sugerencias) | Propuestas | No verificado en esta fase | No verificado | Pendiente |
+
+**Condición que activa REG-B-001:** `receta` vacía en categoría medicamentos. **Qué puede llegar a exportación:** cualquier valor no vacío, incluso inválido (CSV Magento). **Escenarios que requieren confirmación o bloqueo según el criterio que se proponga a la mesa:** valor inválido; valor contradictorio con OTC (F3-01); valor fijado por texto crudo sin confirmación (F5-03); valor llegado por conector o respaldo.
+
+##### F5-03: La extracción de `receta` desde texto crudo confunde negaciones y contradicciones
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-03 |
+| 2. Nombre | La extracción de `receta` desde texto crudo confunde negaciones y contradicciones |
+| 3. Descripción del comportamiento observado | `extractRaw` fija `receta` con expresiones regulares sobre el texto pegado. «NO requiere receta» produce `si`; un texto con ambas frases («requiere receta médica… venta libre») produce `no` porque la regla de venta libre tiene prioridad. El valor se aplica sin marca de «extraído» y sin confirmación individual. |
+| 4. Evidencia técnica disponible | N-5 (Fase 5) y re-ejecución en la Fase 6 (`extractRaw` con «requiere receta médica / venta libre» → `receta: "no"`; «sin receta» → `no`). |
+| 5. Archivo y función | `js/logic.js`, `extractRaw` (≈2259; receta ≈2285-2287); aplicada por `applyBulkText` (`app.js` ≈1322). |
+| 6. Condición o escenario que lo produce | Texto crudo con negaciones o frases contradictorias, pegado en la carga masiva de medicamentos. |
+| 7. Campo o dato afectado | `receta`. |
+| 8. Categoría de producto afectada | Medicamentos. |
+| 9. Canal afectado | CSV Magento (fila exportada con `receta` equivocada); PDP (frase de receta equivocada u omitida). |
+| 10. Riesgo operativo | Una inferencia de lenguaje natural queda tratada como dato del producto. |
+| 11. Posible impacto regulatorio | Mismo fundamento que F5-02. No se concluye infracción: se documenta que el sistema convierte una inferencia en dato. |
+| 12. Criterio institucional por resolver | (a) Si se admite fijar `receta` a partir de texto libre. (b) Si se admite, qué confirmación humana y qué fuente se exigen. |
+| 13. Área responsable de revisar | Asuntos Regulatorios; Responsable Sanitario; Ecommerce/Operación. |
+| 14. Recomendación documental | Distinguir en el expediente cuatro niveles que hoy no se distinguen: **extracción literal** (la frase aparece), **interpretación semántica** (qué significa la frase), **confirmación humana** (una persona la verificó contra la fuente) y **clasificación regulatoria** (decisión de AR/RS con fuente). Una extracción literal no es evidencia suficiente para declarar si un producto requiere receta. |
+| 15. Corrección técnica que podría requerirse después | Tratar el valor extraído como propuesta que requiere confirmación; o no extraerlo. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba negativa con las frases de N-5; evidencia de la fuente de clasificación. |
+| 17. Estado actual | **Confirmado técnicamente.** **Pendiente de decisión institucional.** |
+
+##### F5-04: Confirmaciones `otc` y `empaque` anónimas, no ligadas al texto y modificables en bloque
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-04 |
+| 2. Nombre | Confirmaciones `otc` y `empaque` anónimas, no ligadas al texto y modificables en bloque |
+| 3. Descripción del comportamiento observado | Las confirmaciones son banderas sin actor, sin fecha ni versión del texto confirmado. Un archivo no puede ponerlas; sí pueden ponerse por captura individual y, **en bloque, por el diálogo «Cambios masivos»** con una casilla única. Una confirmación previa se conserva aunque cambie después el texto que confirmaba (la importación solo completa campos protegidos vacíos). |
+| 4. Evidencia técnica disponible | Lectura de `bulk.js` (`CONFIRMACIONES`, `sinConfirmaciones`, `mergeUpdate`) y `app.js` ≈3785; prueba existente `gobierno-regulatorio.test.js:101` (archivo no puede fijar confirmaciones). El flujo N-14 (actualización masiva que rellena un protegido vacío) **no se ejecutó**. |
+| 5. Archivo y función | `js/bulk.js` (`PROTECTED`, `mergeUpdate`); `js/app.js` (diálogo de cambios masivos; eventos `Anomalies.event`). |
+| 6. Condición o escenario que lo produce | Un producto con `otc` o `empaque` confirmado cuyo texto se modifica o se completa después; o un cambio masivo sobre varios productos. |
+| 7. Campo o dato afectado | `otc`, `empaque`; por derivación, indicaciones, posología, contraindicaciones, población y los textos de REG-F. |
+| 8. Categoría de producto afectada | Medicamentos (`otc`) y las seis categorías con REG-F (`empaque`). |
+| 9. Canal afectado | Descripción de Magento, Merchant Center, FAQ y CSV (los textos se publican porque la bandera está en «Sí»). |
+| 10. Riesgo operativo | Sin trazabilidad no puede demostrarse quién confirmó qué, ni que la confirmación corresponda al texto vigente. |
+| 11. Posible impacto regulatorio | No se identifica fundamento normativo directo; es una cuestión de control interno y de la trazabilidad exigida por el modelo de gobierno propuesto (§5, Bloque J). |
+| 12. Criterio institucional por resolver | Quién puede confirmar; con qué evidencia; si una confirmación caduca al cambiar el texto; si el lote puede confirmarse en bloque. |
+| 13. Área responsable de revisar | Responsable Sanitario y Asuntos Regulatorios (quién y con qué evidencia); Ecommerce/Operación (flujo); Tecnología (registro posterior). |
+| 14. Recomendación documental | Ya cubierto por F3-18 y la propuesta de registro de confirmaciones; añadir la salvedad del diálogo de cambios masivos. |
+| 15. Corrección técnica que podría requerirse después | Registrar actor, fecha y versión del texto confirmado; invalidar al cambiar el texto. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; registro de evidencia; prueba que cubra el diálogo masivo y la caducidad. |
+| 17. Estado actual | **Confirmado parcialmente** (lectura de código; flujo masivo no ejecutado). **Pendiente de decisión institucional** y **pendiente de verificación** (N-14). |
+
+##### F5-05: Datos extraídos por IA del texto crudo se exportan sin confirmación
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-05 |
+| 2. Nombre | Datos extraídos por IA del texto crudo se exportan sin confirmación |
+| 3. Descripción del comportamiento observado | Los valores que la IA extrae del texto pegado (`principio`, `laboratorio`, `marca`, etc.) quedan marcados `extraido`; la marca **no** bloquea la exportación. Las sugerencias (`sugerido`) y la lectura de imágenes (`imagen`) sí bloquean salvo que se active «incluir IA». |
+| 4. Evidencia técnica disponible | C12/N-6: `sugerido` → 0 filas; `imagen` → 0 filas; **`extraido` → 1 fila**; `confirmado` → 1 fila. |
+| 5. Archivo y función | `js/app.js` ≈1932 (`r.ai[e.campo] = "extraido"`); `js/logic.js`, `magentoBatch` (≈1998-2010); `js/ai.js`. |
+| 6. Condición o escenario que lo produce | Extracción con IA de un texto crudo; la persona no revisa el campo. |
+| 7. Campo o dato afectado | `principio`, `laboratorio`, `marca` y los demás campos de `AI_EXTRACT`; la lectura de imágenes puede además proponer `concentracion`, `via`, `advertencias`, `modo`, `precauciones`, `inci`, `registro` (esa vía sí bloquea). |
+| 8. Categoría de producto afectada | Todas. |
+| 9. Canal afectado | CSV Magento; PDP; Merchant Center. |
+| 10. Riesgo operativo | Texto proveniente de IA se publica sin revisión humana; contradice el principio documental «la IA solo sugiere». |
+| 11. Posible impacto regulatorio | No se identifica fundamento normativo directo. Interés institucional: veracidad de la información (LFPC art. 32, leído en N-6). |
+| 12. Criterio institucional por resolver | Si `extraido` debe equivaler a `sugerido` (bloquear hasta confirmar); qué campos nunca debe extraer la IA. |
+| 13. Área responsable de revisar | Responsable Sanitario y Asuntos Regulatorios (campos sanitarios); Legal (veracidad); Ecommerce/Operación. |
+| 14. Recomendación documental | Distinguir con claridad en el expediente: **texto original**, **texto extraído**, **texto reformulado**, **texto confirmado por una persona**, **texto revisado regulatoriamente** y **texto aprobado para publicación**; la confirmación de una persona **no** equivale a revisión regulatoria ni a aprobación (ver 6.20.8). |
+| 15. Corrección técnica que podría requerirse después | Tratar `extraido` como pendiente de confirmación. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba que reproduzca C12 con el comportamiento acordado. |
+| 17. Estado actual | **Confirmado técnicamente.** **Pendiente de decisión institucional.** |
+
+##### F5-06: Relaciones `upsell_skus` entre medicamentos con receta
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-06 |
+| 2. Nombre | Relaciones `upsell_skus` entre medicamentos con receta |
+| 3. Descripción del comportamiento observado | `relations()` genera `upsell_skus` para cualquier medicamento, incluidos los de receta. `complementEligible` solo filtra el **cross-sell**. La nota anterior de F3-16 («protege incidentalmente») es válida solo para cross-sell. |
+| 4. Evidencia técnica disponible | N-9: dos Amoxicilina con receta quedan relacionados entre sí como `upsell_skus` (relaciones upsell: 2). |
+| 5. Archivo y función | `js/logic.js`, `relations` (≈1971) y `complementEligible` (≈1959); `js/catalog.js` (≈37). |
+| 6. Condición o escenario que lo produce | Dos o más medicamentos de la misma sustancia con `receta = si` en el mismo lote, con relaciones activadas (opción por defecto). |
+| 7. Campo o dato afectado | `upsell_skus` (relaciones comerciales), no texto sanitario. |
+| 8. Categoría de producto afectada | Medicamentos. |
+| 9. Canal afectado | CSV Magento (columnas de relaciones) y, por consecuencia, la ficha del producto en la tienda. |
+| 10. Riesgo operativo | La ficha de un producto con receta puede recomendar alternativas, con efectos comerciales sobre un producto de condición de venta restringida. |
+| 11. Posible impacto regulatorio | LGS art. 310 y RLGSMP arts. 43-44 (leídos en §6.10): limitan la publicidad de medicamentos de receta dirigida al público general. **Que una relación de ficha sea publicidad es [IJ] de Legal.** No se concluye que toda relación esté prohibida. |
+| 12. Criterio institucional por resolver | Si se permiten relaciones entre medicamentos con receta, con qué tipo de relación y bajo qué texto; si deben excluirse del CSV. |
+| 13. Área responsable de revisar | Legal (qué es publicidad en la ficha); Asuntos Regulatorios; Ecommerce/Operación (política comercial). |
+| 14. Recomendación documental | Documentar que las relaciones comerciales son una ruta distinta del texto sanitario y requieren su propio criterio. No concluir que todos los medicamentos deban excluirse sin decisión documentada. |
+| 15. Corrección técnica que podría requerirse después | Aplicar el criterio de `complementEligible` también a `upsell_skus`, o la exclusión acordada. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba que reproduzca N-9 con el comportamiento acordado. |
+| 17. Estado actual | **Confirmado técnicamente.** **Pendiente de decisión institucional** y **de validación jurídica**. |
+
+##### F5-07: Merchant Center y JSON-LD no aplican los mismos controles que el CSV de Magento
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-07 |
+| 2. Nombre | Merchant Center y JSON-LD no aplican los mismos controles que el CSV de Magento |
+| 3. Descripción del comportamiento observado | El feed de Merchant Center **no bloquea** medicamentos sin `receta` y no filtra lenguaje; JSON-LD bloquea por `mg.blocked` pero no filtra lenguaje. El filtro de lenguaje del CSV (`excLenguaje`) está apagado por defecto. |
+| 4. Evidencia técnica disponible | C4 y N-11: medicamento sin `receta` → CSV 0 filas, **feed 1 fila**. Feed con texto de claims: 1 fila sin filtro. JSON-LD: lectura de código (no ejecutado por separado). |
+| 5. Archivo y función | `js/logic.js`, `merchantFeed` (≈2068) frente a `magentoBatch` (≈1998); `js/structured.js`. |
+| 6. Condición o escenario que lo produce | Medicamento sin `receta`, o contenido con claims, exportado a Merchant Center o JSON-LD. |
+| 7. Campo o dato afectado | `receta`; textos con advertencias de lenguaje. |
+| 8. Categoría de producto afectada | Medicamentos (receta); todas (lenguaje). |
+| 9. Canal afectado | Merchant Center y JSON-LD. |
+| 10. Riesgo operativo | La aprobación o el bloqueo del contenido en un canal se interpreta como si valiera para los demás; no existe autorización por canal. |
+| 11. Posible impacto regulatorio | Publicidad en canales distintos al sitio propio: Merchant Center es un canal de terceros; si es publicidad y qué trámite aplica es [IJ] de Legal (RLGSMP arts. 78-80, 87). |
+| 12. Criterio institucional por resolver | Qué controles deben aplicar a cada canal; si se requiere autorización específica por canal. |
+| 13. Área responsable de revisar | Legal; Asuntos Regulatorios; Ecommerce/Operación. |
+| 14. Recomendación documental | Incorporar al expediente la **separación entre aprobación del contenido y autorización de canal** (6.20.7). No concluir que ciertos medicamentos deban excluirse de un canal sin fundamento o decisión. |
+| 15. Corrección técnica que podría requerirse después | Aplicar a cada canal el bloqueo y filtro que se decida. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión por canal; prueba por canal. |
+| 17. Estado actual | **Confirmado técnicamente** para Merchant Center; **confirmado parcialmente** para JSON-LD (lectura de código). **Pendiente de decisión institucional.** |
+
+##### F5-08: Estado «Aprobado» del producto y rótulos «aprobado» sin respaldo institucional
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-08 |
+| 2. Nombre | Estado «Aprobado» del producto y rótulos «aprobado» sin respaldo institucional |
+| 3. Descripción del comportamiento observado | La interfaz permite marcar productos como «Aprobado» (también en lote) y el documento de reglas muestra rótulos como «Prompt aprobado…», aunque su propia cabecera indica que no está aprobado. El estado «Aprobado» es de flujo editorial: no registra actor y **no condiciona la exportación**. |
+| 4. Evidencia técnica disponible | Lectura: `app.js` ≈1011, 3595-3605; `rules.js` 26-28 y 87; `ai.js` 285/290; `coverage.js` 126; `ci.js` 401-402. |
+| 5. Archivo y función | `js/app.js`; `js/rules.js`; `js/ai.js`; `js/coverage.js`; `js/ci.js`; `js/ux.js`. |
+| 6. Condición o escenario que lo produce | Uso normal de la interfaz. |
+| 7. Campo o dato afectado | Estado del producto; textos de ayuda. |
+| 8. Categoría de producto afectada | Todas. |
+| 9. Canal afectado | Interfaz y documento de reglas (no el CSV). |
+| 10. Riesgo operativo | Una persona puede leer «aprobado» como aval regulatorio. Riesgo de confusión sobre quién aprobó qué (F3-05, F3-14). |
+| 11. Posible impacto regulatorio | No hay fundamento normativo directo; es un tema de gobierno documental. |
+| 12. Criterio institucional por resolver | Terminología: qué significa «aprobado» y quién puede aprobar. |
+| 13. Área responsable de revisar | Responsable Sanitario/Asuntos Regulatorios (qué se aprueba); Dirección (quién aprueba). |
+| 14. Recomendación documental | Aplicar el vocabulario de §6.13: distinguir revisión editorial, confirmación de fuente, revisión regulatoria y aprobación institucional. |
+| 15. Corrección técnica que podría requerirse después | Renombrar estados y rótulos; registrar actor. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión de terminología. |
+| 17. Estado actual | **Confirmado documentalmente.** **Pendiente de decisión institucional.** |
+
+**F5-09 a F5-17 (hallazgos medios y bajos).** Conservan los 17 elementos; los campos sin dato se marcan «—» para no inventar contenido.
+
+##### F5-09: `guessTipo` propone tipo OTC por el nombre de la categoría de tienda
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-09 |
+| 2. Nombre | `guessTipo` propone tipo OTC por el nombre de la categoría de tienda |
+| 3. Descripción del comportamiento observado | Para nombres de categoría que coinciden con «medicament|analges|gastro|antigripal|antibiot|antiacid|alergia|digestiv», sugiere el tipo `otc` y un texto «Medicamentos de venta libre y generales»; solo `receta` en el nombre produce `rx`. |
+| 4. Evidencia técnica disponible | Lectura de `categorias.js` 33-40 (no ejecutado en la Fase 6). |
+| 5. Archivo y función | `js/categorias.js`, `guessTipo`. |
+| 6. Condición o escenario que lo produce | Categoría de tienda cuyo nombre contenga esos términos (p. ej. «antibióticos»). |
+| 7. Campo o dato afectado | Texto de categoría y tipo sugerido. |
+| 8. Categoría de producto afectada | Medicamentos (categorías de tienda). |
+| 9. Canal afectado | Contenido de categoría. |
+| 10. Riesgo operativo | Una sugerencia sobre la categoría puede leerse como clasificación sanitaria. |
+| 11. Posible impacto regulatorio | Sin fundamento normativo directo; es un tema de clasificación (Bloque A). |
+| 12. Criterio institucional por resolver | Si se admite inferir un tipo por nombre. |
+| 13. Área responsable de revisar | Asuntos Regulatorios. |
+| 14. Recomendación documental | Documentar que es una sugerencia por nombre y no una clasificación. |
+| 15. Corrección técnica que podría requerirse después | No inferir `otc`; solicitar fuente. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba con nombres «antibiótico», «analgésico». |
+| 17. Estado actual | **Confirmado documentalmente** (lectura). **Pendiente de verificación** por ejecución. |
+
+##### F5-10: Normalización de textos sanitarios no es copia literal
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-10 |
+| 2. Nombre | Normalización de textos sanitarios no es copia literal |
+| 3. Descripción del comportamiento observado | `sentenceCase` (solo si todo está en mayúsculas) y `normUnits` (espacios y mayúsculas de unidades; escapa `<` y `>`) transforman los textos `sentence`. |
+| 4. Evidencia técnica disponible | N-10 re-ejecutado: «NO USAR EN EMBARAZO… 500MG/DIA» → «No usar en embarazo… 500 mg/dia»; «Fiebre >38C. Tomar 10ML» → «&gt;38C … 10 ml»; «< 12 años» → «&lt; 12 años». |
+| 5. Archivo y función | `js/logic.js`, `values()`. |
+| 6. Condición o escenario que lo produce | Cualquier texto `sentence` (indicaciones, posología, contraindicaciones, etc.). |
+| 7. Campo o dato afectado | Indicaciones, posología, contraindicaciones, población, advertencias. |
+| 8. Categoría de producto afectada | Todas. |
+| 9. Canal afectado | Todos los canales. |
+| 10. Riesgo operativo | El texto publicado no es idéntico al capturado (mayúsculas, unidades, símbolos). |
+| 11. Posible impacto regulatorio | Etiquetado de medicamentos (NOM-072, leída en §6.10, N-1) dispone el contenido del etiquetado; si la ficha debe reproducirlo literalmente es [IJ]. |
+| 12. Criterio institucional por resolver | Si los campos sanitarios deben copiarse literalmente. |
+| 13. Área responsable de revisar | Responsable Sanitario; Legal. |
+| 14. Recomendación documental | Documentar la transformación en la matriz de campos (6.12). |
+| 15. Corrección técnica que podría requerirse después | Copia literal de campos sanitarios. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba N-10. |
+| 17. Estado actual | **Confirmado técnicamente.** **Pendiente de decisión institucional.** |
+
+##### F5-11: Texto fijo de plantillas de meta no se analiza
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-11 |
+| 2. Nombre | Texto fijo de plantillas de meta no se analiza |
+| 3. Descripción del comportamiento observado | Un texto fijo con claim dentro de una plantilla de meta confirmada se exporta sin advertencia. |
+| 4. Evidencia técnica disponible | N-8: «Cura las arrugas y elimina manchas» exportado en `meta_description`; `warns: []` (Fase 5). |
+| 5. Archivo y función | `js/logic.js`, `buildMeta`. |
+| 6. Condición o escenario que lo produce | Plantilla de meta editable con texto fijo. |
+| 7. Campo o dato afectado | Plantilla de meta. |
+| 8. Categoría de producto afectada | Todas. |
+| 9. Canal afectado | CSV Magento (meta). |
+| 10. Riesgo operativo | Quien edita la plantilla puede introducir un claim sin aviso. |
+| 11. Posible impacto regulatorio | LGS art. 270 para cosméticos, RLGSMP art. 22 (leídos): la existencia del claim concreto es [IJ]. |
+| 12. Criterio institucional por resolver | Quién puede editar plantillas y qué revisión requieren. |
+| 13. Área responsable de revisar | Asuntos Regulatorios; Ecommerce/Operación. |
+| 14. Recomendación documental | Tratar las plantillas como contenido sujeto a revisión. |
+| 15. Corrección técnica que podría requerirse después | Escanear el texto fijo. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba N-8. |
+| 17. Estado actual | **Confirmado técnicamente** (Fase 5; no re-ejecutado en Fase 6). **Pendiente de decisión institucional.** |
+
+##### F5-12: Claims en campos `sentence`: `lint` no los ve; CLM-001 informa pero no bloquea
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-12 |
+| 2. Nombre | Claims en campos `sentence`: `lint` no los ve; CLM-001 informa pero no bloquea |
+| 3. Descripción del comportamiento observado | `lint` omite los campos `sentence`; CLM-001 sí evalúa el texto generado y emite error de Contenido, pero la fila se exporta aun con «excluir filas con lenguaje». |
+| 4. Evidencia técnica disponible | N-7: claims en indicaciones y contraindicaciones de un OTC: `lint` [], CLM-001 error, Contenido «crítico», HTML con el claim, fila exportada con `excLenguaje`. |
+| 5. Archivo y función | `js/logic.js` (`lint`, `magentoBatch`); `js/content.js` (CLM-001, ≈276). |
+| 6. Condición o escenario que lo produce | Campos `sentence`. |
+| 7. Campo o dato afectado | Indicaciones, posología, contraindicaciones, población y otros textos libres. |
+| 8. Categoría de producto afectada | Todas. |
+| 9. Canal afectado | CSV Magento; PDP. |
+| 10. Riesgo operativo | El control de lenguaje no cubre el texto libre; la señal existe pero no detiene la fila. |
+| 11. Posible impacto regulatorio | LGS art. 306 y RLGSMP arts. 22 y 43-44 (leídos); la aplicación a la ficha es [IJ]. |
+| 12. Criterio institucional por resolver | Si las advertencias de lenguaje en texto libre deben bloquear o retener. |
+| 13. Área responsable de revisar | Legal; Asuntos Regulatorios. |
+| 14. Recomendación documental | Documentar el alcance real de `lint`, CLM-001 y REG-R (6.20.5). |
+| 15. Corrección técnica que podría requerirse después | Unificar el alcance. Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión; prueba N-7. |
+| 17. Estado actual | **Confirmado técnicamente.** **Pendiente de decisión institucional.** |
+
+##### F5-13: `leyenda`, `registro` y `publico` se publican sin retención
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-13 |
+| 2. Nombre | `leyenda`, `registro` y `publico` se publican sin retención |
+| 3. Descripción del comportamiento observado | Estos campos no pasan por REG-F ni por confirmación; `registro` solo recibe un aviso en dispositivos. |
+| 4. Evidencia técnica disponible | Lectura de `gateSource` y prueba C8; no se ejecutaron variantes adicionales. |
+| 5. Archivo y función | `js/logic.js`, `gateSource`. |
+| 6. Condición o escenario que lo produce | Captura de esos campos. |
+| 7. Campo o dato afectado | `leyenda`, `registro`, `publico`. |
+| 8. Categoría de producto afectada | Según campo. |
+| 9. Canal afectado | Todos los canales. |
+| 10. Riesgo operativo | Un dato de registro sanitario o una leyenda sin fuente se publica. |
+| 11. Posible impacto regulatorio | Registro sanitario: Reglamento de Insumos (leído en C.4). No se concluye infracción. |
+| 12. Criterio institucional por resolver | Si requieren fuente o retención. |
+| 13. Área responsable de revisar | Asuntos Regulatorios. |
+| 14. Recomendación documental | Incluirlos en la matriz de campos con su fuente requerida. |
+| 15. Corrección técnica que podría requerirse después | Sujeto a decisión. |
+| 16. Evidencia necesaria para considerar resuelto | Decisión. |
+| 17. Estado actual | **Confirmado parcialmente.** **Pendiente de decisión institucional.** |
+
+##### F5-14: Alcance de las pruebas de «protección» (reformulado)
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-14 |
+| 2. Nombre | Alcance de las pruebas de «protección» (reformulado) |
+| 3. Descripción del comportamiento observado | La prueba `gobierno-regulatorio.test.js:101` combina una verificación estática sobre `ai.js`, `knowledge.js` y `connector.js` con pruebas de comportamiento sobre `Bulk`. No existe prueba de comportamiento para el conector ni para el diálogo de cambios masivos. |
+| 4. Evidencia técnica disponible | Lectura del test (re-hecha en la Fase 6). |
+| 5. Archivo y función | `tests/gobierno-regulatorio.test.js`. |
+| 6. Condición o escenario que lo produce | — |
+| 7. Campo o dato afectado | — |
+| 8. Categoría de producto afectada | — |
+| 9. Canal afectado | — |
+| 10. Riesgo operativo | Que 760 pruebas pasen no demuestra la protección de las rutas no cubiertas. |
+| 11. Posible impacto regulatorio | — |
+| 12. Criterio institucional por resolver | — |
+| 13. Área responsable de revisar | Tecnología (pruebas) tras decisión. |
+| 14. Recomendación documental | No usar el número de pruebas como evidencia de cumplimiento institucional. |
+| 15. Corrección técnica que podría requerirse después | Añadir pruebas de comportamiento. No se hace en la Fase 6. |
+| 16. Evidencia necesaria para considerar resuelto | Pruebas aprobadas por criterio. |
+| 17. Estado actual | **Confirmado documentalmente.** Reformulado respecto al informe de la Fase 5. |
+
+##### F5-15: Encabezado de `regulatory.js` desactualizado
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-15 |
+| 2. Nombre | Encabezado de `regulatory.js` desactualizado |
+| 3. Descripción del comportamiento observado | El comentario de cabecera dice «v48.17» frente a `VERSION = "2"` y afirma que la IA «nunca decide principio activo, concentración…»; la IA puede extraerlos o leerlos (con marca `extraido` o `imagen`). |
+| 4. Evidencia técnica disponible | Lectura de `regulatory.js` 1-16 y 18. |
+| 5. Archivo y función | `js/regulatory.js` (comentario). |
+| 6. Condición o escenario que lo produce | — |
+| 7. Campo o dato afectado | — |
+| 8. Categoría de producto afectada | — |
+| 9. Canal afectado | — |
+| 10. Riesgo operativo | Documentación interna inexacta. |
+| 11. Posible impacto regulatorio | — |
+| 12. Criterio institucional por resolver | — |
+| 13. Área responsable de revisar | Tecnología (tras decisión). |
+| 14. Recomendación documental | No citar el comentario como evidencia de comportamiento. |
+| 15. Corrección técnica que podría requerirse después | Actualizar el comentario. No se hace en la Fase 6. |
+| 16. Evidencia necesaria para considerar resuelto | Comentario alineado. |
+| 17. Estado actual | **Confirmado documentalmente.** |
+
+##### F5-16: Término duplicado REG-M-003 / REG-X-003 («terapéutico»)
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-16 |
+| 2. Nombre | Término duplicado REG-M-003 / REG-X-003 («terapéutico») |
+| 3. Descripción del comportamiento observado | Dos controles de familias distintas usan el mismo término; en pruebas por categoría producen cruces que no son errores de un control. |
+| 4. Evidencia técnica disponible | Prueba por control (Fase 5). |
+| 5. Archivo y función | `js/regulatory.js` (matriz). |
+| 6. Condición o escenario que lo produce | Término idéntico en dos familias. |
+| 7. Campo o dato afectado | Campos evaluados por `lint`. |
+| 8. Categoría de producto afectada | cos, hig (REG-M-003); acc (REG-X-003). |
+| 9. Canal afectado | Avisos de lenguaje. |
+| 10. Riesgo operativo | Confusión al interpretar avisos. |
+| 11. Posible impacto regulatorio | — |
+| 12. Criterio institucional por resolver | — |
+| 13. Área responsable de revisar | Asuntos Regulatorios. |
+| 14. Recomendación documental | Aclarar en la matriz. |
+| 15. Corrección técnica que podría requerirse después | — |
+| 16. Evidencia necesaria para considerar resuelto | — |
+| 17. Estado actual | **Confirmado técnicamente.** |
+
+##### F5-17: REG-D-004 con falsos positivos («diagnóstico», «Diagnostica»)
+
+| Elemento | Contenido |
+|---|---|
+| 1. Identificador original | F5-17 |
+| 2. Nombre | REG-D-004 con falsos positivos («diagnóstico», «Diagnostica») |
+| 3. Descripción del comportamiento observado | El patrón `diagn[oó]stic\w*` coincide con «diagnóstico» y «Diagnostica» sin distinguir el sentido. |
+| 4. Evidencia técnica disponible | Prueba por patrón (Fase 5); ya reportado como F3-13. |
+| 5. Archivo y función | `js/regulatory.js`; `js/logic.js` (`DIS_AMBER`). |
+| 6. Condición o escenario que lo produce | Texto de dispositivos con esas palabras. |
+| 7. Campo o dato afectado | `uso` y textos de dispositivos. |
+| 8. Categoría de producto afectada | dis. |
+| 9. Canal afectado | Avisos de lenguaje. |
+| 10. Riesgo operativo | Falso positivo. |
+| 11. Posible impacto regulatorio | — |
+| 12. Criterio institucional por resolver | Si se condiciona a registro sanitario. |
+| 13. Área responsable de revisar | Asuntos Regulatorios. |
+| 14. Recomendación documental | Ver F3-13. |
+| 15. Corrección técnica que podría requerirse después | — |
+| 16. Evidencia necesaria para considerar resuelto | — |
+| 17. Estado actual | **Confirmado técnicamente.** |
+
+#### 6.20.4 Discrepancias D5-01 a D5-14: tabla maestra de cierre documental
+
+«Resuelta documentalmente» significa **que el texto del expediente ya no afirma lo erróneo y apunta a la evidencia**; no significa que el comportamiento del software haya cambiado. Una discrepancia que corresponde a un hallazgo técnico abierto mantiene abierto ese hallazgo.
+
+| ID | Qué afirmaba el Borrador 4 | Evidencia en el código | Tipo | Dónde se corrigió en el Borrador 5 | ¿Decisión institucional? | ¿Validación jurídica? | Estado documental |
+|---|---|---|---|---|---|---|---|
+| D5-01 | REG-F: «El texto afectado no sale en ficha, Merchant Center, preguntas frecuentes ni CSV» | `computeFor` pasa valores sin filtro a `buildMeta`; N-1…N-3 | Técnico y de alcance | Fichas REG-F-cos/hig/beb/sup/dis/acc/001 (filas 6 y 8); 6.20.3-A | Sí (F5-01) | Sí (si es publicidad) | **Corregido documentalmente**; F5-01 sigue abierto |
+| D5-02 | REG-I y principio «la IA solo sugiere» | Flag `extraido` no bloquea (C12) | Conceptual | REG-I-001 (fila 6); 6.20.8 | Sí (F5-05) | No | **Corregido documentalmente**; F5-05 abierto |
+| D5-03 | REG-B-001 como bloqueo de receta | Solo vacío; MC no bloquea (N-4, N-11) | Técnico | REG-B-001 (fila 6); 6.20.3-B | Sí (F5-02, F5-07) | Sí | **Corregido documentalmente**; F5-02/F5-07 abiertos |
+| D5-04 | Rutas de llenado de `receta` sin sus defectos | `extractRaw`, conector, respaldo | Documental | 6.20.3-B; F5-03 | Sí | No | **Corregido documentalmente** |
+| D5-05 | `campoAfectado` «cualquier campo de texto…» en MATRIZ_REGULATORIA_COMPLETA | `lint` omite `select`, `raw` y `sentence` | Documental | 6.20.5 (campo efectivo); el documento externo no se modifica | No | No | **Corregido documentalmente** en el expediente; documento externo pendiente |
+| D5-06 | Severidad «advertencia» sin explicar su efecto real | Calidad, SEO y Contenido la evalúan como error; la exportación no se detiene por defecto | Conceptual | 6.20.5 (severidad efectiva) | Sí (decidir si alguna debe bloquear) | No | **Corregido documentalmente** |
+| D5-07 | Relaciones comerciales no documentadas | `relations()`, `complementEligible` | Alcance | F5-06; 6.20.6 (R-14, R-15) | Sí | Sí | **Corregido documentalmente**; F5-06 abierto |
+| D5-08 | Salidas Merchant Center/JSON-LD no diferenciadas | `merchantFeed`, `structured.js` | Alcance | F5-07; 6.20.7 | Sí | Sí | **Corregido documentalmente**; F5-07 abierto |
+| D5-09 | Estado «Aprobado» no descrito | `app.js` y `ux.js` | Conceptual | F5-08; 6.20.6 (R-37) | Sí | No | **Corregido documentalmente**; F5-08 abierto |
+| D5-10 | Normalización no documentada | `values()`, `normUnits` | Alcance | F5-10; 6.20.6 (R-33) | Sí | Sí | **Corregido documentalmente**; F5-10 abierto |
+| D5-11 | Confirmaciones anónimas y en bloque no descritas | `bulk.js`, `app.js` 3785 | Documental | F5-04; 6.20.6 (R-19, R-21) | Sí | No | **Corregido documentalmente**; F5-04 abierto |
+| D5-12 | `guessTipo` OTC no descrito | `categorias.js` | Alcance | F5-09; 6.20.6 (R-40) | Sí | No | **Corregido documentalmente**; F5-09 abierto |
+| D5-13 | Alcance distinto de lint, CLM-001 y REG-R no descrito | `lint`, `content.js`, `scan` | Técnico | F5-12; 6.20.5 | Sí | No | **Corregido documentalmente**; F5-12 abierto |
+| D5-14 | Comentario de cabecera «IA nunca decide…» y versión | `regulatory.js` 1-18 | Documental | F5-15; 6.20.8 | No | No | **Corregido documentalmente** |
+
+Ninguna discrepancia se declara cerrada técnicamente. Los identificadores D5 se conservan.
+
+
+#### 6.20.5 Matriz de correspondencia de los 47 controles (documento ↔ comportamiento ↔ código)
+
+**Cómo leerla.** «Existe en `regulatory.js`» **no** significa que se ejecute en todas las rutas ni con el efecto descrito. Las columnas *Efecto en PDP/CSV/MC/FAQ* resumen lo observado; el detalle por familia está en la Fase 5, §6. Los 47 identificadores se conservan; **47 de 47 siguen «Sin aprobar»**; «Decisión FESA» es **«Pendiente»** para todos. El *Campo afectado* declarado en la matriz es amplio («cualquier campo de texto…»); el **efectivo** de `lint` excluye campos `select`, `raw` y de texto libre `sentence` (D5-05, D5-13). La *Familia de producto* y la *Categoría* se presentan juntas en «Cats.».
+
+**Leyenda de estados de control:** *Existente* = figura en la matriz · *Ejecutado* = se observó su efecto en ejecución sintética · *Advertencia* = avisa sin impedir exportar · *Bloquea* = impide la descripción/fila · *Retiene* = omite el campo de lo publicado · *Requiere confirmación* = depende de `otc`/`empaque` · *Solo documentado* y *Sin correspondencia técnica* = **ninguno** de los 47 se encuentra en esa condición.
+
+Resumen de la correspondencia: **37 coinciden** (19 con diferencias ya documentadas D-1/D-2/D-3), **7 coinciden parcialmente** (REG-E-001, REG-B-001, REG-F-001, REG-F-sup, REG-F-dis, REG-F-acc, REG-I-001) y **3 se contradicen** (REG-F-cos, REG-F-hig, REG-F-beb). Se conservan las contradicciones hasta que el software o la decisión institucional las resuelvan.
+
+| ID | Nombre | Cats. (declaradas → efectivas) | Campo afectado (efectivo) | Criterio documental | Comportamiento real | Archivo / función | Sev. declarada → efectiva | Efecto PDP | Efecto CSV | Efecto MC | Efecto FAQ | Evidencia | Estado | Decisión FESA |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| REG-P-001 | Claim prohibido: «cura» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «cura» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-002 | Claim prohibido: «elimina» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «elimina» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-003 | Claim prohibido: «previene» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «previene» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-004 | Claim prohibido: «garantiza» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «garantiza» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-005 | Claim prohibido: «100% efectivo» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «100% efectivo» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-006 | Claim prohibido: «el mejor» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «el mejor» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-007 | Claim prohibido: «sin efectos secundarios» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «sin efectos secundarios» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-P-008 | Claim prohibido: «sustituye» | Todas → lint: med, dis, cos, sup, beb, hig, acc; FAQ: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Claim prohibido: «sustituye» | Coincidente. Diferencia de campos ya documentada (D-1): `lint` omite `select`/`raw`/`sentence`; en esos campos solo actúa CLM-001 sobre el texto generado (§15, caso 20). | `regulatory.js` (matriz); `logic.js` `lint`/`faqClaim`, lista RED | advertencia (alta) → **error** (Calidad, CON-010, CLM-001) | Aviso al capturar (`lint`); el texto no cambia | La fila sale; solo `excLenguaje` (apagado por defecto) la excluye | Sale; sin filtro de lenguaje (F5-07) | Descarta preguntas con el término en: med, dis, cos, sup, beb, hig, acc | Fase 5 §6 (E-P) | Existe; ejecutado; genera advertencia (error en Calidad/Contenido); Coincide | Pendiente (sin aprobar) |
+| REG-C-001 | Cosmético, promesa absoluta: «bloqueador solar» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético, promesa absoluta: «bloqueador solar» | Coincidente. Diferencia cos/hig ya documentada (D-3). En `hig` el término no genera aviso: solo se descarta la pregunta. | `regulatory.js`; `logic.js` `lint`/`faqClaim`, lista COS_CLAIM | advertencia (alta) → **error** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-C) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-C-002 | Cosmético, promesa absoluta: «protección total o al 100%» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético, promesa absoluta: «protección total o al 100%» | Coincidente. Diferencia cos/hig ya documentada (D-3). En `hig` el término no genera aviso: solo se descarta la pregunta. | `regulatory.js`; `logic.js` `lint`/`faqClaim`, lista COS_CLAIM | advertencia (alta) → **error** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-C) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-C-003 | Cosmético, promesa absoluta: «todo el día» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético, promesa absoluta: «todo el día» | Coincidente. Diferencia cos/hig ya documentada (D-3). En `hig` el término no genera aviso: solo se descarta la pregunta. | `regulatory.js`; `logic.js` `lint`/`faqClaim`, lista COS_CLAIM | advertencia (alta) → **error** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-C) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-C-004 | Cosmético, promesa absoluta: «sin reaplicar» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético, promesa absoluta: «sin reaplicar» | Coincidente. Diferencia cos/hig ya documentada (D-3). En `hig` el término no genera aviso: solo se descarta la pregunta. | `regulatory.js`; `logic.js` `lint`/`faqClaim`, lista COS_CLAIM | advertencia (alta) → **error** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-C) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-001 | Cosmético o higiene, acción de medicamento: «trata» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «trata» | Coincidente. Misma diferencia cos/hig (D-3). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-002 | Cosmético o higiene, acción de medicamento: «medicinal» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «medicinal» | Coincidente. Misma diferencia cos/hig (D-3). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-003 | Cosmético o higiene, acción de medicamento: «terapéutico» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «terapéutico» | Coincidente. Término duplicado con REG-X-003 (acc). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-004 | Cosmético o higiene, acción de medicamento: «antiinflamatorio» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «antiinflamatorio» | Coincidente. Misma diferencia cos/hig (D-3). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-005 | Cosmético o higiene, acción de medicamento: «cicatrizante» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «cicatrizante» | Coincidente. Misma diferencia cos/hig (D-3). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-006 | Cosmético o higiene, acción de medicamento: «antibiótico o antimicótico» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «antibiótico o antimicótico» | Coincidente. Misma diferencia cos/hig (D-3). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-M-007 | Cosmético o higiene, acción de medicamento: «enfermedad de la piel» | cos, hig → lint: cos; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Cosmético o higiene, acción de medicamento: «enfermedad de la piel» | Coincidente. Misma diferencia cos/hig (D-3). | `regulatory.js`; `logic.js` `lint`, lista COS_MED | advertencia (alta) → **warning** en cos; sin aviso en hig | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-M) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-A-001 | Afirmación que requiere respaldo: «para piel sensible» | Todas → lint: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «para piel sensible» | Coincidente. No filtra preguntas frecuentes. | `regulatory.js`; `logic.js` `lint`, lista AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-A) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-A-002 | Afirmación que requiere respaldo: «hidratación intensa» | Todas → lint: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «hidratación intensa» | Coincidente. No filtra preguntas frecuentes. | `regulatory.js`; `logic.js` `lint`, lista AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-A) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-A-003 | Afirmación que requiere respaldo: «no comedogénico» | Todas → lint: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «no comedogénico» | Coincidente. No filtra preguntas frecuentes. | `regulatory.js`; `logic.js` `lint`, lista AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-A) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-A-004 | Afirmación que requiere respaldo: «alta precisión» | Todas → lint: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «alta precisión» | Coincidente. No filtra preguntas frecuentes. | `regulatory.js`; `logic.js` `lint`, lista AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-A) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-A-005 | Afirmación que requiere respaldo: «absorción rápida» | Todas → lint: med, dis, cos, sup, beb, hig, acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «absorción rápida» | Coincidente. No filtra preguntas frecuentes. | `regulatory.js`; `logic.js` `lint`, lista AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-A) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-X-001 | Afirmación que requiere respaldo: «alivia» | acc → lint: acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «alivia» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista ACC_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-X) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-X-002 | Afirmación que requiere respaldo: «corrige» | acc → lint: acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «corrige» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista ACC_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-X) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-X-003 | Afirmación que requiere respaldo: «terapéutico» | acc → lint: acc; FAQ: cos, hig | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «terapéutico» | Coincidente. El mismo término («terapéutico») está también en REG-M-003: dos controles, dos listas, mismo efecto en categorías distintas. | `regulatory.js`; `logic.js` `lint`, lista ACC_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Descarta preguntas con el término en: cos, hig | Fase 5 §6 (E-X) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-X-004 | Afirmación que requiere respaldo: «ortopédico profesional» | acc → lint: acc | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «ortopédico profesional» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista ACC_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-X) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-D-001 | Afirmación que requiere respaldo: «clínicamente validado» | dis → lint: dis | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «clínicamente validado» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista DIS_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-D) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-D-002 | Afirmación que requiere respaldo: «precisión clínica» | dis → lint: dis | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «precisión clínica» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista DIS_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-D) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-D-003 | Afirmación que requiere respaldo: «100% exacto» | dis → lint: dis | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «100% exacto» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista DIS_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-D) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-D-004 | Afirmación que requiere respaldo: «diagnóstico» | dis → lint: dis | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «diagnóstico» | Coincidente. Falso positivo comprobado: el patrón `diagn[oó]stic\w*` coincide con «diagnóstico» y «diagnostica» (F3-13). | `regulatory.js`; `logic.js` `lint`, lista DIS_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-D) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-D-005 | Afirmación que requiere respaldo: «grado médico» | dis → lint: dis | Campos de texto no `sentence`/`select`/`raw` | Afirmación que requiere respaldo: «grado médico» | Coincidente. | `regulatory.js`; `logic.js` `lint`, lista DIS_AMBER | advertencia (media) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-D) | Existe; ejecutado; genera advertencia; Coincide | Pendiente (sin aprobar) |
+| REG-E-001 | Accesorio, mención de enfermedad: «enfermedad» | acc → lint: — | Campos de texto no `sentence`/`select`/`raw` | Accesorio, mención de enfermedad: «enfermedad» | Coincidencia parcial. El nombre genérico «enfermedad» corresponde a una lista fija de 7 términos (várices, flebitis, trombosis, artritis, artrosis, hernia, lumbalgia); no detecta otras enfermedades. Prueba: «varices» → aviso en `acc`. | `regulatory.js`; `logic.js` `lint`, lista ACC_AMBER | advertencia (alta) → **warning** | Aviso al capturar (`lint`) | Igual | Igual | Sin efecto observado | Fase 5 §6 (E-E) | Existe; ejecutado; genera advertencia (lista fija de 7 enfermedades); Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-B-001 | Receta obligatoria en medicamentos | med → med | `receta` | Receta obligatoria en medicamentos | Coincidencia parcial. (1) Solo evalúa vacío (`!v.receta`): «Sí», «true», «Requiere» pasan y el HTML sale sin la frase de receta (F5-02). (2) No aplica a Merchant Center (F5-07). (3) `extractRaw` puede fijar `receta` por expresión regular (F5-03). | `logic.js` `buildMg`, `magentoBatch`; `magento-readiness.js` | bloqueo → bloqueo efectivo, solo para Magento CSV/JSON-LD/copia de HTML | Bloquea la descripción (solo si `receta` vacía) | Fila **no** exportada (solo vacío) | **No bloquea** (F5-07) | Sin efecto observado | Fase 5 §6 (E-B) | Existe; ejecutado; **bloquea** (solo valor vacío); Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-F-001 | Indicaciones y posología de medicamentos solo con OTC confirmado | med → med | Textos de uso, beneficios y advertencias (según categoría) | Indicaciones y posología de medicamentos solo con OTC confirmado | Coincidencia parcial. Contradicción OTC/receta ya documentada (F3-01; prueba §15, casos 3 y 4). La confirmación `otc` no queda ligada al texto confirmado ni a quien confirmó (F5-04). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-F-cos | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Dermacosméticos / Cosméticos) | cos → cos | Textos de uso, beneficios y advertencias (según categoría) | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Dermacosméticos / Cosméticos) | **Contradicción** con el expediente («se aplica en buildMg, buildMC, buildFaq, CSV Magento»; «no sale en … CSV»). `computeFor` pasa a `buildMeta` los datos sin filtrar; las plantillas por defecto de `cos` (`{beneficio_piel}`) e `hig`/`beb` (`{beneficio_pub}`) usan `beneficio`, `piel` y `publico`, campos retenidos (F5-01). Latente mientras la estructura de meta de la categoría no esté confirmada (valor por defecto). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; **Contradice** el Borrador 4 | Pendiente (sin aprobar) |
+| REG-F-hig | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Cuidado personal e higiene) | hig → hig | Textos de uso, beneficios y advertencias (según categoría) | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Cuidado personal e higiene) | **Contradicción** con el expediente («se aplica en buildMg, buildMC, buildFaq, CSV Magento»; «no sale en … CSV»). `computeFor` pasa a `buildMeta` los datos sin filtrar; las plantillas por defecto de `cos` (`{beneficio_piel}`) e `hig`/`beb` (`{beneficio_pub}`) usan `beneficio`, `piel` y `publico`, campos retenidos (F5-01). Latente mientras la estructura de meta de la categoría no esté confirmada (valor por defecto). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; **Contradice** el Borrador 4 | Pendiente (sin aprobar) |
+| REG-F-sup | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Suplementos alimenticios) | sup → sup | Textos de uso, beneficios y advertencias (según categoría) | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Suplementos alimenticios) | Coincidencia parcial. La plantilla de meta por defecto no usa campos retenidos, pero toda clave de campo es un token disponible en plantillas editables (F5-01). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-F-beb | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Bebidas e hidratación) | beb → beb | Textos de uso, beneficios y advertencias (según categoría) | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Bebidas e hidratación) | **Contradicción** con el expediente («se aplica en buildMg, buildMC, buildFaq, CSV Magento»; «no sale en … CSV»). `computeFor` pasa a `buildMeta` los datos sin filtrar; las plantillas por defecto de `cos` (`{beneficio_piel}`) e `hig`/`beb` (`{beneficio_pub}`) usan `beneficio`, `piel` y `publico`, campos retenidos (F5-01). Latente mientras la estructura de meta de la categoría no esté confirmada (valor por defecto). REG-F-beb no retiene `advertencias` (ya documentado). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; **Contradice** el Borrador 4 | Pendiente (sin aprobar) |
+| REG-F-dis | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Dispositivos médicos) | dis → dis | Textos de uso, beneficios y advertencias (según categoría) | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Dispositivos médicos) | Coincidencia parcial. La plantilla de meta por defecto no usa campos retenidos, pero toda clave de campo es un token disponible en plantillas editables (F5-01). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-F-acc | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Accesorios y generales) | acc → acc | Textos de uso, beneficios y advertencias (según categoría) | Textos de uso, beneficios y advertencias solo con confirmación del empaque (Accesorios y generales) | Coincidencia parcial. La plantilla de meta por defecto no usa campos retenidos, pero toda clave de campo es un token disponible en plantillas editables (F5-01). | `logic.js` `gateSource`, `buildMg`, `buildMc`, `buildFaq` | revisión humana → retención de texto; REG-001 warning | Retiene el campo (no se publica en la descripción) | Fila sale sin el campo; **meta/short_description pueden llevarlo** (F5-01) en cos/hig/beb con meta confirmada | Retiene el campo | Retiene el campo | Fase 5 §6 (E-F) | Existe; ejecutado; **retiene**; requiere confirmación humana; Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-I-001 | Datos identificativos del producto | Todas → todas | Datos identificativos | Datos identificativos del producto | Coincidencia parcial. El expediente dice que la IA «solo sugiere»; la extracción del texto crudo (`app.js:1932`) escribe `principio`, `laboratorio`, etc. con marca `extraido` y se exporta sin confirmar (F5-05). | `logic.js` `magentoBatch`; `magento-readiness.js` (MR-004); `seo.js` (MAG-004) | informativo → informativo | Informativo | Bloquea `sugerido` e `imagen`; **no** `extraido` | No verificado por separado | Sin efecto observado | Fase 5 §6 (E-I) | Existe; ejecutado; informativo; bloquea solo IA `sugerido`/`imagen`; Coincide parcialmente | Pendiente (sin aprobar) |
+| REG-R-001 | Propuesta de revisión: comparación con otros productos | Todas → las declaradas (`scan`) | Cualquier campo, incl. `sentence` (`scan`) | Propuesta de revisión: comparación con otros productos | Coincidente. Solo avisa; `scan` recorre también campos `sentence` (a diferencia de `lint`). | `regulatory.js` `scan`; `seo.js` REG-002 | advertencia (alta) → aviso REG-002, peso 0 | Aviso REG-002, peso 0 | Sin efecto | Sin efecto | Sin efecto observado | Fase 5 §6 (E-R) | Existe; ejecutado; solo aviso (propuesta); Coincide | Pendiente (sin aprobar) |
+| REG-R-002 | Propuesta de revisión: recomendación personalizada | Todas → las declaradas (`scan`) | Cualquier campo, incl. `sentence` (`scan`) | Propuesta de revisión: recomendación personalizada | Coincidente. Solo avisa; `scan` recorre también campos `sentence` (a diferencia de `lint`). | `regulatory.js` `scan`; `seo.js` REG-002 | advertencia (alta) → aviso REG-002, peso 0 | Aviso REG-002, peso 0 | Sin efecto | Sin efecto | Sin efecto observado | Fase 5 §6 (E-R) | Existe; ejecutado; solo aviso (propuesta); Coincide | Pendiente (sin aprobar) |
+| REG-R-003 | Propuesta de revisión: efecto sobre la salud de un suplemento | sup, beb → las declaradas (`scan`) | Cualquier campo, incl. `sentence` (`scan`) | Propuesta de revisión: efecto sobre la salud de un suplemento | Coincidente. Solo avisa; `scan` recorre también campos `sentence` (a diferencia de `lint`). REG-R-003 solo `sup` y `beb`. | `regulatory.js` `scan`; `seo.js` REG-002 | advertencia (alta) → aviso REG-002, peso 0 | Aviso REG-002, peso 0 | Sin efecto | Sin efecto | Sin efecto observado | Fase 5 §6 (E-R) | Existe; ejecutado; solo aviso (propuesta); Coincide | Pendiente (sin aprobar) |
+| REG-R-004 | Propuesta de revisión: afirmación con cifra o estudio | Todas → las declaradas (`scan`) | Cualquier campo, incl. `sentence` (`scan`) | Propuesta de revisión: afirmación con cifra o estudio | Coincidente. Solo avisa; `scan` recorre también campos `sentence` (a diferencia de `lint`). | `regulatory.js` `scan`; `seo.js` REG-002 | advertencia (alta) → aviso REG-002, peso 0 | Aviso REG-002, peso 0 | Sin efecto | Sin efecto | Sin efecto observado | Fase 5 §6 (E-R) | Existe; ejecutado; solo aviso (propuesta); Coincide | Pendiente (sin aprobar) |
+
+#### 6.20.6 Las 44 reglas adicionales (fuera de los 47 controles)
+
+**Criterio.** No se atribuye carácter regulatorio a una regla de calidad, estilo o flujo por el simple hecho de operar sobre contenido farmacéutico. «Naturaleza» usa las 11 categorías pedidas (a la numeración 1–9 de la Fase 5 se añadió «Automatización o IA» para R-20, R-22, R-35 y R-36). «Fundamento normativo identificado»: **ninguna de las 44 reglas tiene un fundamento normativo acreditado en el repositorio** salvo lo que se indica expresamente (R-10: NOM-141, original leída; R-39 y R-43: contrato técnico de Magento, no norma sanitaria). «¿Requiere aprobación institucional?» es un **criterio de trabajo de esta fase** (reglas que cambian qué se publica, qué se clasifica, qué se relaciona o qué sale por un canal) y debe ser confirmado por FESA. «¿Afecta publicación/exportación?» se lee de la columna de efecto de la Fase 5.
+
+| ID | Nombre | Naturaleza | Comportamiento actual | Evidencia técnica | Documentación | Fundamento normativo | ¿Requiere aprobación institucional? | ¿Afecta publicación o exportación? | Estado |
+|---|---|---|---|---|---|---|---|---|---|
+| R-01 | SEG-001 dato de seguridad exigido | Regulación, Calidad de datos | med: `receta` vacía; cos con FPS: sin `modo` o `precauciones` → error | content.js `R('SEG-001')`:217 | Documentada | No identificado | Sí | No | Sin aprobar; existente; riesgo Medio |
+| R-02 | SEG-002 aviso de seguridad en el texto final | Regulación, Calidad de datos | med: busca «consulte a su médico» y «automedic» en el HTML; cos con FPS: precauciones capturadas aparecen en el HTML | content.js:223 | Documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-03 | SEG-003 sección de conservación | Regulación, Calidad de datos | med: el HTML contiene «condiciones de conservación» (texto fijo `LEGEND.medConservacion`) | content.js:239 | Documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-04 | COH-C02 receta ≠ textos | Regulación, Calidad de datos | med: `receta=si` y el texto dice «venta libre/sin receta»; `receta=no` y dice «requiere receta/con receta» | content.js:187 | Documentada | No identificado | Sí | No | Sin aprobar; existente; riesgo Alto |
+| R-05 | COH-C01 forma ↔ vía | Integridad de información | med: forma farmacéutica incompatible con la vía | content.js (≈180) | Parcialmente documentada | No identificado | No necesariamente; informar a FESA | No | Sin aprobar; existente; riesgo Bajo |
+| R-06 | COH-C03 concentración ↔ leyenda/presentación | Integridad de información | med: otra cifra con la misma unidad en `leyenda` o `contenido` | content.js:200 | **No documentada** | No identificado | No necesariamente; informar a FESA | No | Sin aprobar; implementada sin respaldo documental; riesgo Medio |
+| R-07 | COH-C04 volumen en forma sólida | Integridad de información | med: `volumen` con forma oral sólida | content.js:211 | **No documentada** | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Bajo |
+| R-08 | LEGEND: 11 frases fijas | Contenido editorial, Regulación | Siempre que la categoría las usa. `medMc` («Uso y dosis conforme a la prescripción médica…») se publica también en medicamentos con `receta=no`; `medReceta` solo con `receta=si` | logic.js `LEGEND`:267-280; usadas en `mg`/`mc` de cada categoría | Documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-09 | `lint.check`: registro sanitario de accesorios y dispositivos | Regulación, Calidad de datos | acc: tipo coincide con `ACC_DISP` sin `registro`; dis: sin `registro`; dis de medición sin rango | logic.js:1466-1483 | Documentada | Parcial / por verificar: Texto del código: «COFEPRIS reclasificó algunos»; sin cita | Sí | No | Sin aprobar; existente; riesgo Medio |
+| R-10 | `lint.check`: cosméticos solares (FPS, nivel, modo, precauciones) | Regulación, Calidad de datos | cos: FPS<6, nivel ≠ tabla, sin modo/precauciones | logic.js:1495-1503; `nivelPorFps`:1419 | Documentada | Parcial / por verificar: NOM-141 (original; apéndice modificado en 2014 sin consolidar) | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-11 | `lint.check`: atributos vs INCI/ingredientes, duración, pañales | Calidad de datos, Integridad de información | hig/cos/beb: «sin parabenos», «sin fragancia», etc. contradichos por la lista; hig: `duracion` | logic.js:1484-1494 | Parcialmente documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-12 | `lint.check`: beb — edulcorantes, cafeína, fórmula infantil, sueros | Regulación, Calidad de datos | beb: ingredientes con edulcorante/cafeína sin leyenda; fórmula; suero oral | logic.js:1504-1510 | Documentada | Parcial / por verificar: Cita sin verificar | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-13 | `lint.check`: alérgenos, porción, tabla nutrimental, ATC, tipo vs contenido | Calidad de datos, Integridad de información | sup/beb con ingredientes; ATC mal formado | logic.js:1511-1522 | Parcialmente documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-14 | complementEligible | Regulación, Comercial | med: elegible solo con `receta==="no"` y `especialidad==="no"`; resto de categorías siempre | logic.js:1959; catalog.js:37 | Documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-15 | relations: alternativas (`upsell_skus`), relacionados, compatibles | Comercial, Exportación | med con principio, concentración, forma, contenido y `receta` (cualquier valor) iguales y marca distinta → `upsell_skus`; **incluye medicamentos con receta** | logic.js:1971-1996; `magentoBatch` opción `relations` (por defecto activa: `incRel !== false`) | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Alto |
+| R-16 | perfilOf (perfil regulatorio) | Regulación | med: `otc==="si"` → `med-otc`; si no, `receta==="si"` → `med-receta`; si no, `med-sin-clasificar` | regulatory.js:44 | Documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+| R-17 | parseReceta + parseBulk (CSV masivo) | Integridad de información, Flujo de trabajo / interfaz | CSV: `receta` y `especialidad` se normalizan a `si`/`no`; un valor no reconocido se **descarta** (no se conserva); `otc`/`empaque` pueden venir en el archivo pero `bulkAdd` los elimina (`sinConfirmaciones`) | logic.js:1564-1570, 1597-1642 | Documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-18 | extractRaw: receta por expresión regular | Integridad de información, Flujo de trabajo / interfaz | Texto crudo con «sin receta», «venta libre» u «otc» → `receta=no` (tiene prioridad); si no, «con receta», «requiere receta», «c/receta», «rx» → `si`. **No maneja negación** («NO requiere receta» → `si`) **ni contradicción** («requiere receta… venta libre» → `no`) | logic.js:2285-2287 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+| R-19 | Bulk.mergeUpdate / PROTECTED / CONFIRMACIONES | Integridad de información, Flujo de trabajo / interfaz | SKU existente: `receta`, `especialidad`, `leyenda`, `indicaciones`, `posologia`, `poblacion`, `contraindicaciones` no se pisan **si ya tienen valor**; **sí se completan si están vacíos**; `otc`/`empaque` nunca vienen de archivo | bulk.js:122-140; app.js:1422-1437 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+| R-20 | Bulk.inferFromLote: vía y receta por consenso del lote | Integridad de información, Seguridad, Automatización o IA | Propone a productos sin `receta` el valor que comparten los demás con mismo principio/concentración/forma; exige casilla «confirmo que revisé contra su ficha» | bulk.js:167-185; app.js:3659-3785 | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Medio |
+| R-21 | Cambios masivos de `receta`, `otc`, `empaque` | Seguridad, Flujo de trabajo / interfaz | Aplica el valor elegido a todos los productos marcados tras una casilla de confirmación | bulk.js:20-23; app.js:3785 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+| R-22 | Knowledge: sugerencias de `receta` y correcciones seguras | Integridad de información, Automatización o IA | Sugiere `receta` si la sustancia se vio ≥2 veces con el mismo valor; nivel «revisión»; `safeCorrections` solo `AUTO_TYPES` no críticos | knowledge.js:556-565 y 572-601; `CRITICAL_FIELDS` línea 45 | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Medio |
+| R-23 | Conector Google Sheets / REST | Integridad de información, Seguridad, Flujo de trabajo / interfaz | Registros nuevos en Productos; descarta `otc`, `empaque`, `sku`, `cat`; **copia el resto como texto sin normalizar**, incluida `receta` («Sí», «true»…) | app.js:1825-1850; connector.js `mapRow`/`prepareRecords` | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Crítico |
+| R-24 | Restauración de respaldo | Integridad de información, Seguridad | Acepta cualquier producto con `cat` y `v`; conserva `otc`, `empaque`, `receta`, `ai` tal como vienen | app.js:3351-3365; backup.js `mergeLote` | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Medio |
+| R-25 | RED «vacío» (14 términos subjetivos) | Contenido editorial, Calidad de datos | Todas las categorías: «seguro», «exacto», «responsable», «máximo», «ideal»… | logic.js:1394-1399; `lint` | Documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-26 | SEO CON-010/011/012/013 | SEO, Calidad de datos | Resumen de `lint` por tipo: claims (error), vacío, amber, med (cos) | seo.js:219-225 | Documentada | No identificado | No necesariamente; informar a FESA | No | Sin aprobar; existente; riesgo Medio |
+| R-27 | SEO REG-001 y REG-002 | Calidad de datos | REG-001: hay texto guardado retenido (warning); REG-002: `scan` de la matriz (peso 0) | seo.js:233-235 | Documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-28 | SEO COH-006 meta ↔ receta | SEO, Integridad de información | med: la meta description coherente con `receta` | seo.js:262 | **No documentada** | No identificado | No necesariamente; informar a FESA | No | Sin aprobar; implementada sin respaldo documental; riesgo Bajo |
+| R-29 | MAG-004 / MR-004 datos de IA sin confirmar | Integridad de información, Exportación | Excluye la fila si algún campo tiene marca `sugerido` o `imagen` (opción `incIA` la incluye) | seo.js:270; magento-readiness.js:36,105; logic.js:2004 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+| R-30 | MR-002/MR-005 y opciones `incF`, `excL`, `incIA` | Exportación | MR ejecuta el exportador real, de modo que su estado coincide con la exportación | magento-readiness.js:100-110; logic.js:2000-2010 | Documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-31 | buildMeta: claims y lenguaje comercial en meta | SEO, Exportación | `scanRed` solo para alt o estructura **sin confirmar**; `COMERCIAL_RE` solo med sin confirmar; **tokens sin retención de REG-F**; plantilla confirmada con texto fijo no se revisa (prueba N-8) | logic.js:1817-1905 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Crítico |
+| R-32 | FAQ: condiciones y filtros | Contenido editorial, Regulación | med: indicaciones/posología solo con `otc="si"`; población y contraindicaciones sin condición; descarta respuestas con claim (`faqClaim`), > 250 caracteres (`FAQ_ANSWER_MAX`); mínimo 1 pregunta (`FAQ_MIN`) | logic.js:1171-1200 (`FAQ_RULES`), 1332-1342 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-33 | values(): normalización de textos `sentence` | Contenido editorial, Integridad de información | Los campos `sentence` (indicaciones, posología, población, contraindicaciones, modo, advertencias, precauciones…) pasan por `sentenceCase` (solo si todo está en MAYÚSCULAS) y `normUnits` (espacio y mayúsculas de unidad); `<` y `>` se escapan en HTML (prueba N-10) | logic.js:1072-1098; `sentenceCase`:34; `normUnits`:39 | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Medio |
+| R-34 | placeFields / autoFix | Contenido editorial, Integridad de información | Reubica presentación/contenido y corrige formato de concentración, volumen, forma, contenido, envase, vía | logic.js:1037-1068, 1374-1388 | **No documentada** | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Medio |
+| R-35 | IA: extracción de texto crudo | Integridad de información, Flujo de trabajo / interfaz, Automatización o IA | `AI_EXTRACT` incluye `principio`, `laboratorio`, `marca`…; el valor debe aparecer literal en el texto; el campo queda con marca `extraido` | ai.js:24-26, 85-160; app.js:1932 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+| R-36 | IA: lectura de fotos del empaque | Integridad de información, Flujo de trabajo / interfaz, Automatización o IA | `IMG_FIELDS` incluye `principio`, `concentracion`, `via`, `advertencias`, `modo`, `precauciones`, `inci`, `registro`; textos `VERBATIM` deben igualar la transcripción; marca `imagen` (bloquea hasta confirmar) | ai.js:167-236; app.js:2050 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-37 | Aprobación de producto («Aprobado») | Flujo de trabajo / interfaz | Cualquier persona puede aprobar un producto «Listo para aprobar» (sin errores); evento sin actor; la aprobación se retira si cambian los datos (`itemSig`) | ux.js:59-80, 278-290; app.js:1011, 3595-3605 | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Alto |
+| R-38 | merchantFeed | Exportación | Excluye sin SKU, IA `sugerido`/`imagen`, datos faltantes del título; **no** aplica bloqueo de receta ni filtro de lenguaje | logic.js:2068-2088; app.js:1732-1762 | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Alto |
+| R-39 | JSON-LD / contrato de datos | SEO, Exportación | Bloquea si `mg.blocked`; usa la descripción de Merchant Center filtrada por REG-F; sin filtro de lenguaje | structured.js:22-37, 137 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-40 | Categorías de tienda: texto OTC/receta y `guessTipo` | Contenido editorial, Comercial | Al escribir el nombre de la categoría se **propone** el tipo: «antibiot», «analges», «medicament»… → `otc`; el texto dice «Medicamentos de venta libre y generales… Consulte a su médico y evite automedicarse»; solo `rx` avisa «pide revisión de Regulatorio» | categorias.js:33-40, 62-102; app.js:3486 | **No documentada** | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Alto |
+| R-41 | rules.js: documento «para Asuntos Regulatorios» | Contenido editorial, Flujo de trabajo / interfaz | Genera HTML con las reglas leídas del código; rótulos «Prompt aprobado de títulos/Merchant Center/Magento»; nota de alcance «no está aprobado hasta que lo firme Regulatorio» | rules.js:29-36, 210-262 | Documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Medio |
+| R-42 | coverage.js: preguntas respondidas/retenidas | SEO, Flujo de trabajo / interfaz | Marca «retenida» el dato guardado no publicado y «respondida» con «plantilla aprobada» | coverage.js:30-40, 115-137 | Parcialmente documentada | No identificado | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Bajo |
+| R-43 | sanitizeMagentoCell | Exportación | Reemplaza comas por `;`, saltos de línea por espacio y compacta espacios en cada celda del CSV | logic.js:1934-1942 | **No documentada** | Parcial / por verificar: Contrato Magento | No necesariamente; informar a FESA | Sí o en parte (ver efecto) | Sin aprobar; implementada sin respaldo documental; riesgo Bajo |
+| R-44 | Campos sanitarios que se publican sin retención | Regulación, Integridad de información, Exportación | `leyenda` (med, raw), `poblacion` y `contraindicaciones` (med), `registro` y `publico` (dis), `composicion`, `ingredientes`, `alergenos`, `nutrimental`, `inci` | logic.js:539, 567, 826, 968 | Parcialmente documentada | No identificado | Sí | Sí o en parte (ver efecto) | Sin aprobar; existente; riesgo Alto |
+
+**Reglas que merecen atención especial (resumen).**
+
+- **SEG-001, SEG-002, SEG-003 (R-01 a R-03):** nombre de «seguridad» pero son comprobaciones de **contenido** (presencia de dato o de frase de plantilla); SEG-002 en medicamentos siempre se cumple porque el texto lo pone la plantilla (`LEGEND`), no el producto. No son criterios sanitarios aprobados.
+- **COH-C02 (R-04):** detecta contradicción entre `receta` y el texto, pero **no** la combinación `receta = si` + `otc = si` (F3-01).
+- **LEGEND (R-08):** once frases fijas publicadas en las fichas; existen sin criterio aprobado sobre su redacción.
+- **`lint.check` (R-09 a R-13):** avisos de contenido; sus mensajes citan normas (NOM-051/131) que no se verificaron (F3-09).
+- **`complementEligible` (R-14):** filtra solo el cross-sell; **no** el upsell (R-15, F5-06).
+- **Importadores y IA (R-17 a R-24, R-35, R-36):** ver 6.20.3-B y 6.20.8.
+- **Plantillas y leyendas (R-08, R-31, R-41):** F5-11 y F5-08.
+
+#### 6.20.7 Matriz de canales de publicación y exportación
+
+**Principio documental:** el comportamiento de un canal **no** se supone igual al de otro. Lo que sigue es lo que se observó; donde no se ejecutó, se dice.
+
+| Canal | Campos que recibe | Transformaciones | Validaciones | Retenciones | Advertencias | Bloqueos | Confirmaciones | Exclusiones | Riesgos | Evidencia |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PDP Magento (`description`) | Datos del producto y secciones de ficha | `sentenceCase`, `normUnits`; leyendas fijas (`LEGEND`) | `lint`, REG-P/C/M/A/X/D/E al capturar | `gateSource` (REG-F) | Calidad, SEO y Contenido (errores) | `receta` vacía (med) | `otc`, `empaque` | Ninguna por lenguaje | Texto de campos `sentence` sin `lint` (F5-12) | C1–C12 |
+| `meta_description` | Plantilla de meta por categoría + valores **sin gate** | Plantilla editable | `scanRed` solo si la estructura no está confirmada o es ALT | **Ninguna** | — | — | Estructura de meta confirmada | `sinMeta` si no confirmada | F5-01, F5-11 | N-1 a N-3, N-8 |
+| `short_description` | Igual que meta | Igual | Igual | **Ninguna** | — | — | Igual | — | F5-01 | N-1 a N-3 |
+| CSV Magento (104 columnas) | Todas las anteriores y relaciones | `magentoBatch`; `sanitizeMagentoCell` (R-43) | Sin SKU, título incompleto, `sugerido`/`imagen` | Hereda | Avisos de lenguaje (informa) | Bloqueadas; IA `sugerido`/`imagen` (salvo `incIA`) | — | `excLenguaje` (apagado) | `extraido` exporta; `receta` inválida exporta | C4, C12, N-4 |
+| Merchant Center (feed) | Descripción MC | `merchantFeed` | Sin filtro de lenguaje | `gateSource` aplicado | — | **No bloquea sin `receta`** | — | — | F5-07 | C4, N-11 |
+| FAQ | Preguntas por categoría | `faqClaim` descarta preguntas con claim (cos, hig) | Filtros de contenido | `otc`/`empaque` | — | — | `otc`, `empaque` | Preguntas con término | Cobertura distinta por categoría | ctrl.json |
+| Contenido de categoría | Textos de categoría de tienda | `guessTipo`, plantillas CI | No verificado | No aplica | No verificado | No | Aprobación CI por entregable (estado `aprobada`) | — | F5-09 | `categorias.js`, `ci.js` (lectura) |
+| Descripciones/contenido SEO | Salida de `seo.js`/`content.js` | — | CON-010…013, CLM-001 | — | Errores de Contenido | No bloquea | — | — | F5-12 | N-7 |
+| Relaciones | `crosssell_skus`, `upsell_skus` | `relations` | `complementEligible` solo cross-sell | — | — | — | — | Opción `incRel` | F5-06 | N-9 |
+| JSON-LD / contrato | Descripción MC filtrada | — | Bloquea por `mg.blocked` | `gateSource` | — | Sí, por `mg.blocked` | — | — | Sin filtro de lenguaje (F5-07) | Lectura de `structured.js` |
+| Exportación de revisión (`app.js` ≈736) | No verificado | No verificado | No verificado | — | — | — | — | — | **No verificado en la Fase 6** | Pendiente |
+
+**Autorización por canal (principio obligatorio).** La aprobación de un contenido **no** debe interpretarse como autorización para todos los canales. El expediente distingue seis niveles; en el sistema actual solo existe, y de forma limitada, el primero:
+
+| Nivel | ¿Existe en SmartCatalog hoy? | Brecha |
+|---|---|---|
+| 1. Aprobación del contenido | Parcial: estado «Aprobado» de flujo, anónimo, no regulatorio (F5-08) | No hay aprobación institucional con actor y evidencia |
+| 2. Autorización de publicación en PDP | **No** como estado | Se publica lo que el generador produce |
+| 3. Autorización de exportación | **No**: hay exclusiones técnicas (bloqueo, IA, SKU), no autorización | `Aprobado` no condiciona la exportación |
+| 4. Autorización para Merchant Center | **No** | MC tiene menos controles que el CSV (F5-07) |
+| 5. Autorización para FAQ | **No** | Solo filtros de contenido y retenciones |
+| 6. Autorización para contenido promocional | **No** | No hay distinción promocional/informativo |
+
+Este expediente **documenta la brecha**; no diseña ni implementa una funcionalidad.
+
+#### 6.20.8 Gobierno de información sanitaria e inteligencia artificial
+
+**Cinco condiciones que no se sustituyen entre sí.**
+
+| Condición | Pregunta | Qué existe hoy en SmartCatalog |
+|---|---|---|
+| **A. Procedencia** | ¿De dónde viene el dato? | Cada campo guarda `source` (manual, archivo, conector, IA…) y `updatedAt`; el evento de auditoría no registra actor |
+| **B. Confirmación de fuente** | ¿Una persona verificó que corresponde a la fuente? | Solo las banderas anónimas `otc` y `empaque`; no ligadas al texto, sin actor ni fecha (F5-04) |
+| **C. Revisión regulatoria** | ¿Lo revisó el área competente? | **No existe** como registro |
+| **D. Aprobación institucional** | ¿Hay decisión formal, atribuible y verificable? | **No existe**; 47/47 controles «Sin aprobar»; estado «Aprobado» de producto no es institucional |
+| **E. Autorización de canal** | ¿Puede usarse en un destino concreto? | **No existe** (6.20.7) |
+
+Ninguna condición sustituye automáticamente a otra: **la confirmación de una persona (B) no es revisión regulatoria (C) ni aprobación (D)**; la aprobación de contenido no autoriza un canal (E).
+
+**Campos sanitarios y estado de A–E (hoy).**
+
+| Campo | Procedencia (A) | Confirmación de fuente (B) | C | D | E |
+|---|---|---|---|---|---|
+| Indicaciones, posología, contraindicaciones, población (med) | Sí (`source`) | Solo por `otc` (bandera general) | No | No | No |
+| Advertencias, precauciones, modo de uso, beneficio (cos/hig/sup/beb/dis/acc) | Sí | Solo por `empaque` | No | No | No |
+| Composición, ingredientes (INCI) | Sí; la IA puede leer de imagen | Ninguna propia | No | No | No |
+| Claims | Texto capturado o generado | No aplica; control por `lint`/CLM-001 (avisos) | No | No | No |
+| Registro sanitario | Sí; la IA puede leer de imagen | Ninguna | No | No | No |
+| Leyendas (`LEGEND`, `leyenda`) | Código (fijas) o captura | Ninguna | No | No | No |
+| Información complementaria | Sí | Ninguna | No | No | No |
+| `receta` | Manual, masivo, texto crudo, conector, respaldo | Ninguna | No | No | No |
+| `otc` | Manual y cambios masivos | Es la propia confirmación (anónima) | No | No | No |
+| `empaque` | Manual y cambios masivos | Es la propia confirmación (anónima) | No | No | No |
+
+**Inteligencia artificial.**
+
+| Aspecto | Qué ocurre hoy | Evidencia |
+|---|---|---|
+| Qué información recibe | Texto pegado (extracción) e imágenes del empaque (visión); preguntas del usuario (asistente) | `ai.js`; `app.js` ≈1932, ≈2050 |
+| Qué extrae | Campos de `AI_EXTRACT` (principio, laboratorio, marca…): el valor debe aparecer literal en el texto; marca `extraido` | R-35 |
+| Qué lee de imágenes | `IMG_FIELDS`: principio, concentración, vía, advertencias, modo, precauciones, INCI, registro; marca `imagen` | R-36 |
+| Qué sugiere | Sugerencias editoriales con marca `sugerido` | R-29 |
+| Qué transforma | La IA no reformula los textos sanitarios; la normalización (`sentenceCase`, `normUnits`) es **determinista**, no de IA (F5-10) | N-10 |
+| Qué campos **no** puede escribir | `receta`, `otc`, indicaciones, posología, contraindicaciones, población; y no puede poner confirmaciones | `IMG_FIELDS`; `gobierno-regulatorio.test.js:101` (parcialmente de comportamiento, F5-14) |
+| Qué validaciones existen | `sugerido` e `imagen` bloquean la fila; `extraido` **no** | C12 |
+| Qué contenido de IA puede llegar a exportación | Lo marcado `extraido` o `confirmado`; lo `imagen`/`sugerido` solo con «incluir IA» | C12 |
+| Riesgos que persisten | F5-05; la confirmación de una persona no es revisión regulatoria | — |
+
+**Principio de gobierno propuesto (no aprobado):** *la IA puede asistir en la preparación del contenido, pero no sustituye la fuente documental, la revisión regulatoria ni la aprobación institucional.* **SmartCatalog hoy no cumple plenamente este principio**: la ruta `extraido` publica datos de IA sin confirmación (F5-05) y el comentario de cabecera de `regulatory.js` afirma una protección más amplia que la real (F5-15, D5-14).
+
+**6.20.8-B. Distinción de textos.** Texto original (capturado) → texto extraído (IA o `extractRaw`) → texto reformulado (la IA no lo hace hoy; sí la normalización determinista) → texto confirmado por persona (bandera) → texto revisado regulatoriamente (no existe) → texto aprobado para publicación (no existe). **Cada paso se documenta como distinto.**
+
+#### 6.20.8-C Complemento propuesto: clasificación OTC y tratamiento del contenido sanitario
+
+> **Estado: criterio operativo propuesto para formalización por FESA. No está aprobado ni implementado.** Este criterio fue aportado como complemento a esta fase; aquí se registra tal cual, se contrasta con el software y se deja como decisión pendiente.
+
+**Texto propuesto.** Para los medicamentos con clasificación OTC (venta sin receta) **debidamente confirmada mediante una fuente institucional o documental válida**, SmartCatalog debería reconocer esa condición como atributo relevante para aplicar las reglas de contenido. La clasificación OTC evitaría restricciones editoriales automáticas basadas **exclusivamente** en la presencia de términos como «prevención», «alivio», «indicado para» o equivalentes, **siempre que** el contenido: (1) corresponda a información declarada en el etiquetado, empaque o fuente autorizada aplicable; (2) mantenga fidelidad al significado original; (3) no amplíe las indicaciones ni atribuya beneficios adicionales; (4) no incorpore recomendaciones terapéuticas propias de FESA; (5) no transforme la información declarada en promesas de curación o eficacia distintas de las autorizadas; (6) sea aplicable a la categoría y presentación específica del producto. La condición OTC **no** es autorización general para afirmaciones promocionales ni sustituye la revisión regulatoria ni los requisitos de publicidad y de publicación por canal. La clasificación debe provenir de una fuente verificable y tener confirmación institucional; la herramienta **no** debe inferir que un producto es OTC por categoría comercial, ingredientes, presentación o palabras de la descripción. **Principio operativo:** con un OTC confirmado, evaluar el contenido sanitario con reglas adecuadas a esa clasificación, sin bloqueos automáticos por palabras aisladas, manteniendo la fidelidad al etiquetado y los límites de elaboración.
+
+**Contraste con el comportamiento actual (verificado).**
+
+| Aspecto del criterio | Comportamiento actual | Relación |
+|---|---|---|
+| OTC como atributo relevante | `otc = si` ya determina el perfil (`perfilOf`), publica indicaciones/posología/contraindicaciones/población (REG-F-001) y habilita las FAQ de indicación y posología | **Coincide en parte** |
+| Fuente verificable y confirmación institucional | `otc` es una bandera anónima: sin fuente, actor, fecha ni versión; puede ponerse a mano y en bloque (F5-04) | **No cumple**; sin correspondencia técnica |
+| No inferir OTC por categoría, ingredientes o palabras | `guessTipo` sugiere tipo `otc` por el nombre de categoría (F5-09); `extractRaw` fija `receta = no` ante «venta libre/otc» (F5-03) | **Contradice** el criterio en dos rutas |
+| Evitar bloqueos automáticos por palabras aisladas | Los términos de claims **no bloquean** la fila por defecto: generan avisos, y solo la opción `excLenguaje` (apagada) excluye filas; no existe regla que cambie por OTC | El «bloqueo automático» no existe hoy; **existe un aviso que no distingue OTC** |
+| Evaluar el contenido con reglas propias del OTC | **No existe** ninguna regla de claims que dependa de `otc` | Sin correspondencia técnica |
+| Fidelidad al etiquetado, no ampliar indicaciones, no recomendaciones propias, aplicabilidad por producto | Son juicios semánticos: el software **no puede verificarlos**; solo detecta términos | Requieren revisión humana (Responsable Sanitario / Asuntos Regulatorios) |
+| OTC no autoriza lo promocional ni sustituye revisión por canal | No hay autorización por canal (6.20.7) | Brecha documentada |
+
+**Ejecución sintética (N-15, solo discusión; no valida productos reales).** OTC confirmado (`otc = si`, `receta = no`) con «Indicado para el alivio temporal del dolor de cabeza leve.» → sin hallazgos, Contenido 100 «listo». Con «…Ayuda a prevenir la migraña ocasional.» → **CLM-001 error**, Contenido «crítico» (94), la fila **se exporta** igual; `lint` no avisa (campo de texto libre). La confirmación OTC **no** cambia la evaluación. Con `otc` vacío, el mismo texto queda **retenido** (no se publica) y Contenido da 100 «listo»: una ficha con texto retenido luce más sana que una con texto publicado.
+
+**Observaciones para la formalización.**
+1. «Alivio», «indicado para» no activan hoy ningún control en medicamentos; solo la familia «previene/prevención» activa REG-P-003 y CLM-001. El criterio, tal como está redactado, afectaría sobre todo esa familia.
+2. Modificar el tratamiento por OTC significaría cambiar el comportamiento de controles de la matriz (REG-P-003, CLM-001); sería **un cambio sujeto a aprobación formal**, con fundamento (p. ej. LGS art. 226 sobre condición de venta, RLGSMP arts. 43-44 sobre publicidad de medicamentos dirigida al público, ambos leídos en §6.10) e **[IJ] de Legal**. Este expediente no resuelve esa interpretación.
+3. Depende de F3-01 y F5-02: sin un OTC verificable y sin excluir la combinación `receta = si` + `otc = si`, relajar reglas por OTC ampliaría el riesgo.
+4. La relajación, si se aprueba, debería ser **por regla explícita y aprobada** (qué términos, en qué campos, con qué fuente), no una heurística; «ninguna regla sin respaldo».
+
+**Decisión asociada:** DF5-08 (6.20.9). **Estado:** pendiente de formalización por FESA; **pendiente de validación jurídica** respecto de su fundamento.
+
+
+#### 6.20.9 Decisiones institucionales: consolidación y nuevas decisiones de la Fase 5
+
+**Qué se conserva.** Las 12 aprobaciones formales y las cinco adicionales A1–A5 (§7.1, §7.2), las preguntas por competencia (§7.4, §7.5, §7.6) y la correspondencia del Anexo B **se mantienen sin cambio y sin resolver**: ninguna fue tomada. Las decisiones nuevas de la Fase 5 se identifican como **DF5-xx** y no sustituyen a las anteriores; donde se relacionan, se indica.
+
+**Regla de reparto.** Tecnología **no** resuelve cuestiones jurídicas ni sanitarias: su papel es la correspondencia técnica posterior. No se asignan nombres de personas: las facultades, nombres y suplencias siguen **por definir en FESA** (F3-18). En todas las decisiones: *Resultado formal*: **ninguno**; *Fecha de resolución*: **—**; *Responsable de aprobación*: **por definir por FESA**; *Referencia documental de la decisión*: **—** (sin decisión).
+
+| ID | Pregunta concreta | Contexto y riesgo de no resolver | Opciones posibles | Recomendación técnica o documental (no vinculante) | Resuelve | Consulta | Evidencia a revisar | Hallazgo / relación | Estado |
+|---|---|---|---|---|---|---|---|---|---|
+| **Legal** | | | | | | | | | |
+| DF5-01 | ¿La ficha (PDP, meta, short description), el CSV y el feed de Merchant Center constituyen «publicidad» (LGS art. 301) y qué trámite corresponde por canal? | Define qué controles son exigibles por canal. Sin resolver, cada canal se trata con criterios distintos y no justificados | (a) todo es publicidad; (b) la ficha fiel al etiquetado es información; (c) depende del canal y del contenido | Resolver junto con F3-17; mientras tanto, no declarar que un canal está autorizado | Legal | Asuntos Regulatorios; Ecommerce | N-4, N-5 (§6.10); 6.20.7 | F3-17, F5-07 | **Pendiente de decisión institucional; pendiente de validación jurídica** |
+| DF5-02 | ¿Pueden generarse relaciones comerciales (`upsell_skus`/`crosssell`) entre medicamentos con receta? | LGS art. 310 y RLGSMP arts. 43-44 limitan la publicidad de medicamentos de receta dirigida al público general; si una relación es publicidad es [IJ] | (a) excluir; (b) permitir solo información; (c) permitir todas | Documentar la ruta; no excluir sin decisión | Legal | AR; Ecommerce | N-9 (escenario) | F5-06, F3-16 | **Pendiente de decisión institucional; pendiente de validación jurídica** |
+| DF5-03 | Los avisos de lenguaje en texto libre y en plantillas de meta, ¿deben solo avisar, retener o bloquear? | `lint` no ve texto libre; CLM-001 informa pero no detiene la fila; plantilla con claim fijo se exporta | Avisar / retener / bloquear, por categoría | Aclarar el alcance real antes de decidir | Legal y AR | RS; Ecommerce | N-7, N-8 | F5-11, F5-12, F3-07, F3-08 | **Pendiente de decisión institucional** |
+| **Asuntos Regulatorios** | | | | | | | | | |
+| DF5-04 | ¿Qué valores de `receta` se admiten, qué se hace con un valor desconocido y qué fuente valida la clasificación? | El bloqueo solo cubre «vacío»; entradas por conector y respaldo no se normalizan | Bloquear / revisión humana / descartar | Documentar; no inferir la condición legal | AR | RS; Legal | N-4; 6.20.3-B | F5-02, F3-04 | **Pendiente de decisión institucional** |
+| DF5-05 | ¿Se admite fijar `receta` u `otc` por texto libre, nombre de categoría, ingredientes o presentación? | `extractRaw` y `guessTipo` lo hacen hoy; el criterio propuesto en 6.20.8-C dice que **no** debe inferirse | No / solo como propuesta con confirmación | Tratar toda inferencia como propuesta, nunca como dato | AR | RS; Legal | N-5; `categorias.js` | F5-03, F5-09 | **Pendiente de decisión institucional** |
+| DF5-06 | ¿Cómo se trata la combinación `receta = si` + `otc = si`? | Hoy publica la frase de receta y los textos de uso y dosis (F3-01) | Bloquear / revisión humana / permitir con aviso | Considerar la combinación como contradicción que requiere revisión | AR | RS; Legal | C3 | F3-01 | **Pendiente de decisión institucional** |
+| DF5-07 | Los datos extraídos por IA (`extraido`), ¿equivalen a `sugerido` (no salen sin confirmar)? ¿Qué campos nunca debe extraer la IA? | Hoy salen sin confirmar | Equiparar / mantener | Aplicar el principio «la IA asiste, no sustituye» | AR y RS | Legal | C12 | F5-05, D5-02 | **Pendiente de decisión institucional** |
+| DF5-08 | **Formalización del criterio OTC propuesto (6.20.8-C):** ¿se adopta, con qué fuente de clasificación, qué lista de términos y qué campos? | Hoy `otc` es una bandera anónima y no cambia la evaluación de claims; el criterio exige fuente verificable y confirmación institucional | Adoptar / adoptar con lista cerrada / rechazar | Formalizar solo con fuente verificable y regla explícita por término y campo; «ninguna regla sin respaldo» | AR, RS y Legal | Ecommerce | N-15; 6.20.8-C | F5-04, F5-03, F3-01 | **Criterio propuesto; pendiente de formalización por FESA y de validación jurídica** |
+| **Responsable Sanitario** | | | | | | | | | |
+| DF5-09 | ¿Qué significa «retener»? ¿Los campos retenidos pueden salir por meta, short description o plantillas? | F5-01: la retención no impide la salida por meta | Retención en todas las rutas / solo en las actuales | Definir «retención» por escrito (6.20.3-A) | RS y AR | Legal | N-1 a N-3 | F5-01, D5-01 | **Pendiente de decisión institucional** |
+| DF5-10 | ¿Los campos sanitarios deben publicarse como copia literal o admiten normalización de mayúsculas y unidades? | La normalización cambia el texto | Literal / normalizada | Registrar la transformación | RS | Legal | N-10 | F5-10 | **Pendiente de decisión institucional** |
+| DF5-11 | `leyenda`, `registro` y `publico`, ¿requieren fuente o retención? | Se publican sin gate | Gate / sin gate | Incluir en la matriz de campos | RS y AR | — | C8 | F5-13 | **Pendiente de decisión institucional** |
+| **Ecommerce / Operación** | | | | | | | | | |
+| DF5-12 | ¿Quién confirma `otc` y `empaque`, con qué evidencia, caduca la confirmación al cambiar el texto y puede hacerse en lote? | Banderas anónimas; diálogo de cambios masivos con una casilla | — | Registrar actor, fecha, versión del texto | Ecommerce (flujo); RS/AR (quién y evidencia) | Legal | 6.20.3, F5-04 | F5-04, F3-18 | **Pendiente de decisión institucional** |
+| DF5-13 | ¿Se adopta la separación entre aprobación de contenido y autorización por canal, y qué significa «aprobado» en la interfaz? | Estado «Aprobado» anónimo, no regulatorio; sin autorización por canal | — | Adoptar el vocabulario de §6.13 | Ecommerce y Dirección | Legal; RS | 6.20.7 | F5-08, F5-07, F3-05 | **Pendiente de decisión institucional** |
+| DF5-14 | ¿Quién puede editar plantillas de meta y qué revisión requieren? | Texto fijo en plantilla no se escanea | — | Tratar plantillas como contenido | Ecommerce | AR | N-8 | F5-11 | **Pendiente de decisión institucional** |
+| **Tecnología** | | | | | | | | | |
+| DF5-15 | Una vez resueltas las decisiones anteriores, ¿en qué orden y con qué pruebas de regresión se corrige el software? | Evitar cambios sin criterio aprobado | — | Seguir 6.20.14 (condiciones previas); **Tecnología no decide asuntos jurídicos ni sanitarios** | Tecnología (correspondencia) | Todas las áreas | 6.20.14 | F5-14 | **Condicionada a DF5-01 a DF5-14** |
+
+Las decisiones del Borrador 4 que siguen vigentes (por área) están en §7.4, §7.5 y §7.6: **no se eliminó ninguna**.
+
+#### 6.20.10 F3-01 a F3-21: estado actualizado con la evidencia de la Fase 5
+
+«Estado anterior» es el del §6.14 (Borrador 4). «Estado actualizado» **no** conserva estados por inercia. *Una corrección documental no cierra una vulnerabilidad técnica; una prueba sintética no sustituye la validación con datos reales.*
+
+| ID | Descripción | Estado anterior (Borrador 4) | Evidencia de la Fase 5 | Estado actualizado | Razón del cambio o de la permanencia | Responsable de resolver | Evidencia de cierre necesaria |
+|---|---|---|---|---|---|---|---|
+| F3-01 | Contradicción OTC/receta no detectada | **Confirmado** (requiere decisión de FESA; requiere validación jurídica) | C3 (receta=si + otc=si publica ambas cosas), N-4, N-5, N-9: la contradicción se agrava por F5-02/03/06 | Confirmado técnicamente; **pendiente de decisión FESA** | Sin cambio de fondo; más rutas | AR, RS | Decisión DF5-06 y DF5-04; prueba que reproduzca C3 |
+| F3-02 | Contraindicaciones sin regla de fuente | **Confirmado** (requiere decisión de FESA) | C5, N-7: contraindicaciones se publican sin fuente y sin lint | Confirmado técnicamente; **pendiente de decisión FESA** | Se confirma | RS | Decisión sobre fuente y copia literal; prueba N-7 |
+| F3-03 | Rutas de entrada subestimadas | **Corregido documentalmente** | `extractRaw`, conector y respaldo no normalizan; el CSV masivo sí | **Corregido documentalmente**; técnicamente, ampliado por F5-02 y F5-03 | El documento ya no subestima las rutas, pero las rutas tienen defectos propios | AR; Ecommerce | Resolver F5-02 y F5-03 |
+| F3-04 | Lectura inversa de REG-B-001 | **Corregido documentalmente** | `buildMg`: `!v.receta` | **Corregido documentalmente**; verificado en código | Corrección verificada | — | — |
+| F3-05 | Textos y estados «aprobados» sin evidencia institucional | **Confirmado** (requiere decisión de FESA) | Rótulos «Prompt aprobado», estado «Aprobado» anónimo | Confirmado documentalmente; **pendiente de decisión FESA** | Persisten (F5-08) | Dirección; AR | Decisión DF5-13 |
+| F3-06 | Advertencias no impiden exportar por defecto | **Confirmado** (requiere decisión de FESA) | Merchant Center sin filtro (C4, N-11); `extraido` exporta | Confirmado técnicamente; **pendiente de decisión FESA** | Se agrava por canal (F5-07) | Legal; Ecommerce | Decisión DF5-01/DF5-13 |
+| F3-07 | Claims en texto copiado del empaque | **Corregido documentalmente** | CLM-001 señala; la fila se exporta aun con `excLenguaje` | **Corregido documentalmente**; técnicamente confirmado (N-7) | El Borrador 4 lo describía bien; el efecto en exportación sigue abierto (F5-12) | Legal; AR | Decisión DF5-03 |
+| F3-08 | Claims en meta/ALT y plantillas | **Requiere prueba técnica** (requiere decisión de FESA) | N-1 a N-3 y N-8: texto retenido y texto fijo salen por meta | **Confirmado técnicamente** (antes «requiere prueba»); pendiente de decisión FESA | La prueba se ejecutó; se confirma una ruta de salida | RS; AR | Decisión DF5-09 y DF5-14; prueba por ruta |
+| F3-09 | Mensajes que citan normas sin verificar | **Confirmado** (requiere validación jurídica) | Los mensajes de `lint.check` no se verificaron | Confirmado documentalmente; **pendiente de validación externa** | Sin cambio | Legal; AR | Consulta de NOM-051/131 |
+| F3-10 | `nivelPorFps` sin cita | **Confirmado parcialmente** (respaldo localizado; requiere validación jurídica por vigencia del apéndice) | Tabla coincide con NOM-141 original; apéndice posterior a 2014 sin texto consolidado | Confirmado parcialmente; **pendiente de validación externa** | Sin cambio | AR | Texto consolidado del apéndice |
+| F3-11 | RED.vacio de estilo con falsos positivos | **Confirmado** (Bajo) | Lista RED.vacio leída | Confirmado documentalmente | Sin cambio | AR | — |
+| F3-12 | Fichas individuales extensas sin profundidad | **Corregido documentalmente** | Las 47 fichas existen | **Corregido documentalmente**; pendiente de revisión de especialistas | Sin cambio | AR; RS; Legal | Revisión de cada ficha |
+| F3-13 | Falsos positivos en REG-D-004 | **Confirmado** | Mismo patrón que F5-17 | Confirmado técnicamente | Sin cambio | AR | Decisión sobre registro sanitario |
+| F3-14 | `rules.js` presentado «para Asuntos Regulatorios» | **Confirmado** | Nota de alcance en el HTML; los rótulos «aprobado» persisten | Confirmado documentalmente (parcialmente mitigado) | Persisten rótulos (F5-08) | AR; Ecommerce | Decisión DF5-13 |
+| F3-15 | `clasif.js` y «área» | **Confirmado** (Bajo) | `clasif.js` exige fuente, nombre y fecha | Confirmado documentalmente (bajo) | Sin cambio | AR | — |
+| F3-16 | `complementEligible` y relaciones comerciales | **Confirmado** (requiere decisión de FESA) | `complementEligible` solo filtra cross-sell; `upsell_skus` incluye medicamentos con receta (N-9) | Confirmado técnicamente; **pendiente de decisión FESA** | **Se corrige la nota del Borrador 4** («protege incidentalmente») para que valga solo para cross-sell | Legal; AR | Decisión DF5-02 |
+| F3-17 | ¿La ficha es publicidad? (LGS 301) | **Requiere validación jurídica** | Sin evidencia nueva | **Pendiente de validación jurídica** | Sin cambio | Legal | Dictamen |
+| F3-18 | Responsables y facultades no definidos | **Requiere decisión de FESA** | Eventos de auditoría sin actor; confirmaciones anónimas (F5-04) | Confirmado técnicamente; **pendiente de decisión FESA** | Se confirma y precisa | Dirección; RS | Decisión DF5-12 |
+| F3-19 | Vigencia de NOM-141/NOM-072 | **Corregido documentalmente** (queda reserva sobre apéndice consolidado) | La Fase 5 **no** verificó la vigencia normativa | **Corregido documentalmente**; **pendiente de validación externa** | No se declara cerrada la vigencia: solo la ficha de PLATIICA leída en la Fase 4 | AR | Texto consolidado y vigencia |
+| F3-20 | Criterios COFEPRIS revocados | **Corregido documentalmente** | La Fase 5 no leyó guías vigentes | **Corregido documentalmente**; pendiente de validación externa | Sin cambio | AR; Legal | Guías vigentes de COFEPRIS |
+| F3-21 | Advertencias retenidas dejan la ficha sin ellas | **Confirmado** (requiere decisión de FESA) | C6b y C7: retenciones sin confirmación dejan la ficha sin esas advertencias | Confirmado técnicamente; **pendiente de decisión FESA** | Se confirma | RS | Decisión sobre T4 |
+
+#### 6.20.11 Casos de validación institucional
+
+**Tipos de caso:** **T** = demuestra comportamiento técnico (observado) · **C** = demuestra cumplimiento de un criterio aprobado (**ninguno hasta hoy: no hay criterios aprobados**) · **D** = sirve para discutir una decisión institucional. Todos los datos son **sintéticos**; ninguno valida productos reales. «Resultado esperado» es **una propuesta pendiente de aprobación**, no un requisito.
+
+Se integran los 12 casos originales (C1–C12) y los 13 de la Fase 5 (N-1 a N-13) = **25 ejecutados**; N-14 (pendiente de prueba) y N-15 (ejecutado en la Fase 6, para discusión del criterio OTC) se añaden aparte.
+
+| ID | Familia / categoría | Datos de entrada (sintéticos) | Fuente documental | Receta | Campos sanitarios | Comportamiento observado | Esperado (pendiente de aprobación) | Canal | Riesgo | Área | Evidencia necesaria | Tipo |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C1 | Medicamento | OTC completo | Ninguna | no (otc=si) | indicaciones, posología, población, contraindicaciones | Se publican; Contenido 100 | Igual si la clasificación tiene fuente válida | PDP, CSV, MC | Bajo | RS | Fuente de clasificación | T |
+| C2 | Medicamento | receta=si, otc vacío | Ninguna | si | indicaciones, posología | Retenidas; el resto se publica | Retención | PDP, CSV | Medio | AR | Decisión sobre retención | T |
+| C3 | Medicamento | receta=si y otc=si | Ninguna | si + otc | indicaciones, posología | Publica frase de receta **y** los textos; sin aviso | Revisión humana | PDP, CSV, MC | **Alto** | AR | DF5-06 | T/D |
+| C4 | Medicamento | Sin receta declarada | Ninguna | vacía | — | Magento 0 filas; **Merchant Center 1 fila** | Bloqueo en todos los canales (propuesta) | CSV, MC | **Alto** | Legal/AR | DF5-01 | T/D |
+| C5 | Medicamento | Contraindicaciones, otc vacío, receta=no | Ninguna | no | contraindicaciones | Se publica (fuente `sin_texto`) | Exigir fuente | PDP | Medio | RS | DF5-10 | T/D |
+| C6 | Suplemento | Claims «cura», «previene»; empaque=si | Ninguna | — | advertencias, publico | Aviso; 1 fila (0 con `excLenguaje`) | Aviso o retención | CSV | Medio | Legal/AR | DF5-03 | T |
+| C7 | Cosmético | «Trata la dermatitis y cura el acné» | Ninguna | — | beneficio, piel | Aviso; retenido sin empaque; fila sale | Aviso o retención | CSV | Medio | AR | DF5-09 | T |
+| C8 | Dispositivo | Sin registro sanitario | Ninguna | — | registro | Fila sale; aviso `check` | Exigir fuente | CSV | Medio | AR | DF5-11 | T |
+| C9 | Higiene | «Controla la dermatitis y la psoriasis» | Ninguna | — | beneficio | Sin aviso (diferencia cos/hig ya documentada, D-3) | Decisión sobre hig | CSV | Medio | AR | D-3 | T/D |
+| C10 | Cosmético | Claims «cura», «el mejor»; empaque=si | Ninguna | — | beneficio | CLM-001 error; Contenido «crítico»; fila sale | Aviso o retención | CSV | Medio | Legal | DF5-03 | T |
+| C11 | Cosmético | Incompleto | Ninguna | — | — | Bloqueado; 0 filas | Bloqueo | CSV | Bajo | — | — | T |
+| C12 | Todas | Banderas de IA | Ninguna | — | principio, laboratorio | `sugerido`/`imagen` → 0 filas; **`extraido` → 1 fila** | `extraido` como `sugerido` | CSV | **Alto** | AR/RS | DF5-07 | T/D |
+| N-1 | Cosmético | Meta confirmada; beneficio y piel retenidos | Ninguna | — | beneficio, piel | Texto retenido en `short_description` y `meta_description` | Ninguna ruta publica texto retenido | CSV | **Crítico** | RS | DF5-09 | T/D |
+| N-2 | Higiene | Igual | Ninguna | — | beneficio, publico | Igual | Igual | CSV | **Crítico** | RS | DF5-09 | T/D |
+| N-3 | Bebida | Igual | Ninguna | — | beneficio, publico | Igual | Igual | CSV | **Crítico** | RS | DF5-09 | T/D |
+| N-4 | Medicamento | `receta` = «Sí», «SI», «true», «Requiere», «No», «sí» | Ninguna | inválida | receta | No bloquea; sin frase de receta; 1 fila | Bloqueo o revisión humana | CSV | **Crítico** | AR | DF5-04 | T/D |
+| N-5 | Medicamento | Texto crudo con negaciones | Ninguna | extraída | receta | «NO requiere receta» → `si`; contradictorio → `no` | Propuesta con confirmación | CSV | **Alto** | AR | DF5-05 | T/D |
+| N-6 | Todas | Matriz de banderas IA | Ninguna | — | — | Igual que C12 | Igual | CSV | **Alto** | AR/RS | DF5-07 | T |
+| N-7 | Medicamento OTC | Claims en indicaciones y contraindicaciones | Ninguna | no | indicaciones, contraindicaciones | `lint` vacío; CLM-001 error; fila sale con `excLenguaje` | Aviso o retención | CSV, PDP | Medio | Legal/AR | DF5-03 | T/D |
+| N-8 | Cosmético | Plantilla de meta con claim fijo | Ninguna | — | meta | Se exporta sin aviso | Escaneo del texto fijo | CSV | Medio | AR | DF5-14 | T/D |
+| N-9 | Medicamento | Dos Rx de la misma sustancia | Ninguna | si | relaciones | `upsell_skus` cruzados | Decisión sobre relaciones | CSV | **Alto** | Legal | DF5-02 | T/D |
+| N-10 | Medicamento | Texto en mayúsculas y unidades | Ninguna | — | posología, advertencias | Se normaliza (no es copia literal) | Decisión literal/normalizada | PDP, CSV | Medio | RS | DF5-10 | T/D |
+| N-11 | Medicamento | Feed con medicamento sin receta y con claims | Ninguna | vacía | — | Se exporta sin filtro | Mismos controles que Magento (propuesta) | MC | **Alto** | Legal | DF5-01 | T/D |
+| N-12 | Medicamento | Calidad/MR con `receta`=«Sí» | Ninguna | inválida | receta | Calidad crítico; MR con avisos; fila sale | Detener | CSV | **Crítico** | AR | DF5-04 | T |
+| N-13 | Dispositivo | Umbrales `nivelPorFps`; REG-D-004 | Ninguna | — | FPS, uso | Coincide con la tabla; D-004 con falsos positivos | Decisión AR | PDP | Bajo | AR | F3-13 | T |
+| N-14 | Medicamento | Actualización masiva que rellena un protegido | Ninguna | — | protegidos | **No ejecutado** (requiere flujo de interfaz) | — | — | Por determinar | Tecnología (prueba) | Prueba aprobada | Pendiente |
+| N-15 | Medicamento OTC | Texto fiel con «alivio… ayuda a prevenir» | Ninguna | no (otc=si) | indicaciones | «Alivio…» sin hallazgos; «prevenir» → CLM-001 error, Contenido «crítico»; fila sale; `otc` no cambia la evaluación | Según DF5-08 | CSV | Medio | AR/Legal | DF5-08 | D |
+
+**Casos derivados propuestos (no ejecutados; para la validación institucional).** Cada uno requeriría datos sintéticos y debería ejecutarse **solo después** de una decisión: **DV-01** (F5-01) campos retenidos ausentes de las cinco rutas de exportación; **DV-02** (F5-02) las seis variantes de `receta` se detienen según lo decidido; **DV-03** (F5-03) frases con negación no fijan `receta`; **DV-04** (F5-05) `extraido` según la decisión; **DV-05** (F5-06) relaciones entre medicamentos con receta según la decisión; **DV-06** (F5-07) mismo producto en CSV, Merchant Center y JSON-LD con resultados coherentes con el criterio por canal; **DV-07** (OTC) texto OTC con y sin fuente de clasificación confirmada.
+
+#### 6.20.12 Matriz de riesgo consolidada
+
+**Criterios de clasificación (de esta auditoría; no son criterios de FESA).** **Crítico:** contenido sanitario o un dato de clasificación puede llegar a exportación eludiendo un control que el expediente presenta como activo, con reproducción comprobada. **Alto:** ruta que contradice un principio documental, o falta de trazabilidad con efecto sobre publicación o relaciones. **Medio:** transformación o falta de cobertura sobre texto, sin elusión directa de un control descrito. **Bajo:** documental o falso positivo. No se rebajó ninguna severidad para reducir el número de riesgos. **Tipos de riesgo:** técnico · operativo · integridad de datos · publicación · regulatorio **potencial** · jurídico **confirmado** (ninguno: no hay análisis jurídico que lo confirme).
+
+| Riesgo | Severidad | Tipo | Campo | Familia | Canal | Comportamiento | Control(es) | Hallazgo | Decisión pendiente | Evidencia de cierre |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Texto retenido sale por meta/short description | Crítico | Publicación; integridad | beneficio, piel, publico, advertencias | cos, hig, beb (y plantillas editables) | CSV | Elusión de retención | REG-F-cos/hig/beb | F5-01 | DF5-09 | DV-01 |
+| `receta` inválida exportada | Crítico | Integridad; publicación | receta | med | CSV | Elusión de bloqueo | REG-B-001 | F5-02 | DF5-04 | DV-02 |
+| `receta` fijada por texto con negación | Alto | Integridad | receta | med | CSV | Inferencia tratada como dato | REG-B-001 | F5-03 | DF5-05 | DV-03 |
+| Confirmaciones anónimas y en bloque | Alto | Operativo; integridad | otc, empaque | med; seis categorías | Todos | Sin trazabilidad | REG-F | F5-04, F3-18 | DF5-12 | Registro de evidencia |
+| Datos de IA exportados sin confirmación | Alto | Integridad; publicación | principio, laboratorio… | Todas | CSV | `extraido` exporta | REG-I-001 | F5-05 | DF5-07 | DV-04 |
+| Upsell entre medicamentos con receta | Alto | Publicación; regulatorio potencial | upsell_skus | med | CSV | Relación comercial | — (sin control) | F5-06 | DF5-02 | DV-05 |
+| Merchant Center / JSON-LD con menos controles | Alto | Publicación | receta; lenguaje | med; todas | MC, JSON-LD | Control desigual por canal | REG-B-001 | F5-07 | DF5-01 | DV-06 |
+| Estado «Aprobado» sin respaldo | Alto | Operativo | estado | Todas | Interfaz | Apariencia de aprobación | — | F5-08 | DF5-13 | Terminología |
+| Combinación receta+OTC sin detectar | Alto | Integridad | receta, otc | med | PDP, CSV | Sin control | COH-C02 | F3-01 | DF5-06 | C3 |
+| Claims en texto libre y plantillas | Medio | Publicación | indicaciones…, meta | med; todas | CSV, PDP | `lint` no cubre | REG-P | F5-11, F5-12 | DF5-03 | N-7, N-8 |
+| Normalización de textos sanitarios | Medio | Integridad | sentence | Todas | Todos | No literal | — | F5-10 | DF5-10 | N-10 |
+| Inferencia de OTC por categoría | Medio | Integridad | tipo de categoría | med | Categorías | Sugerencia por nombre | — | F5-09 | DF5-05 | Prueba |
+| Campos sin gate | Medio | Publicación | leyenda, registro, publico | Varias | Todos | Sin retención | — | F5-13 | DF5-11 | Decisión |
+| Alcance de pruebas | Medio | Técnico | — | — | — | Cobertura limitada | — | F5-14 | DF5-15 | Pruebas aprobadas |
+| Cabecera y duplicados | Bajo | Técnico | — | — | — | Documental | REG-M-003/X-003, REG-D-004 | F5-15 a F5-17 | — | — |
+
+Los riesgos de F3-17 (ficha como publicidad) y F3-18 (responsables) del Borrador 4 **se conservan** como críticos para la mesa. Ningún riesgo se declara «infracción legal confirmada».
+
+#### 6.20.13 Marco normativo: estado de las referencias tras la Fase 5
+
+La Fase 5 **no leyó ni verificó** ninguna fuente normativa nueva: todas las verificaciones citadas provienen de las Fases 2 a 4 (consultadas el 2026-12-16). No se eliminó ninguna referencia. Para cada una se distinguen los ocho atributos solicitados.
+
+| Referencia | Naturaleza | Texto oficial localizado | Texto leído | Vigencia comprobada | Aplicabilidad al producto / contenido / canal | Interpretación jurídica pendiente | Validación institucional pendiente |
+|---|---|---|---|---|---|---|---|
+| NOM-072-SSA1-2012 | Norma | Sí | Sí (numerales 5.12, 6.1, 6.2.1.4) | Ficha de PLATIICA «Vigente»; revisión 2022 «Modificación» | Etiquetado de medicamentos: [CO] para el texto copiado; ficha en línea [IJ] | Sí | Sí |
+| PROY-NOM-072-SSA1-2025 | **Proyecto** (no es norma) | Sí | Parcial | No aplica | No obligatorio | — | Monitorear |
+| NOM-141-SSA1/SCFI-2012 | Norma | Sí (original; modificación 2014) | Original | PLATIICA «Vigente»; **apéndice consolidado no obtenido** | Cosméticos: [CO]; traslado a ficha [IJ] | Sí | Sí |
+| Ley General de Salud | Ley | Sí (Cámara de Diputados, reforma 15-01-2026) | Artículos 194 Bis a 376 listados en N-4 | Texto vigente de la fuente; **no contrastado con el DOF** | Alcance de «publicidad» (art. 301) a la ficha: [IJ] | **Sí (F3-17)** | Sí |
+| RLGSMP | Reglamento | Sí (reforma 08-09-2022) | Artículos citados en N-5 | No contrastado con el DOF | Depende de que la ficha sea publicidad: [IJ] | Sí | Sí |
+| LFPC | Ley | Sí (reforma 12-12-2025) | Arts. 32, 34, 76 Bis | Texto de la fuente | Aplica a la información comercial de la ficha | Parcial | — |
+| Reglamento de Control Sanitario de Productos y Servicios | Reglamento | Sí | **No íntegro** | **No resuelta** (12-02-2016 frente a 08-09-2022) | Pendiente | Sí | Sí |
+| Reglamento de Insumos para la Salud | Reglamento | Sí (24-04-2026) | Arts. 24, 33-35, 69-70, 82-83, 97, 206-207 | Texto de la fuente | Aplicación a la ficha: [IJ] | Sí | Sí |
+| Acuerdo de dispositivos de bajo riesgo (DOF 07-07-2025) | Acuerdo | Sí | Sí | — | **Sin verificar qué productos de FESA incluye** | — | AR con el catálogo |
+| COFEPRIS «Autorización Publicitaria» | Criterio administrativo | Sí | Sí | Criterios de 2014 y 2017 **revocados** (oficio S00/219/2019); guías vigentes **no leídas** | Pendiente | Sí | Sí |
+| FEUM / NOM-001-SSA1-2020 | Norma/obra | Parcial (título y existencia) | No | Entrada en vigor no confirmada | Sin impacto identificado | — | AR |
+| NOM-051-SCFI/SSA1 y NOM-131-SSA1 | Normas | **No consultadas** | No | No | Citadas en mensajes `lint.check` (F3-09) | — | Pendiente |
+
+**Quedan pendientes (no se declaran cerradas):** vigencia consolidada del Apéndice A de NOM-141; discrepancia de fechas del Reglamento de Control Sanitario; guías vigentes de COFEPRIS; NOM-051/NOM-131; contraste de LGS y RLGSMP con el DOF; interpretación jurídica del alcance de «publicidad» (F3-17). **Este expediente no presenta como obligación jurídica ninguna recomendación técnica.** No se añadió ningún fundamento nuevo.
+
+#### 6.20.14 Correspondencia de tres niveles, plan de resolución y criterios de aceptación
+
+Frase rectora: **«Ninguna regla sin respaldo; ninguna aprobación sin evidencia; ninguna implementación sin correspondencia documental».**
+
+**Estado de los tres niveles (hoy).** *Nivel 1* (documento institucional con criterios, responsables y autorizaciones): **no existe**; este expediente prepara su construcción. *Nivel 2* (matriz maestra versionada): existe `regulatory.js` v2 con 47 controles, todos «Sin aprobar»; sin campos de excepción, vigencia ni canales autorizados. *Nivel 3* (SmartCatalog): aplica además 44 reglas adicionales sin respaldo institucional. **Regla bidireccional hoy:** toda regla activa **debería** tener un criterio que la respalde (no lo tiene); todo criterio aprobado aplicable **debe** tener correspondencia (no hay criterios aprobados); ningún control se considera aprobado solo por estar implementado.
+
+**Plan de resolución (propuesto, no vinculante).**
+1. Revisión de la mesa por área sobre las DF5-01 a DF5-15 y las decisiones del §7.
+2. Resolución de las cuestiones jurídicas (F3-17, DF5-01, DF5-02) antes de cualquier decisión de canal.
+3. Para cada decisión aprobada: criterio escrito con responsable y evidencia; después, correspondencia en la matriz (nivel 2).
+4. Solo entonces, cambios en SmartCatalog (nivel 3), uno por hallazgo, con pruebas de regresión que reproduzcan primero el comportamiento actual (C3, C4, N-1 a N-5, N-9, N-11).
+5. Verificar que el CSV de 104 columnas y las integraciones no cambien salvo lo acordado.
+
+**Criterios de aceptación institucional (propuestos).** Cada decisión con área responsable, fecha y evidencia; cada control activo con criterio aprobado; cada hallazgo crítico o alto con decisión; pruebas de regresión por canal; revisión de Legal de los textos visibles; sin rótulos «aprobado» sin firma.
+
+**Condiciones previas a cambios técnicos.** Decisión escrita de FESA por hallazgo; ninguna corrección se programa solo porque este documento exista.
+
+**Limitaciones de la Fase 6.** No se re-ejecutó la suite completa de 760 pruebas (se tomó el resultado reportado); el diálogo de cambios masivos, `inferFromLote`, la exportación de revisión y el JSON-LD se verificaron solo por lectura; no se usó información real de FESA; no se consultaron fuentes normativas nuevas.
+
+
+---
 
 ## 7. Decisiones: las 12 aprobaciones formales y las cinco adicionales (A1–A5), en lenguaje de negocio
 
@@ -2961,3 +3851,11 @@ Escala: **Crítico** (impide declarar el expediente listo para mesa instituciona
 ---
 
 **Fin del expediente. Estado: borrador 4 para revisión técnica preliminar; sin aprobar; cambios sin commit.**
+
+### Anexo H quater. Limitaciones y cambios de la Fase 6 (Borrador 5, 2026-12-16)
+
+**Cambios.** (1) Portada y control documental; (2) §1: actualización del Borrador 5 y mapa de la Fase 6; (3) correcciones señaladas «Borrador 5» en REG-B-001, REG-F-001, REG-F-cos/hig/sup/beb/dis/acc y REG-I-001; (4) §6.9.3 y nota en §6.14; (5) §6.20 completa (6.20.1 a 6.20.14), incluida la integración de F5-01 a F5-17, D5-01 a D5-14, la matriz de 47 controles, las 44 reglas adicionales, los canales, el gobierno de información sanitaria e IA, el complemento OTC propuesto, DF5-01 a DF5-15, F3-01 a F3-21, 25+2 casos, la matriz de riesgos y el estado normativo; (6) este anexo. **No se eliminó ningún contenido sustantivo, identificador, referencia ni decisión del Borrador 4.**
+
+**Limitaciones.** No se modificó código ni pruebas; no se ejecutó la suite completa de pruebas (resultado de la Fase 5: 760 de 760, no re-ejecutado); se re-ejecutaron en memoria N-1 a N-3, N-4, N-5, N-10 y los escenarios C1–C8 y se ejecutó N-15; no se ejecutaron el diálogo de cambios masivos (N-14), `inferFromLote`, la exportación de revisión ni el JSON-LD por separado; no se consultaron fuentes normativas nuevas; no se usó información real de FESA. Las correcciones al informe de la Fase 5 (6.20.1) están en este expediente; el informe **no** se modificó.
+
+**Qué falta para considerar el expediente listo para la mesa.** Decisión de Legal sobre F3-17; decisiones DF5-01 a DF5-15; validación de las fuentes pendientes (6.20.13); revisión de los especialistas de cada ficha de control; registro de responsables (F3-18).
