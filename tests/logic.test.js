@@ -2,6 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const F = require('../js/logic.js');
+/* Desde v48.16 los textos de uso solo salen si se confirma que vienen del empaque (OTC en medicamentos). Las pruebas de redacción los dan por confirmados; las de la confirmación misma llaman a las funciones sin este envoltorio. */
+const _computeFor = F.computeFor; F.computeFor = (id, raw, ...r) => _computeFor(id, { empaque: 'si', otc: 'si', ...raw }, ...r);
 
 const keep = new Set(['gnc', 'omron', 'gsk']);
 const med = { marca: 'MOUNJARO', concentracion: '2.5MG', volumen: '0.6ML', principio: 'TIRZEPATIDA', forma: 'SOL INY', contenido: 'CAJ C/4 PLUMAS', laboratorio: 'ELI LILLY', via: 'Subcutánea', receta: 'si' };
@@ -1280,7 +1282,7 @@ test('accesorios: Magento con guía de tallas, cuidado y preguntas por talla y l
   assert.match(h.html, /Lado:<\/strong> Derecha/);
   const faq = h.faq.map(x => x.join(' ')).join('\n');
   assert.match(faq, /¿(?:Cómo elijo la talla de|Qué medidas tiene cada talla de)[^\n]*Mediana: muñeca de 15 a 18 cm; Grande: muñeca de 18 a 21 cm\./);
-  assert.match(faq, /¿Para qué lado es[^\n]*Es derecha\./);
+  assert.match(faq, /¿Para qué lado es[^\n]*Se vende en la versión derecha\./);
   assert.match(F.computeFor('acc', ACCX.cubrebocas, keep, mt()).mg.html, /<h2>Declarado en el empaque:<\/h2>\n<p>Filtración bacteriana ≥ 95 %<\/p>/);
   assert.match(F.computeFor('acc', ACCX.medias, keep, mt()).mg.faq.map(x => x.join(' ')).join('\n'), /¿(?:Qué nivel de compresión tiene|Cuánta compresión ofrece)[^\n]*Según su empaque, 20-30 mmHg\./);
 });
@@ -1498,4 +1500,21 @@ test('FAQ v48.16: una pregunta o respuesta con una promesa prohibida no se publi
   const sup = { marca: 'GNC', componente: 'Vitamina C', forma: 'Cápsulas', contenido: 'Frasco con 100 piezas', fabricante: 'GNC', modo: 'Tomar una cápsula al día', advertencias: 'Previene resfriados' };
   const qs = F.buildFaq(F.CATS.sup, sup, 0).items.map(x => x[0]).join('|');
   assert.doesNotMatch(qs, /advertencias|precauciones/i); assert.match(qs, /Cómo se consume|Cómo se debe tomar/);
+});
+
+test('v48.16: los textos de uso, beneficios y advertencias solo salen si se confirma que vienen del empaque', () => {
+  const cos = { marca: 'La Roche-Posay', producto: 'Anthelios', atributo: 'Filtros UVA/UVB', contenido: 'Frasco 50 mL', fabricante: "L'Oréal", fps: '50+', beneficio: 'Protección solar', modo: 'Aplicar sobre la piel limpia', precauciones: 'Evitar contacto con ojos' };
+  const sin = _computeFor('cos', cos, keep, meta).mg;
+  assert.doesNotMatch(sin.html, /Aplicar sobre la piel limpia|Evitar contacto con ojos/); assert.ok(sin.faq.every(x => !/cómo se usa|debo tener en cuenta/i.test(x[0])));
+  assert.ok(sin.omitted.some(x => /sin confirmar que viene del empaque/.test(x)), 'avisa qué se omitió y por qué');
+  assert.match(sin.html, /FPS|Frasco|50/, 'los datos objetivos siguen saliendo');
+  assert.ok(!_computeFor('cos', { ...cos, empaque: 'no' }, keep, meta).mg.html.includes('Aplicar sobre la piel limpia'));
+  const con = _computeFor('cos', { ...cos, empaque: 'si' }, keep, meta).mg;
+  assert.match(con.html, /Aplicar sobre la piel limpia/); assert.match(con.html, /Evitar contacto con ojos/); assert.ok(!con.omitted.some(x => /empaque/.test(x)));
+  const med = { marca: 'Dolo', concentracion: '250 mg', principio: 'Paracetamol', forma: 'Tabletas', contenido: 'Caja con 20', laboratorio: 'Merck', via: 'Oral', receta: 'no', indicaciones: 'Alivio del dolor', posologia: '1 tableta cada 8 horas', contraindicaciones: 'Hipersensibilidad' };
+  const m0 = _computeFor('med', med, keep, meta).mg;
+  assert.doesNotMatch(m0.html, /Alivio del dolor|1 tableta cada 8 horas/); assert.match(m0.html, /Hipersensibilidad/, 'las contraindicaciones son de seguridad y se conservan');
+  const m1 = _computeFor('med', { ...med, otc: 'si' }, keep, meta).mg; assert.match(m1.html, /Alivio del dolor/); assert.match(m1.html, /1 tableta cada 8 horas/);
+  assert.ok(!_computeFor('cos', { ...cos, empaque: 'si' }, keep, meta).mc.text.includes('undefined'));
+  assert.doesNotMatch(_computeFor('cos', cos, keep, meta).mc.text, /Aplicar sobre la piel limpia/);
 });
