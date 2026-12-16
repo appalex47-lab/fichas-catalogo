@@ -259,16 +259,16 @@ test('FAQ: cada pregunta existe solo si el dato que la responde fue capturado', 
   const base = q(medFaq);
   assert.ok(base.some(x => /Qué contiene Mounjaro/.test(x)) && base.some(x => /Cómo se conserva/.test(x)));
   assert.ok(!base.some(x => /Para qué se usa|Cómo se usa|Quién no debe/.test(x)));
-  assert.ok(q({ ...medFaq, indicaciones: 'Control glucémico' }).some(x => /Para qué se usa/.test(x)));
+  assert.ok(q({ ...medFaq, otc: 'si', indicaciones: 'Control glucémico' }).some(x => /Para qué se usa/.test(x)));
   assert.ok(!q({ ...medFaq, laboratorio: '' }).some(x => /Quién fabrica/.test(x)));
 });
 
 test('FAQ: texto literal escapado, sin JSON-LD y sin contradecir la receta declarada', () => {
-  const html = F.computeFor('med', { ...medFaq, receta: 'no', posologia: 'Tomar <1> tableta' }, keep, meta).mg.html;
+  const html = F.computeFor('med', { ...medFaq, receta: 'no', otc: 'si', posologia: 'Tomar <1> tableta' }, keep, meta).mg.html;
   assert.match(html, /<h2>Preguntas frecuentes:<\/h2>\n<h3>/);
   assert.match(html, /<p>Tomar &lt;1&gt; tableta\.<\/p>/);
   assert.ok(!/ld\+json|FAQPage/.test(html));
-  assert.match(html, /<h3>¿Es necesaria la receta médica para Mounjaro\?<\/h3>\n<p>No requiere receta médica\./);
+  assert.match(html, /<h3>¿(?:Es necesaria la|Se necesita) receta médica para Mounjaro\?<\/h3>\n<p>No requiere receta médica\./);
 });
 
 test('FAQ: sin suficientes datos no se genera y un producto bloqueado no la tiene', () => {
@@ -286,7 +286,7 @@ test('FAQ: la variante es estable para un mismo producto y cambia entre producto
 });
 
 test('FAQ: todas las variantes cumplen las reglas de lenguaje y no tocan textos literales ni regulatorios', () => {
-  const lleno = { ...medFaq, categoria: 'Endocrinología', indicaciones: 'Control glucémico', posologia: 'Una vez por semana', poblacion: 'Adultos', contraindicaciones: 'Hipersensibilidad' };
+  const lleno = { ...medFaq, otc: 'si', categoria: 'Endocrinología', indicaciones: 'Control glucémico', posologia: 'Una vez por semana', poblacion: 'Adultos', contraindicaciones: 'Hipersensibilidad' };
   const cosF = { marca: 'La Roche-Posay', producto: 'Hyalu B5', atributo: 'Ácido hialurónico', contenido: 'Frasco 30 mL', fabricante: "L'Oréal", piel: 'Piel sensible', modo: 'Aplicar sobre la piel limpia', precauciones: 'Evitar contacto con ojos', fps: '50+', nivel: 'Muy alta', inci: 'AQUA, GLYCERIN' };
   const supF = { marca: 'GNC', componente: 'Vitamina C', forma: 'Cápsulas', contenido: 'Frasco con 100 piezas', fabricante: 'GNC' };
   const disF = { marca: 'Omron', modelo: 'HEM-7121', tipo: 'Baumanómetro', tecnologia: 'Automático de brazo', fabricante: 'Omron', uso: 'medición de presión arterial', paquete: 'Brazalete y estuche' };
@@ -1475,4 +1475,27 @@ test('información nutrimental: la primera línea es el titular; con barras sin 
   assert.deepEqual(r.problems, []);
   const sin = F.parseNutrition('Proteína | 20 g | 40 %\nGrasa | 5 g | 7 %');
   assert.equal(sin.rows.length, 2, 'una fila con cantidades sigue siendo una fila');
+});
+
+test('FAQ v48.16: «¿Para qué se usa?» y «¿Cómo se usa?» solo salen en medicamentos confirmados como OTC; sin cuota de preguntas', () => {
+  const q = v => F.buildFaq(F.CATS.med, v, 0).items.map(x => x[0]).join('|');
+  const v = { ...medFaq, indicaciones: 'Control glucémico', posologia: 'Una vez por semana' };
+  assert.doesNotMatch(q(v), /Para qué se usa|Cuál es la indicación|En qué casos se usa|Cómo se usa|dosis|Cómo se debe utilizar/, 'sin declarar cuenta como no OTC');
+  assert.doesNotMatch(q({ ...v, receta: 'no' }), /Para qué se usa|Cómo se usa/, 'no requerir receta no basta');
+  assert.doesNotMatch(q({ ...v, otc: 'no' }), /Para qué se usa|Cómo se usa/);
+  assert.match(q({ ...v, otc: 'si' }), /Para qué se usa|indicación|En qué casos/); assert.match(q({ ...v, otc: 'si' }), /Cómo se usa|dosis|utilizar/);
+  assert.match(q(v), /concentración/i, 'la concentración sale por su cuenta');
+  assert.equal(F.buildFaq(F.CATS.med, { marca: 'X', receta: 'si' }, 0).items.length >= 1, true, 'conservación siempre sale');
+  assert.deepEqual(F.buildFaq(F.CATS.acc, { marca: 'Z' }, 0).items.map(x => x[0]).filter(t => /categor/i.test(t)), [], 'sin dato no hay pregunta');
+});
+test('FAQ v48.16: las suplementos listan sus vitaminas y minerales según su tabla nutrimental y nada más', () => {
+  const sup = { marca: 'GNC', componente: 'Multivitamínico', forma: 'Cápsulas', contenido: 'Frasco con 100 piezas', fabricante: 'GNC', nutrimental: '# Nutriente | Por porción\nEnergía | 5 kcal\nVitamina C | 80 mg\nVitamina D | 5 mcg\nZinc | 11 mg\nProteínas | 1 g' };
+  const it = F.buildFaq(F.CATS.sup, sup, 0).items.find(x => /vitaminas y minerales/i.test(x[0]));
+  assert.ok(it); assert.match(it[1], /vitamina c 80 mg.*vitamina d 5 mcg.*zinc 11 mg/i); assert.doesNotMatch(it[1], /prote|energ/i);
+  assert.ok(!F.buildFaq(F.CATS.sup, { ...sup, nutrimental: '# Nutriente | Por porción\nProteínas | 1 g' }, 0).items.some(x => /vitaminas y minerales/i.test(x[0])));
+});
+test('FAQ v48.16: una pregunta o respuesta con una promesa prohibida no se publica', () => {
+  const sup = { marca: 'GNC', componente: 'Vitamina C', forma: 'Cápsulas', contenido: 'Frasco con 100 piezas', fabricante: 'GNC', modo: 'Tomar una cápsula al día', advertencias: 'Previene resfriados' };
+  const qs = F.buildFaq(F.CATS.sup, sup, 0).items.map(x => x[0]).join('|');
+  assert.doesNotMatch(qs, /advertencias|precauciones/i); assert.match(qs, /Cómo se consume|Cómo se debe tomar/);
 });

@@ -507,6 +507,7 @@ const CATS = {
       F('categoria','Categoría',{ph:'Endocrinología',hint:'Categoría del árbol de la tienda, por ejemplo Endocrinología. Opcional. Aparece en la ficha técnica de Magento.'}),
       F('via','Vía de administración',{req:1,g:'d',ph:'Subcutánea'}),
       F('receta','¿Requiere receta médica?',{req:1,g:'d',type:'select',opts:[['','Sin declarar'],['si','Sí requiere receta'],['no','No requiere receta']],hint:'Dato regulatorio obligatorio. Sin él no se genera el HTML de Magento.'}),
+      F('otc','¿Es de venta libre (OTC) y se puede anunciar al público?',{g:'i',type:'select',opts:[['','Sin declarar'],['si','Sí, es OTC'],['no','No']],hint:'Dato interno. No sale en la ficha. Solo si lo confirmas, las preguntas frecuentes incluyen «¿Para qué se usa?» y «¿Cómo se usa?». Sin declarar cuenta como No. «No requiere receta» no basta: confirma con tu responsable regulatorio.'}),
       F('leyenda','Leyenda regulatoria adicional',{g:'d',type:'area',hint:'Solo si viene en la ficha de origen.'}),
       F('area','Área terapéutica',{g:'i',type:'select',opts:areaOpts(),hint:'Dato interno. No sale en la ficha, en el CSV ni en Magento.'}),
       F('area2','Segunda área terapéutica',{g:'i',type:'select',opts:areaOpts(),hint:'Solo si el producto tiene dos usos, por ejemplo diabetes y control de peso.'}),
@@ -1148,7 +1149,7 @@ const mgFull = g => '```html\n' + g.html + '\n```\n\n- Categoría detectada: ' +
    distintos varían. Las leyendas regulatorias y los textos literales nunca se parafrasean. */
 const FAQ_NAME_MAX = 40, FAQ_ANSWER_MAX = 250;
 const faqName = (c, v) => { if (c.id === 'med') return v.marca; const full = join(' ', v.marca, v.producto || v.modelo || v.componente || v.tipo); return full.length > FAQ_NAME_MAX && v.marca ? v.marca : full; };
-const FAQ_MIN = 2;
+const FAQ_MIN = 1;
 const faqSeed = (c, v) => {
   let h = 2166136261;
   for (const ch of [c.id, v.marca, v.principio, v.producto, v.modelo, v.componente, v.tipo, v.concentracion, v.contenido].map(x => x || '').join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -1156,12 +1157,22 @@ const faqSeed = (c, v) => {
 };
 const faqPres = (v, ...pre) => (v.forma || v.contenido) && pre.map(t => `${t} ${join(', ', v.forma && 'en ' + lc(v.forma), v.contenido && lc(v.contenido))}.`);
 /* Cada entrada: [variantes de la pregunta, respuesta]. La respuesta es un texto fijo o una lista de variantes de plantilla. */
+/* Vitaminas y minerales de la tabla nutrimental, tal como los declara el empaque (hasta 6, para que la respuesta siga corta). */
+const VIT_MIN_RE = /^(vitamina\b|[aA]cido f[oó]lico|[aA]cido fólico|biotina|niacina|tiamina|riboflavina|folato|calcio|hierro|zinc|magnesio|potasio|f[oó]sforo|yodo|selenio|cobre|manganeso|cromo)/i;
+function vitMin(v) {
+  if (!v.nutrimental) return '';
+  const p = parseNutrition(v.nutrimental), r = p.rows.filter(x => VIT_MIN_RE.test(x.name) && x.cells[0]).slice(0, 6);
+  if (!r.length) return '';
+  const basis = p.explicit && p.head[1] && !/^(cantidad|valor 1)$/i.test(p.head[1]) ? p.head[1] : p.caption;
+  return `Según su tabla nutrimental, aporta ${r.map(x => `${lc(x.name)} ${x.cells[0]}`).join(', ')}${basis ? `, ${lc(basis)}` : ''}.`;
+}
 const FAQ_RULES = {
   med: (v, n) => [
     v.principio && [[`¿Qué contiene ${n}?`, `¿Cuál es el principio activo de ${n}?`, `¿Qué sustancia activa tiene ${n}?`],
       [`${n} contiene ${join(' ', v.principio, join(' / ', v.concentracion, v.volumen))}.`, `Su sustancia activa es ${join(' ', v.principio, join(' / ', v.concentracion, v.volumen))}.`]],
-    v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
-    v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`], v.posologia],
+    v.otc === 'si' && v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
+    v.otc === 'si' && v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`], v.posologia],
+    v.concentracion && [[`¿Qué concentración tiene ${n}?`, `¿Cuál es la concentración de ${n}?`], [`Su concentración es ${join(' / ', v.concentracion, v.volumen)}.`, `Presenta una concentración de ${join(' / ', v.concentracion, v.volumen)}.`]],
     v.via && [[`¿Cómo se administra ${n}?`, `¿Por qué vía se administra ${n}?`], [`Se administra por vía ${lc(v.via)}.`, `Su vía de administración es ${lc(v.via)}.`]],
     v.poblacion && [[`¿A quién va dirigido ${n}?`, `¿Quién puede usar ${n}?`, `¿Para qué población es ${n}?`], v.poblacion],
     v.contraindicaciones && [[`¿Quién no debe usar ${n}?`, `¿Cuándo no se debe usar ${n}?`, `¿Qué contraindicaciones tiene ${n}?`], v.contraindicaciones],
@@ -1261,6 +1272,7 @@ const FAQ_RULES = {
     v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`], [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
     v.advertencias && [[`¿Qué advertencias tiene ${n}?`, `¿Qué precauciones tiene ${n}?`], v.advertencias],
     v.sabor && [[`¿Qué sabor tiene ${n}?`, `¿Cuál es el sabor de ${n}?`], [`Su sabor es ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`, `Es sabor ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`]],
+    vitMin(v) && [[`¿Qué vitaminas y minerales aporta ${n}?`, `¿Cuántas vitaminas y minerales tiene ${n}?`], vitMin(v)],
     nutriFact(v, NUTRI_FIND.energia) && [[`¿Cuántas calorías tiene ${n}?`, `¿Cuántas calorías aporta ${n}?`], `Según su tabla nutrimental, aporta ${nutriFact(v, NUTRI_FIND.energia).value}${nutriFact(v, NUTRI_FIND.energia).head}.`],
     nutriFact(v, NUTRI_FIND.proteina) && [[`¿Cuánta proteína tiene ${n}?`, `¿Cuánta proteína aporta ${n}?`], `Según su tabla nutrimental, aporta ${nutriFact(v, NUTRI_FIND.proteina).value} de proteína${nutriFact(v, NUTRI_FIND.proteina).head}.`],
     nutriFact(v, NUTRI_FIND.azucar) && [[`¿Cuánta azúcar tiene ${n}?`, `¿Cuántos azúcares aporta ${n}?`], `Según su tabla nutrimental, tiene ${nutriFact(v, NUTRI_FIND.azucar).value} de azúcares${nutriFact(v, NUTRI_FIND.azucar).head}.`],
@@ -1295,12 +1307,14 @@ const faqGeneric = (v, n) => [
   v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]]
 ];
 /* `seed` solo se pasa en pruebas para recorrer todas las variantes. */
+/* Las preguntas frecuentes visibles también son publicidad: una pregunta o respuesta con promesa prohibida no se publica. */
+function faqClaim(c, t) { return RED.some(([re, , tipo]) => tipo === 'claim' && re.test(t)) || (c.id === 'cos' || c.id === 'hig') && [...COS_CLAIM, ...COS_MED].some(([re]) => re.test(t)); }
 function buildFaq(c, v, seed) {
   const n = faqName(c, v);
   if (!n) return { items: [], html: '' };
   const h = seed == null ? faqSeed(c, v) : seed;
   const pick = (arr, i) => Array.isArray(arr) ? arr[(h + i) % arr.length] : arr;
-  const items = (FAQ_RULES[c.id] || faqGeneric)(v, n).filter(Boolean).map(([q, a], i) => [pick(q, i), sentence(pick(a, i)).replace(/([.!?])\.+$/, '$1')]).filter(([, a]) => a.length <= FAQ_ANSWER_MAX);
+  const items = (FAQ_RULES[c.id] || faqGeneric)(v, n).filter(Boolean).map(([q, a], i) => [pick(q, i), sentence(pick(a, i)).replace(/([.!?])\.+$/, '$1')]).filter(([, a]) => a.length <= FAQ_ANSWER_MAX).filter(([q, a]) => !faqClaim(c, q + ' ' + a));
   if (items.length < FAQ_MIN) return { items: [], html: '' };
   return { items, html: '<h2>Preguntas frecuentes:</h2>\n' + items.map(([q, a]) => `<h3>${escT(q)}</h3>\n<p>${escP(a)}</p>`).join('\n') };
 }
