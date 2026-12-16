@@ -18,11 +18,12 @@ const FIELDS = Object.freeze([
   { key: 'categoria', label: 'Categoría de la tienda', fields: ['categoria'], type: 'storeCategory' },
   { key: 'forma', label: 'Forma', fields: ['forma'], type: 'pharmaceuticalForm' },
   { key: 'via', label: 'Vía de administración', fields: ['via'], type: '', reg: true },
-  { key: 'receta', label: 'Receta médica', fields: ['receta'], type: '', reg: true, options: [['si', 'Sí requiere receta'], ['no', 'No requiere receta']] }
+  { key: 'receta', label: 'Receta médica', fields: ['receta'], type: '', reg: true, options: [['si', 'Sí requiere receta'], ['no', 'No requiere receta']] },
+  { key: 'otc', label: 'Medicamento OTC (se puede anunciar al público)', fields: ['otc'], type: '', reg: true, options: [['si', 'Sí, es OTC'], ['no', 'No']] },
+  { key: 'empaque', label: 'Textos de uso, beneficios y advertencias copiados del empaque', fields: ['empaque'], type: '', reg: true, options: [['si', 'Sí, vienen del empaque'], ['no', 'No']] }
 ]);
 const byKey = key => FIELDS.find(f => f.key === key) || null;
-const OPTION_LABEL = Object.freeze({ si: 'Sí requiere receta', no: 'No requiere receta' });
-const show = (def, v) => (def && def.options && OPTION_LABEL[v]) || (str(v) || '—');
+const show = (def, v) => (def && def.options && (def.options.find(o => o[0] === v) || [])[1]) || (str(v) || '—');
 
 /* Campo real de este producto para un cambio, o '' si su categoría no lo tiene. */
 function targetField(def, item, CATS) {
@@ -118,12 +119,15 @@ function inferCaps(items, CATS, caps) {
 /* ---------- Carga masiva sobre SKU que ya existen ----------
  * Actualizar solo lo que trae el archivo: lo que el archivo no trae o trae vacío se conserva. Los campos protegidos (receta y los textos
  * de inserto capturados a mano) nunca se pisan: si el producto ya tiene un valor distinto, se conserva el suyo; si estaba vacío, se completa. */
-const PROTECTED = Object.freeze(['receta', 'especialidad', 'leyenda', 'indicaciones', 'posologia', 'poblacion', 'contraindicaciones']);
+const PROTECTED = Object.freeze(['receta', 'otc', 'empaque', 'especialidad', 'leyenda', 'indicaciones', 'posologia', 'poblacion', 'contraindicaciones']);
+/* Confirmaciones humanas: ningún archivo, ni siquiera sobre un campo vacío, las puede poner o cambiar. */
+const CONFIRMACIONES = Object.freeze(['otc', 'empaque']);
+const sinConfirmaciones = v => { const o = { ...(v || {}) }; CONFIRMACIONES.forEach(k => { delete o[k]; }); return o; };
 const UPDATE_MODES = Object.freeze({ actualizar: 'Actualizar solo lo que trae el archivo (recomendado)', completar: 'Completar solo los campos vacíos', omitir: 'Omitir esas filas' });
 function mergeUpdate(oldV, fileV, mode, protect) {
   protect = protect || PROTECTED;
   const v = { ...(oldV || {}) }, changed = [], filled = [], kept = [];
-  Object.entries(fileV || {}).forEach(([k, val]) => {
+  Object.entries(sinConfirmaciones(fileV)).forEach(([k, val]) => {
     const nv = str(val), ov = str((oldV || {})[k]);
     if (!nv || ov === nv) return;
     if (!ov) { v[k] = nv; filled.push({ field: k, to: nv }); return; }
@@ -194,6 +198,6 @@ function conflicts(items, ids, key, value) {
   return out;
 }
 
-const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, inferCaps, PROTECTED, UPDATE_MODES, mergeUpdate, planRows, conflicts };
+const api = { FIELDS, byKey, show, targetField, preview, apply, undo, groupSuggestions, mergeGroups, inferFromLote, inferCaps, PROTECTED, CONFIRMACIONES, sinConfirmaciones, UPDATE_MODES, mergeUpdate, planRows, conflicts };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FichasBulk = api;
 })(typeof self !== 'undefined' ? self : this);

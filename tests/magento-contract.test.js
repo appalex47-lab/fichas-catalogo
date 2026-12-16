@@ -42,3 +42,13 @@ test('CSV Magento: al volver a parsearlo cada producto conserva 104 columnas', (
   assert.equal(parsed.rows[0].length, 104);
   assert.equal(parsed.rows[1].length, 104);
 });
+
+test('contrato Magento (v48.17): columnas que el CSV llena y columnas que deja vacías; cambiarlas exige actualizar esta prueba y validar en Magento', () => {
+  const m = { marca: 'Marca Ejemplo', concentracion: '500 mg', principio: 'Principio Ejemplo', forma: 'Tableta', contenido: 'Caja con 20 tabletas', laboratorio: 'Laboratorio Ejemplo', via: 'Oral', receta: 'no', categoria: 'Prueba' };
+  const ex = F.magentoBatch([{ sku: 'PRUEBA-1', cat: 'med', v: m, img: 'a.jpg', ai: {} }], keep, meta, F.defExp());
+  const llenas = ex.rows[0].map((v, i) => [F.MAG_HEADER[i], v]).filter(([, v]) => v !== '').map(([k]) => k);
+  assert.deepEqual(llenas, ['sku', 'description', 'short_description', 'product_online', 'meta_title', 'meta_description', 'base_image', 'base_image_label', 'additional_attributes',
+    'use_config_min_qty', 'use_config_min_sale_qty', 'use_config_max_sale_qty', 'use_config_notify_stock_qty', 'use_config_manage_stock']);
+  for (const k of ['name', 'categories', 'price', 'qty', 'visibility', 'attribute_set_code', 'product_type', 'url_key', 'store_view_code']) assert.equal(ex.rows[0][F.MAG_IDX[k]], '', k + ' queda vacío');
+  assert.match(ex.rows[0][F.MAG_IDX.additional_attributes], /^categoria_prod=/, 'el título optimizado viaja en additional_attributes');
+});

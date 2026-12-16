@@ -116,3 +116,23 @@ Posiciones en Google, impresiones y clics por página, tráfico orgánico, menci
 - Probar fichas reales de cada categoría con los dos campos de confirmación (v48.16) y revisar cuántas fichas existentes pierden secciones hasta que se llenen.
 - Confirmar con el responsable regulatorio las listas de frases bloqueadas y si las secciones de uso de un medicamento no OTC pueden publicarse en la tienda.
 - Recorrer las pantallas una por una para confirmar que ninguna promete algo que el código no hace.
+
+## 11. Actualización v48.17 (sin commit)
+
+Niveles: E existe · C conectado · U visible · T probado · R catálogo real · H validado por responsable.
+
+| Capacidad | E | C | U | T | R | H | Nota |
+|---|---|---|---|---|---|---|---|
+| Matriz regulatoria (`regulatory.js`) | sí | sí | sí (documento de reglas) | sí | no | no | 45 controles, ninguno aprobado. |
+| Reglas REG-001/002 | sí | sí | sí | sí | no | no | Peso 0. |
+| Confirmación de fuente sin perder texto | sí | sí | sí | sí | no | n/a | Corrige el borrado aparente en fichas viejas. |
+| Confirmación masiva OTC/empaque | sí | sí | sí | sí | no | n/a | |
+| Contrato de exportación Magento | sí | sí | sí | sí | no | no | Carga real pendiente; guía lista. |
+| Cobertura AEO (`coverage.js`) | sí | no | no | sí | no | no | Sin pantalla; catálogo de preguntas sin validar. |
+| JSON-LD Product/BreadcrumbList (`structured.js`) | sí | no | no | sí | no | no | Sin pantalla; no publicado. |
+| Trazabilidad documental | no | no | no | no | no | no | Solo especificación. |
+| Evaluador integral, historial de versiones, nube de CI, subcategorías | no | no | no | no | no | no | Sin empezar. |
+
+Las filas «Matriz regulatoria por categoría» y «Preguntas relevantes sin respuesta» de las secciones 4 y 5 pasan de «Parcial / No existe» a lo indicado arriba, sin llegar a «validado».
+
+Actualización v48.18: `structured.js` suma contrato de datos y auditoría de PDP (E, T sintético; sin interfaz; sin PDP real). Ver `JSONLD_AUDITORIA_E_INTEGRACION.md`.

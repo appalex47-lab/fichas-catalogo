@@ -10,6 +10,7 @@
 const isNode = typeof module !== 'undefined' && module.exports;
 const F0 = isNode ? require('./logic.js') : root.Fichas;
 const AI0 = isNode ? require('./ai.js') : root.FichasAI;
+const REG0 = () => isNode ? require('./regulatory.js') : root.FichasRegulatory;
 
 const RULES_VERSION = '1.0';
 
@@ -225,10 +226,18 @@ function buildRulesDoc(opts) {
     'Política de datos del proveedor de IA (sección 8).'
   ])}`;
 
-  const body = [s1, s2, s3, s4, s5, s6, s7, s8, s9].join('\n');
+  /* ---- 3 bis. Matriz regulatoria ---- */
+  const REG = REG0();
+  const sm = REG ? (() => {
+    const rs = REG.resumen();
+    return `<h2 id="s3m">3 bis. Matriz regulatoria (controles en uso)</h2><p class="muted">Inventario de lo que la herramienta aplica hoy. <strong>${rs.sinAprobar} de ${rs.total} controles están pendientes de aprobación</strong> del responsable regulatorio: ninguno está validado. Los controles «propuesta» solo avisan (regla REG-002) y no bloquean. Versión ${esc(REG.VERSION)}, revisada el ${esc(REG.REVISADO)}.</p>`
+      + table(['Id', 'Categorías', 'Clase', 'Tipo de afirmación', 'Término o campos', 'Condición de publicación', 'Riesgo', 'Estado', 'Aprobador'], REG.matrix().map(x => [esc(x.id), esc(x.categorias === 'todas' ? 'Todas' : x.categorias.join(', ')), esc(REG.CLASES[x.clase]), esc(x.tipoAfirmacion), `<code>${esc(x.termino || '')}</code>`, esc(x.condicion || x.restriccion || ''), esc(x.riesgo), `<span class="pend">${esc(REG.ESTADOS[x.estado])}</span>`, esc(x.aprobador || 'Pendiente')]));
+  })() : '';
+
+  const body = [s1, s2, s3, sm, s4, s5, s6, s7, s8, s9].join('\n');
   const hash = hash32(body);
   const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
-  const toc = [['s1', 'Principios generales'], ['s2', 'Escritura y formato'], ['s3', 'Semáforo de claims'], ['s4', 'Estructura por categoría'], ['s5', 'Metas y alt'], ['s6', 'Cosméticos'], ['s7', 'Exportación a Magento'], ['s8', 'Uso de IA'], ['s9', 'Pendientes y firma']]
+  const toc = [['s1', 'Principios generales'], ['s2', 'Escritura y formato'], ['s3', 'Semáforo de claims'], ['s3m', 'Matriz regulatoria'], ['s4', 'Estructura por categoría'], ['s5', 'Metas y alt'], ['s6', 'Cosméticos'], ['s7', 'Exportación a Magento'], ['s8', 'Uso de IA'], ['s9', 'Pendientes y firma']]
     .map(([id, t]) => `<a href="#${id}">${t}</a>`).join(' · ');
 
   const css = `

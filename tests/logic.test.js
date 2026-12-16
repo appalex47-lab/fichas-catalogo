@@ -1506,11 +1506,12 @@ test('v48.16: los textos de uso, beneficios y advertencias solo salen si se conf
   const cos = { marca: 'La Roche-Posay', producto: 'Anthelios', atributo: 'Filtros UVA/UVB', contenido: 'Frasco 50 mL', fabricante: "L'Oréal", fps: '50+', beneficio: 'Protección solar', modo: 'Aplicar sobre la piel limpia', precauciones: 'Evitar contacto con ojos' };
   const sin = _computeFor('cos', cos, keep, meta).mg;
   assert.doesNotMatch(sin.html, /Aplicar sobre la piel limpia|Evitar contacto con ojos/); assert.ok(sin.faq.every(x => !/cómo se usa|debo tener en cuenta/i.test(x[0])));
-  assert.ok(sin.omitted.some(x => /sin confirmar que viene del empaque/.test(x)), 'avisa qué se omitió y por qué');
+  assert.ok(sin.retenidos.some(x => x.key === 'modo') && sin.fuente === 'pendiente', 'avisa qué quedó retenido y por qué');
+  assert.ok(!sin.omitted.some(x => /Modo de uso/.test(x)), 'retenido no es lo mismo que falta de datos');
   assert.match(sin.html, /FPS|Frasco|50/, 'los datos objetivos siguen saliendo');
   assert.ok(!_computeFor('cos', { ...cos, empaque: 'no' }, keep, meta).mg.html.includes('Aplicar sobre la piel limpia'));
   const con = _computeFor('cos', { ...cos, empaque: 'si' }, keep, meta).mg;
-  assert.match(con.html, /Aplicar sobre la piel limpia/); assert.match(con.html, /Evitar contacto con ojos/); assert.ok(!con.omitted.some(x => /empaque/.test(x)));
+  assert.match(con.html, /Aplicar sobre la piel limpia/); assert.match(con.html, /Evitar contacto con ojos/); assert.deepEqual(con.retenidos, []);
   const med = { marca: 'Dolo', concentracion: '250 mg', principio: 'Paracetamol', forma: 'Tabletas', contenido: 'Caja con 20', laboratorio: 'Merck', via: 'Oral', receta: 'no', indicaciones: 'Alivio del dolor', posologia: '1 tableta cada 8 horas', contraindicaciones: 'Hipersensibilidad' };
   const m0 = _computeFor('med', med, keep, meta).mg;
   assert.doesNotMatch(m0.html, /Alivio del dolor|1 tableta cada 8 horas/); assert.match(m0.html, /Hipersensibilidad/, 'las contraindicaciones son de seguridad y se conservan');

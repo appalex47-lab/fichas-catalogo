@@ -354,6 +354,7 @@ function panelMg(r) {
       <p class="hint">Completa esos datos y el HTML se genera solo.</p>`;
   }
   return `
+    ${(g.retenidos || []).length ? `<div class="note note--warn"><p><strong>Guardado, pero no publicado:</strong> ${esc(g.retenidos.map(x => x.label).join(', '))}. ${g.fuente === 'rechazado' ? 'Decidiste no publicarlo.' : 'Nadie ha confirmado que venga del empaque (en medicamentos, que sea OTC).'} El texto sigue en la ficha; confírmalo en el campo interno de la ficha para publicarlo.</p></div>` : ''}
     ${g.omitted.length ? `<div class="note note--info"><p><strong>Líneas omitidas por falta de datos:</strong> ${esc(g.omitted.join(', '))}.</p></div>` : ''}
     ${r.c.id === 'med' && r.vm.v.receta === 'no' ? `<div class="note note--info"><p>Se omitió la frase de receta médica porque declaraste que el producto no la requiere.</p></div>` : ''}
     <div class="seg-toggle" role="group" aria-label="Vista">
@@ -1418,7 +1419,7 @@ function bulkAdd() {
   ok.forEach(r => {
     const pl = plan.get(r) || { kind: 'nueva' };
     if (pl.kind === 'omitida' || pl.kind === 'categoria') { skipped++; return; }
-    const v = { ...r.v }, ai = { ...(r.ai || {}) };
+    const v = Bulk.sinConfirmaciones(r.v), ai = { ...(r.ai || {}) };
     if (b.applySugg) (r.sugg || []).forEach(s => { if (!v[s.campo]) { v[s.campo] = s.valor; ai[s.campo] = 'sugerido'; } });
     const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai, createdAt: new Date().toISOString() };
     const auto = bulkAutoFix(item);
@@ -1634,6 +1635,7 @@ function renderExport(assessed) {
   if (e.ia) reasons.push(`${e.ia} con datos de IA sin confirmar (sugeridos o leídos de fotos). Confírmalos en Productos o activa la opción para incluirlos.`);
   if (e.duplicadas) reasons.push(`${e.duplicadas} SKU repetidos. Se exporta el último de cada uno.`);
   if (ex.relations && state.exp.incRel !== false) { const r = ex.relations; if (r.upsell + r.related + r.crosssell) notes.push(`Relacionados en el CSV: ${r.upsell} con alternativas (upsell_skus), ${r.related} con relacionados (related_skus) y ${r.crosssell} con compatibles (crosssell_skus). Solo apuntan a SKU que se exportan en este mismo archivo.`); }
+  if (e.sinFuente) notes.push(`${e.sinFuente} van sin sus textos de uso, beneficios o advertencias (o sin indicaciones y posología en medicamentos) porque nadie confirmó que vengan del empaque o que el medicamento sea OTC. El texto sigue guardado en la ficha. Confírmalo producto por producto, o por lote en Cambios masivos, para publicarlo.`);
   if (e.sinMeta) notes.push(`${e.sinMeta} van sin meta title, meta description ni short_description porque la estructura de su categoría no está confirmada.`);
   if (e.sinImagen) notes.push(`${e.sinImagen} van con base_image vacío. El alt viaja solo en base_image_label. Si en la prueba no se aplica, agrega la ruta de la imagen.`);
   if (e.mtLargos) notes.push(`${e.mtLargos} meta title superan el límite de caracteres. Abre el producto en la pestaña Meta y alt para usar la versión corta, o activa el acortamiento automático en Ajustes.`);
@@ -3691,7 +3693,7 @@ async function commitBulk(key, ids, value, source) {
   if (!undo.length) return 0;
   const changed = new Set(undo.map(u => u.id));
   state.lote.forEach(it => { if (changed.has(it.id)) it.provenance = Anomalies.provenanceFor(it, it.provenance); });
-  state.audit.push(Anomalies.event('cambio_masivo', null, { campo: key, valor: value, productos: undo.length, origen: source }));
+  state.audit.push(Anomalies.event('cambio_masivo', null, { campo: key, valor: value, productos: undo.length, skus: undo.map(u => (state.lote.find(x => x.id === u.id) || {}).sku || u.id).slice(0, 200), origen: source }));
   state.audit = trimAudit(state.audit);
   persist('fichas.lote.v1', state.lote); persist('fichas.audit.v1', state.audit);
   state.bulkUndo = { undo, label: `${def.label} → «${Bulk.show(def, value)}» en ${pl(undo.length, 'producto', 'productos')}` };

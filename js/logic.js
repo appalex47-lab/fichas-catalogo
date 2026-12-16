@@ -998,12 +998,22 @@ Object.keys(CATS).forEach(id => { if (id !== 'med') CATS[id].fields.push(F('area
 const FUENTE_KEYS = { cos: ['modo', 'precauciones', 'beneficio', 'piel'], hig: ['modo', 'precauciones', 'beneficio', 'publico'], sup: ['modo', 'advertencias', 'publico'], beb: ['modo', 'beneficio', 'beneficios', 'publico'], dis: ['modo', 'advertencias'], acc: ['modo', 'cuidados', 'advertencias', 'beneficios'] };
 Object.keys(FUENTE_KEYS).forEach(id => CATS[id].fields.push(F('empaque', '¿Los textos de uso, beneficios y advertencias están copiados del empaque?', { g: 'i', type: 'select', opts: [['', 'Sin declarar'], ['si', 'Sí, vienen del empaque'], ['no', 'No']], hint: 'Dato interno. No sale en la ficha. Solo con «Sí» se publican el modo de uso, los beneficios, las advertencias y sus preguntas frecuentes. Sin declarar cuenta como No. La herramienta no puede comprobarlo: lo confirma una persona.' })));
 const FUENTE_MED = ['indicaciones', 'posologia'];
-/* Devuelve los datos sin los textos que nadie confirmó que vienen del empaque, y los nombres de lo omitido. */
+const fuenteKeys = c => (c && c.id === 'med') ? FUENTE_MED : ((c && FUENTE_KEYS[c.id]) || []);
+const fuenteFlag = (c, v) => (c && c.id === 'med') ? (v && v.otc) : (v && v.empaque);
+/* Estado de los textos de uso, beneficios y advertencias de una ficha:
+ *  sin_texto: no hay texto sujeto a confirmación; confirmado: una persona confirmó la fuente; rechazado: una persona decidió no publicarlo;
+ *  pendiente: el texto está guardado (por ejemplo, de antes de existir la confirmación) y nadie lo ha confirmado. Nunca se publica y nunca se borra. */
+function fuenteEstado(c, v) {
+  v = v || {};
+  const campos = fuenteKeys(c).filter(k => String(v[k] == null ? '' : v[k]).trim()), flag = fuenteFlag(c, v);
+  const estado = !campos.length ? 'sin_texto' : flag === 'si' ? 'confirmado' : flag === 'no' ? 'rechazado' : 'pendiente';
+  return { estado, campos: campos.map(k => ({ key: k, label: labelOf(c, k) })), publica: estado === 'sin_texto' || estado === 'confirmado' };
+}
+/* Devuelve los datos sin los textos que nadie confirmó (la ficha guardada no se toca) y cuáles quedaron retenidos. */
 function gateSource(c, v) {
-  const keys = c.id === 'med' ? (v.otc === 'si' ? [] : FUENTE_MED) : (v.empaque === 'si' ? [] : (FUENTE_KEYS[c.id] || []));
-  const out = { ...v }, omitidos = [];
-  keys.forEach(k => { if (out[k]) { omitidos.push(labelOf(c, k)); out[k] = ''; } });
-  return { v: out, omitidos };
+  const f = fuenteEstado(c, v), out = { ...v };
+  if (f.estado === 'pendiente' || f.estado === 'rechazado') f.campos.forEach(x => { out[x.key] = ''; });
+  return { v: out, omitidos: f.publica ? [] : f.campos.map(x => x.label), retenidos: f.publica ? [] : f.campos, estado: f.estado };
 }
 /* Paso de la rutina de cuidado. Dato interno: no sale en ninguna ficha ni se exporta. Sirve para proponer complementos entre cosméticos. */
 const RUTINAS = ['Limpieza', 'Tratamiento', 'Hidratación', 'Protección solar', 'Maquillaje', 'Cabello'];
@@ -1338,10 +1348,10 @@ function buildMg(c, v, fv) {
   const omitted = c.mgUses.filter(k => !v[k]).map(k => labelOf(c, k));
   const meta = { categoria: c.name, receta: recetaMeta(c, v) };
   if (blocked.length) return { blocked, omitted, html: '', meta };
-  const g = gateSource(c, v); v = g.v; omitted.push(...g.omitidos.map(x => `${x} (sin confirmar que viene del empaque)`));
+  const g = gateSource(c, v); v = g.v;
   const faq = buildFaq(c, v);
   const html = c.mg(v, fv || 0);
-  return { blocked: null, omitted, html: faq.html ? html + '\n' + faq.html : html, faq: faq.items, meta };
+  return { blocked: null, omitted, retenidos: g.retenidos, fuente: g.estado, html: faq.html ? html + '\n' + faq.html : html, faq: faq.items, meta };
 }
 
 function computeFor(catId, raw, keep, metaCfg, flags) {
@@ -1986,7 +1996,7 @@ function relations(entries, allow) {
 }
 
 function magentoBatch(items, keep, metaCfg, opts) {
-  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0 };
+  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0, sinFuente: 0 };
   const bySku = new Map(), entries = new Map();
   const attr = String(opts.attr || '').trim() || 'categoria_prod';
   for (const it of items) {
@@ -1997,6 +2007,7 @@ function magentoBatch(items, keep, metaCfg, opts) {
     if (res.mg.blocked) { ex.bloqueadas++; continue; }
     if (res.title.missing.length && !opts.incFaltantes) { ex.faltantes++; continue; }
     if (opts.excLenguaje) { const L = lint(res.c, it.v); if (langCount(L)) { ex.lenguaje++; continue; } }
+    if (res.mg.retenidos && res.mg.retenidos.length) ex.sinFuente++;
     const row = new Array(MAG_HEADER.length).fill('');
     const set = (k, val) => { row[MAG_IDX[k]] = sanitizeMagentoCell(val, k); };
     set('sku', sku);
@@ -2384,7 +2395,7 @@ const api = {
   ALIAS,
   ALT_BAD_START_RE,
   ALT_DEF,
-  AMBER,
+  AMBER, ACC_AMBER, DIS_AMBER, FUENTE_MED,
   BEB_ATTR,
   CAP_TITLE,
   CATS,
@@ -2431,7 +2442,7 @@ const api = {
   buildMC,
   buildMeta,
   buildMg,
-  buildFaq, gateSource, FUENTE_KEYS,
+  buildFaq, gateSource, fuenteEstado, fuenteKeys, FUENTE_KEYS,
   shortenMeta,
   migrateMeta,
   META_SUP,
