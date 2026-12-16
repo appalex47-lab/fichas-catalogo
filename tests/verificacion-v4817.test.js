@@ -75,7 +75,7 @@ test('1. el código de la carga masiva quita las confirmaciones también en fila
 });
 
 test('2. matriz: 45 controles conectados con su fuente, ninguno aprobado, clasificados', () => {
-  const m = R.matrix(); assert.equal(m.length, 45);
+  const m = R.matrix(); assert.equal(m.length, 47, "45 controles originales + REG-E-001 y REG-B-001 que ya existían en el código");
   const listas = { 'logic.js: RED': F.RED.filter(r => r[2] === 'claim').map(r => r[1]), 'logic.js: COS_CLAIM': F.COS_CLAIM.map(r => r[1]), 'logic.js: COS_MED': F.COS_MED.map(r => r[1]), 'logic.js: AMBER': F.AMBER.map(r => r[1]), 'logic.js: ACC_AMBER': F.ACC_AMBER.map(r => r[1]), 'logic.js: DIS_AMBER': F.DIS_AMBER.map(r => r[1]) };
   const listasPat = { 'logic.js: RED': F.RED.filter(r => r[2] === 'claim'), 'logic.js: COS_CLAIM': F.COS_CLAIM, 'logic.js: COS_MED': F.COS_MED, 'logic.js: AMBER': F.AMBER, 'logic.js: ACC_AMBER': F.ACC_AMBER, 'logic.js: DIS_AMBER': F.DIS_AMBER };
   let conectados = 0;

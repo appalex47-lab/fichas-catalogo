@@ -1834,7 +1834,7 @@ async function runConnector(importToBatch=false) {
     let added=0; const fromConnector=[];
     for(const rec of records){
       const d=rec.data||{}; const sku=String(d.SKU??d.sku??rec.sourceRecordId??'').trim();
-      const v={}; Object.entries(d).forEach(([k,val])=>{ if(k==='SKU'||k==='sku'||k==='cat'||k==='category')return; const fd=CATS[cat]?.fields?.find(f=>f.key===k); if(fd)v[k]=String(val??''); });
+      const v={}; Object.entries(d).forEach(([k,val])=>{ if(k==='SKU'||k==='sku'||k==='cat'||k==='category'||(Bulk&&Bulk.CONFIRMACIONES||['otc','empaque']).includes(k))return; const fd=CATS[cat]?.fields?.find(f=>f.key===k); if(fd)v[k]=String(val??''); });
       if(!sku && !Object.keys(v).length) continue;
       const ci={id:uid(),createdAt:new Date().toISOString(),cat,sku,v,ai:{},provenance:{},external:{sourceId:rec.sourceId,sourceRecordId:rec.sourceRecordId,fetchedAt:rec.fetchedAt,checksum:rec.checksum}}; state.lote.push(ci); fromConnector.push(ci); added++;
     }

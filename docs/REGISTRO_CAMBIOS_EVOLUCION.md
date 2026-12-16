@@ -19,3 +19,11 @@ Trazabilidad documental (solo diseño), evaluador integral SEO/AEO/GEO, historia
 2. El CSV puede modificar productos existentes en Magento (`product_online`, `use_config_*`, `name`): sin validar.
 3. Catálogo de preguntas AEO y matriz regulatoria sin aprobación.
 4. El árbol tiene cambios sin commit encima de v48.16, que tampoco está fusionado.
+
+## v48.19: gobierno regulatorio (sin commit)
+- `regulatory.js` v2: 47 controles; campos de gobierno; `TIPOS_CONTROL`, `CLASIFICACION`, `porTipo`.
+- Hallazgo corregido: el importador de conectores aceptaba `otc` y `empaque`.
+- `logic.js`: se exportan `ACC_MED` y `faqClaim` (sin cambio de comportamiento).
+- `rules.js`: tabla de la matriz ampliada. `scripts/build-reg-doc.js` y `npm run doc:reg`.
+- Documentos: `GOBIERNO_REGULATORIO_AUDITORIA.md`, `MATRIZ_REGULATORIA_COMPLETA.md`. Pruebas: `gobierno-regulatorio.test.js`.
+- JSON-LD: sin cambios.

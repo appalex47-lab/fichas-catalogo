@@ -231,7 +231,8 @@ function buildRulesDoc(opts) {
   const sm = REG ? (() => {
     const rs = REG.resumen();
     return `<h2 id="s3m">3 bis. Matriz regulatoria (controles en uso)</h2><p class="muted">Inventario de lo que la herramienta aplica hoy. <strong>${rs.sinAprobar} de ${rs.total} controles están pendientes de aprobación</strong> del responsable regulatorio: ninguno está validado. Los controles «propuesta» solo avisan (regla REG-002) y no bloquean. Versión ${esc(REG.VERSION)}, revisada el ${esc(REG.REVISADO)}.</p>`
-      + table(['Id', 'Categorías', 'Clase', 'Tipo de afirmación', 'Término o campos', 'Condición de publicación', 'Riesgo', 'Estado', 'Aprobador'], REG.matrix().map(x => [esc(x.id), esc(x.categorias === 'todas' ? 'Todas' : x.categorias.join(', ')), esc(REG.CLASES[x.clase]), esc(x.tipoAfirmacion), `<code>${esc(x.termino || '')}</code>`, esc(x.condicion || x.restriccion || ''), esc(x.riesgo), `<span class="pend">${esc(REG.ESTADOS[x.estado])}</span>`, esc(x.aprobador || 'Pendiente')]));
+      + `<p class="muted">Tipos de control: ${Object.entries(REG.TIPOS_CONTROL).map(([k, d]) => `<strong>${esc(k.replace('_', ' '))}</strong>: ${esc(d.split(': ')[1])}`).join(' ')}</p>`
+      + table(['Id', 'Nombre', 'Categorías', 'Campo afectado', 'Clasificación', 'Tipo de control', 'Efecto real', 'Severidad', 'Fundamento', 'Responsable de validación', 'Estado de aprobación'], REG.matrix().map(x => [esc(x.id), esc(x.nombre), esc(x.categoriasTxt), esc(x.campoAfectado), esc(REG.CLASIFICACION[x.clasificacion]), esc(x.tipoControl.replace('_', ' ')), esc(x.efecto), esc(x.severidad), `<span class="pend">${esc(x.fundamento)}</span>`, esc(x.responsableValidacion), `<span class="pend">${esc(x.aprobacion)}</span>`]));
   })() : '';
 
   const body = [s1, s2, s3, sm, s4, s5, s6, s7, s8, s9].join('\n');
