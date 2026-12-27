@@ -1164,7 +1164,7 @@ const recetaMeta = (c, v) => c.id === 'med' ? (v.receta === 'si' ? 'Sí' : v.rec
 const mgFull = g => '```html\n' + g.html + '\n```\n\n- Categoría detectada: ' + g.meta.categoria + '\n- Requiere receta médica: ' + g.meta.receta;
 
 /* Preguntas frecuentes. Cada pregunta existe solo si el dato que la responde fue capturado. Las respuestas son frases fijas
-   o copia literal de lo capturado; no se inventa texto y no se emite JSON-LD.
+   o copia literal de lo capturado; no se inventa texto. El JSON-LD FAQPage con estas mismas preguntas lo agrega buildMg (buildLd) al final del HTML de Magento.
    Para que el catálogo no se vea repetitivo, la pregunta y los conectores de las respuestas de plantilla tienen variantes
    escritas aquí. La variante se elige con un hash de los datos del producto: el mismo producto sale siempre igual y productos
    distintos varían. Las leyendas regulatorias y los textos literales nunca se parafrasean. */
@@ -1340,7 +1340,43 @@ function buildFaq(c, v, seed) {
   return { items, html: '<h2>Preguntas frecuentes:</h2>\n' + items.map(([q, a]) => `<h3>${escT(q)}</h3>\n<p>${escP(a)}</p>`).join('\n') };
 }
 
-function buildMg(c, v, fv) {
+/* ---------- Datos estructurados JSON-LD dentro del HTML de Magento ----------
+ * Se construyen con los valores ya filtrados por gateSource y con las mismas preguntas que buildFaq imprimió. Solo texto plano que está
+ * publicado en la ficha visible. Cualquier propiedad vacía, retenida o con promesa prohibida (faqClaim) se omite. */
+const LD_RE = /<script type="application\/ld\+json">[\s\S]*?<\/script>/g;
+const plainLd = t => String(t == null ? '' : t).replace(/<\/?(?:br|strong|b|em|i|u|p|span|div|a|h[1-6]|ul|ol|li|table|thead|tbody|tr|th|td|caption|script)\b[^>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
+const ldScript = o => '<script type="application/ld+json">' + JSON.stringify(o).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\u0021--') + '</script>';
+function buildLd(c, v, faqItems) {
+  const out = [];
+  if (faqItems && faqItems.length) out.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqItems.map(([q, a]) => ({ '@type': 'Question', name: plainLd(q), acceptedAnswer: { '@type': 'Answer', text: plainLd(a) } })) });
+  const txt = k => { const t = plainLd(v[k]); return t && !faqClaim(c, t) ? t : ''; };
+  const org = n => { n = plainLd(n); return n ? { '@type': 'Organization', name: n } : ''; };
+  const pack = (type, props) => {
+    const o = { '@context': 'https://schema.org', '@type': type };
+    Object.entries(props).forEach(([k, x]) => { if (x) o[k] = x; });
+    return Object.keys(o).length > 3 ? o : null;
+  };
+  let d = null;
+  if (c.id === 'med') {
+    d = pack('Drug', {
+      name: plainLd(join(' ', v.marca, join(' / ', v.concentracion, v.volumen))), activeIngredient: txt('principio'), dosageForm: txt('forma'), administrationRoute: txt('via'),
+      prescriptionStatus: v.receta === 'si' ? 'https://schema.org/PrescriptionOnly' : v.receta === 'no' ? 'https://schema.org/OTC' : '', manufacturer: org(v.laboratorio),
+      targetPopulation: txt('poblacion'), contraindication: txt('contraindicaciones'), indication: v.otc === 'si' ? txt('indicaciones') : ''
+    });
+  } else if (c.id === 'dis') {
+    d = pack('MedicalDevice', { name: plainLd(join(' ', v.marca, v.modelo, v.tipo)), manufacturer: org(v.fabricante), identifier: txt('registro'), indication: txt('uso'), targetPopulation: txt('publico'), contraindication: txt('advertencias') });
+  } else if (c.id === 'sup') {
+    /* «Tipo o componente principal» a veces es un tipo («Suplemento nutricional líquido»), no un ingrediente: en ese caso no se declara como activeIngredient.
+       La forma que el componente ya dice no se repite en el nombre. */
+    const comp = txt('componente'), esTipo = /\b(?:suplemento|complemento|f[oó]rmula|bebida|alimento|producto|multivitam[ií]nico)\b/i.test(comp);
+    const forma = v.forma && !foldTok(v.forma).every(t => foldTok(comp).includes(t)) ? v.forma : '';
+    d = pack('DietarySupplement', { name: plainLd(join(' ', v.marca, v.componente, forma, v.contenido)), activeIngredient: esTipo ? '' : comp, manufacturer: org(v.fabricante), targetPopulation: txt('publico'), recommendedIntake: txt('modo'), safetyConsideration: txt('advertencias') });
+  }
+  if (d) out.push(d);
+  return out;
+}
+/* opts.jsonld === false apaga los esquemas (interruptor de Ajustes). Sin opción, encendido. */
+function buildMg(c, v, fv, opts) {
   const blocked = [];
   if (c.id === 'med' && !v.receta) blocked.push('Indica si el producto requiere receta médica. Es un dato regulatorio obligatorio.');
   (c.vital || []).forEach(k => { if (!v[k]) blocked.push(`${labelOf(c, k)}. No se infiere ni se inventa.`); });
@@ -1351,7 +1387,8 @@ function buildMg(c, v, fv) {
   const g = gateSource(c, v); v = g.v;
   const faq = buildFaq(c, v);
   const html = c.mg(v, fv || 0);
-  return { blocked: null, omitted, retenidos: g.retenidos, fuente: g.estado, html: faq.html ? html + '\n' + faq.html : html, faq: faq.items, meta };
+  const ld = opts && opts.jsonld === false ? [] : buildLd(c, v, faq.items);
+  return { blocked: null, omitted, retenidos: g.retenidos, fuente: g.estado, html: [html, faq.html, ...ld.map(ldScript)].filter(Boolean).join('\n'), faq: faq.items, meta, jsonld: ld };
 }
 
 function computeFor(catId, raw, keep, metaCfg, flags) {
@@ -1361,7 +1398,7 @@ function computeFor(catId, raw, keep, metaCfg, flags) {
   const fv = (flags && flags.famVar) | 0;
   const title = buildTitle(c, vt.v, fv);
   const meta = buildMeta(c, vt.v, buildTitle(c, vt.v), metaCfg && metaCfg.cats && metaCfg.cats[catId], metaCfg && metaCfg.tienda, flags);
-  return { c, vt, vm, title, mc: buildMC(c, gateSource(c, vt.v).v), mg: buildMg(c, vm.v, fv), meta };
+  return { c, vt, vm, title, mc: buildMC(c, gateSource(c, vt.v).v), mg: buildMg(c, vm.v, fv, { jsonld: !(metaCfg && metaCfg.jsonld === false) }), meta };
 }
 
 
@@ -1732,7 +1769,7 @@ function migrateMeta(m) {
   }
   return m;
 }
-const defMeta = () => ({ tienda: '', cats: Object.fromEntries(Object.keys(CATS).map(id => [id, defMetaCat(id)])) });
+const defMeta = () => ({ tienda: '', jsonld: true, cats: Object.fromEntries(Object.keys(CATS).map(id => [id, defMetaCat(id)])) });
 const defExp = () => ({ attr: 'categoria_prod', enc: 'cp1252', incF: false, excL: false, incIA: false, incRel: true });
 const TITLE_MAX = 150; // Límite del título para Google Merchant Center (criterio de la herramienta)
 const ALT_BAD_START_RE = /^(imagen|foto|fotograf[ií]a)\b/i; // El alt no debe empezar con «imagen de» o «foto de»
@@ -1932,7 +1969,13 @@ const MAG_IDX = Object.fromEntries(MAG_HEADER.map((h, i) => [h, i]));
 const MAG_CONTRACT = { fieldSeparator: ',', multiValueSeparator: '|', requireFixedColumns: true, forbidInternalComma: true, forbidInternalNewline: true };
 const MAG_MULTI_FIELDS = new Set(['categories', 'product_websites', 'related_skus', 'related_position', 'crosssell_skus', 'crosssell_position', 'upsell_skus', 'upsell_position', 'additional_images', 'additional_image_labels']);
 const sanitizeMagentoCell = (value, key) => {
-  let s = String(value ?? '');
+  /* Los bloques JSON-LD conservan sus comas y comillas: se separan del HTML visible, se sanea el resto y se vuelven a unir. */
+  const raw = String(value ?? '');
+  if (key === 'description' && raw.includes('application/ld+json')) {
+    const blocks = raw.match(LD_RE) || [];
+    if (blocks.length) { const rest = raw.split(LD_RE); return rest.map((t, i) => sanitizeMagentoCell(t, 'description_html') + (blocks[i] ? blocks[i].replace(/[\r\n\t]+/g, ' ') : '')).join(''); }
+  }
+  let s = raw;
   s = s.replace(/[\r\n]+/g, ' ').replace(/[\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   if (MAG_MULTI_FIELDS.has(key)) s = s.replace(/\s*,\s*/g, MAG_CONTRACT.multiValueSeparator);
   else if (key === 'name' || key === 'meta_title') s = s.replace(/\s*,\s*/g, ' ');       // en un título una coma suelta se quita; nunca se ve «;»
@@ -1946,7 +1989,7 @@ function validateMagentoExport(ex) {
   (ex?.rows || []).forEach((row, ri) => {
     if (!Array.isArray(row) || row.length !== MAG_HEADER.length) errors.push(`Fila ${ri + 2}: tiene ${row?.length || 0} columnas; se esperaban ${MAG_HEADER.length}.`);
     (row || []).forEach((v, ci) => {
-      const s = String(v ?? '');
+      const s = MAG_HEADER[ci] === 'description' ? String(v ?? '').replace(LD_RE, '') : String(v ?? '');
       if (MAG_CONTRACT.forbidInternalNewline && /[\r\n]/.test(s)) errors.push(`Fila ${ri + 2}, ${MAG_HEADER[ci] || ci + 1}: contiene salto de línea.`);
       if (MAG_CONTRACT.forbidInternalComma && !MAG_MULTI_FIELDS.has(MAG_HEADER[ci]) && s.includes(',')) errors.push(`Fila ${ri + 2}, ${MAG_HEADER[ci] || ci + 1}: contiene coma interna.`);
     });
@@ -1996,7 +2039,7 @@ function relations(entries, allow) {
 }
 
 function magentoBatch(items, keep, metaCfg, opts) {
-  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0, sinFuente: 0 };
+  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0, sinFuente: 0, conEsquema: 0 };
   const bySku = new Map(), entries = new Map();
   const attr = String(opts.attr || '').trim() || 'categoria_prod';
   for (const it of items) {
@@ -2008,6 +2051,7 @@ function magentoBatch(items, keep, metaCfg, opts) {
     if (res.title.missing.length && !opts.incFaltantes) { ex.faltantes++; continue; }
     if (opts.excLenguaje) { const L = lint(res.c, it.v); if (langCount(L)) { ex.lenguaje++; continue; } }
     if (res.mg.retenidos && res.mg.retenidos.length) ex.sinFuente++;
+    if (res.mg.jsonld && res.mg.jsonld.length) ex.conEsquema++;
     const row = new Array(MAG_HEADER.length).fill('');
     const set = (k, val) => { row[MAG_IDX[k]] = sanitizeMagentoCell(val, k); };
     set('sku', sku);

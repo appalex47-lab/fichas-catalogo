@@ -11,8 +11,13 @@ test('contrato Magento: coma separa columnas y los textos exportados no llevan c
   assert.equal(ex.contract.ok, true);
   const row = ex.rows[0];
   assert.equal(row.length, F.MAG_HEADER.length);
-  for (const v of row) assert.equal(String(v).includes(','), false);
-  assert.match(row[F.MAG_IDX.description], /;/);
+  const LD = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, desc = row[F.MAG_IDX.description];
+  /* El HTML visible no lleva comas; los bloques JSON-LD las conservan para seguir siendo JSON válido. */
+  row.forEach((v, i) => assert.equal(String(i === F.MAG_IDX.description ? v.replace(LD, '') : v).includes(','), false));
+  assert.match(desc.replace(LD, ''), /;/);
+  const bloques = [...desc.matchAll(LD)];
+  assert.ok(bloques.length >= 1);
+  bloques.forEach(b => assert.equal(typeof JSON.parse(b[1])['@type'], 'string'));
 });
 
 test('contrato Magento: los saltos de línea internos se normalizan', () => {

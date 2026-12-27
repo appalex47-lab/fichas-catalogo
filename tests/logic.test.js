@@ -269,7 +269,12 @@ test('FAQ: texto literal escapado, sin JSON-LD y sin contradecir la receta decla
   const html = F.computeFor('med', { ...medFaq, receta: 'no', otc: 'si', posologia: 'Tomar <1> tableta' }, keep, meta).mg.html;
   assert.match(html, /<h2>Preguntas frecuentes:<\/h2>\n<h3>/);
   assert.match(html, /<p>Tomar &lt;1&gt; tableta\.<\/p>/);
-  assert.ok(!/ld\+json|FAQPage/.test(html));
+  /* Desde v48.xx el HTML de Magento cierra con JSON-LD FAQPage; el cuerpo visible sigue sin marcado estructurado. */
+  const visible = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
+  assert.ok(!/ld\+json|FAQPage/.test(visible));
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(ld['@type'], 'FAQPage');
+  assert.ok(ld.mainEntity.some(q => q.acceptedAnswer.text === 'Tomar <1> tableta.'));
   assert.match(html, /<h3>¿(?:Es necesaria la|Se necesita) receta médica para Mounjaro\?<\/h3>\n<p>No requiere receta médica\./);
 });
 
