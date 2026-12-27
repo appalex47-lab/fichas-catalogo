@@ -1573,3 +1573,37 @@ test('FAQ dermocosméticos C1/C2: «qué beneficios tiene» y «qué hace» solo
   assert.ok(![...retenido].some(q => /beneficios tiene|¿Qué hace/.test(q)), 'con empaque sin confirmar el beneficio queda retenido y no sale');
 });
 
+test('FAQ suplementos S1 a S4: «qué es», «qué personas», «para qué edad» y «cuándo» solo con el dato que las sustenta', () => {
+  const sup = { componente: 'Vitamina C', forma: 'Tabletas efervescentes', contenido: '10 tabletas', fabricante: 'Lab Ejemplo', modo: 'Disolver una tableta en agua por la mañana', publico: 'Adultos y niños mayores de 12 años' };
+  const qs = (x) => new Set(['Redoxon', 'Elevit', 'Centrum', 'Proteinex', 'Glucerna', 'Ensure', 'Fresubin', 'Nature'].flatMap(m =>
+    (F.computeFor('sup', { ...sup, marca: m, ...x }, keep, meta).mg.faq || []).map(f => f[0].replace(m + ' Vitamina C', 'X').replace(m, 'X'))));
+  const con = qs({});
+  for (const q of ['¿Qué es X?', '¿Qué personas pueden tomar X?', '¿Para qué edad es X?', '¿Cuándo se recomienda tomar X?']) assert.ok(con.has(q) || (q === '¿Qué es X?' && con.has('¿Qué tipo de producto es X?')), q);
+  const q1 = F.computeFor('sup', { ...sup, marca: 'Redoxon' }, keep, meta).mg.faq.find(x => /Qué (?:tipo de producto )?es/.test(x[0]));
+  assert.equal(q1[1], 'Es un producto en forma de tabletas efervescentes, elaborado por Lab Ejemplo.', 'el nombre ya lleva el componente: no se repite');
+  const largo = F.computeFor('sup', { ...sup, marca: 'Una marca con un nombre muy largo para el límite', componente: 'Vitamina C con zinc y vitamina D' }, keep, meta).mg.faq.find(x => /Qué (?:tipo de producto )?es/.test(x[0]));
+  assert.ok(!largo || /Su componente principal es vitamina c con zinc/i.test(largo[1]), 'si el nombre solo lleva la marca, la respuesta sí dice el componente');
+  const sinDatos = qs({ componente: 'Suplemento alimenticio', modo: 'Tomar una tableta', publico: 'Personas que lo necesiten' });
+  assert.ok(![...sinDatos].some(q => /Qué es X|Qué tipo de producto|Para qué edad|Cuándo se recomienda/.test(q)), 'sin componente descriptivo, sin edad y sin momento no salen');
+});
+
+test('FAQ bebidas B1 a B4: variantes solo con el dato; la fórmula infantil no recibe «beneficios»', () => {
+  const beb = { tipo: 'Bebida nutricional', sabor: 'Vainilla', contenido: '237 mL', envase: 'Botella', fabricante: 'Lab Ejemplo', publico: 'Adultos mayores de 50 años', modo: 'Tomar una botella entre comidas', beneficio: 'Nutrición' };
+  const qs = (x) => new Set(['Glucerna', 'Ensure', 'Fresubin', 'Boost', 'Nepro', 'Pulmocare', 'Enterex', 'Diben'].flatMap(m =>
+    (F.computeFor('beb', { ...beb, marca: m, ...x }, keep, meta).mg.faq || []).map(f => f[0].replace(m + ' Bebida nutricional', 'X').replace(m + ' Fórmula infantil', 'X').replace(m, 'X'))));
+  const con = qs({});
+  for (const q of ['¿Qué personas pueden tomar X?', '¿Para qué edad es X?', '¿Cuándo se recomienda tomar X?', '¿Qué beneficios tiene X?']) assert.ok(con.has(q), q);
+  const sin = qs({ publico: 'Personas que lo necesiten', modo: 'Tomar una botella', beneficio: '' });
+  assert.ok(![...sin].some(q => /Para qué edad|Cuándo se recomienda|Qué beneficios/.test(q)), 'sin edad, sin momento y sin beneficio no salen');
+  const inf = qs({ tipo: 'Fórmula infantil', etapa: 'Etapa 1', publico: 'Lactantes de 0 a 12 meses' });
+  assert.ok(![...inf].some(q => /Qué beneficios|Para qué sirve|Qué beneficio ofrece/.test(q)), 'la fórmula infantil no recibe preguntas de beneficio');
+  assert.ok([...inf].some(q => /Para qué edad/.test(q)), 'la fórmula infantil sí recibe la pregunta de edad (dato literal del público)');
+});
+
+test('FAQ medicamentos: no repite «laboratorio» cuando el nombre ya lo trae', () => {
+  const ans = (lab) => F.computeFor('med', { ...medFaq, receta: 'no', laboratorio: lab }, keep, meta).mg.faq.find(x => /laboratorio|fabrica/i.test(x[0] + x[1]) && /desarrolla|desarrollado/.test(x[1]))[1];
+  assert.doesNotMatch(ans('Laboratorios Ejemplo'), /laboratorio Laboratorios|El laboratorio Laboratorio/i);
+  assert.match(ans('Laboratorios Ejemplo'), /Laboratorios Ejemplo/);
+  assert.match(ans('Novo Nordisk'), /laboratorio Novo Nordisk/);
+});
+

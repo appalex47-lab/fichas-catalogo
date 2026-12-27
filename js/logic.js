@@ -1187,11 +1187,20 @@ function vitMin(v) {
   const basis = p.explicit && p.head[1] && !/^(cantidad|valor 1)$/i.test(p.head[1]) ? p.head[1] : p.caption;
   return `Según su tabla nutrimental, aporta ${r.map(x => `${lc(x.name)} ${x.cells[0]}`).join(', ')}${basis ? `, ${lc(basis)}` : ''}.`;
 }
+/* S1: «¿Qué es?» de suplementos. Si el nombre ya lleva el componente, la respuesta no lo repite: agrega forma y fabricante, y si no hay nada nuevo que decir, no hay pregunta. */
+function supQueEs(v, n) {
+  if (!v.componente || /^\s*(?:suplementos?|productos?|alimentos?)(?:\s+alimenticios?)?\s*$/i.test(v.componente)) return '';
+  const enNombre = foldTok(v.componente).every(t => foldTok(n).includes(t)), forma = v.forma ? lc(v.forma) : '', fab = v.fabricante || '';
+  if (enNombre) return forma || fab ? `Es un producto${forma ? ` en forma de ${forma}` : ''}${fab ? `${forma ? ',' : ''} elaborado por ${fab}` : ''}.` : '';
+  return `Su componente principal es ${lc(v.componente)}${forma ? `, en forma de ${forma}` : ''}${fab ? `, elaborado por ${fab}` : ''}.`;
+}
 const FAQ_RULES = {
   med: (v, n) => {
     /* Q1: «cuántas veces al día» solo si el texto literal de la posología trae una frecuencia; no se infiere. */
     const FREC_RE = /\b(?:cada\s+\d+|veces\s+(?:al|por)\s+d[ií]a|al\s+d[ií]a|diari[oa]s?|una\s+vez\s+al\s+d[ií]a)\b/i;
     /* Las respuestas de plantilla nombran el producto para que se entiendan sin la pregunta. Los textos literales y las leyendas fijas no se tocan. */
+    /* Si el nombre del laboratorio ya empieza con «Laboratorio(s)», no se repite la palabra. */
+    const labTxt = /^laboratorios?\b/i.test(v.laboratorio || '') ? v.laboratorio : `el laboratorio ${v.laboratorio}`;
     const conc = join(' / ', v.concentracion, v.volumen), pa = foldTok(v.principio), mismo = pa.length && pa.every(t => foldTok(v.marca).includes(t));
     return [
       v.principio && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`${n} es un medicamento${mismo ? '' : ' con ' + join(' ', v.principio, conc)}${v.forma ? ' en ' + lc(v.forma) : ''}.`]],
@@ -1206,7 +1215,7 @@ const FAQ_RULES = {
       v.receta === 'si' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `${n} requiere receta médica. ${LEGEND.medReceta}`],
       v.receta === 'no' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `${n} no requiere receta médica. Consulte a su médico y evite automedicarse.`],
       faqPres(v, `${n} se presenta`, `La presentación de ${n} es`) && [[`¿En qué presentación se vende ${n}?`, `¿Cómo se presenta ${n}?`, `¿Qué presentación tiene ${n}?`], faqPres(v, `${n} se presenta`, `La presentación de ${n} es`)],
-      v.laboratorio && [[`¿Quién fabrica ${n}?`, `¿Qué laboratorio produce ${n}?`, `¿De qué laboratorio es ${n}?`], [`${n} es desarrollado por el laboratorio ${v.laboratorio}.`, `El laboratorio ${v.laboratorio} desarrolla ${n}.`]],
+      v.laboratorio && [[`¿Quién fabrica ${n}?`, `¿Qué laboratorio produce ${n}?`, `¿De qué laboratorio es ${n}?`], [`${n} es desarrollado por ${labTxt}.`, `${cap(labTxt)} desarrolla ${n}.`]],
       v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`${n} pertenece a la categoría ${v.categoria}.`, `${n} se encuentra en la categoría ${v.categoria}.`]],
       [[`¿Cómo se conserva ${n}?`, `¿Cómo se debe almacenar ${n}?`], LEGEND.medConservacion]
     ];
@@ -1235,11 +1244,11 @@ const FAQ_RULES = {
     const attrs = cosAttrs(v, v.ingredientes).ok, ben = bebBeneficio(v), art = BEB_ART[firstWord(v.tipo)] === undefined ? 'una' : BEB_ART[firstWord(v.tipo)];
     return [
       v.tipo && [[`¿Qué es ${n}?`, `¿Qué tipo de bebida es ${n}?`], [`Es ${art ? art + ' ' : ''}${lc(v.tipo)}${v.fabricante ? ` de ${v.fabricante}` : ''}${bebSabor(v) ? ` sabor ${lc(bebSabor(v))}` : ''}${v.etapa ? `, ${lc(v.etapa)}` : ''}.`]],
-      ben && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`], [`Ofrece ${lc(ben)}.`, `Su beneficio principal es ${lc(ben)}.`]],
+      ben && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`, `¿Qué beneficios tiene ${n}?`], [`Ofrece ${lc(ben)}.`, `Su beneficio principal es ${lc(ben)}.`]],
       bebSabor(v) && [[`¿Qué sabor tiene ${n}?`, `¿Cuál es el sabor de ${n}?`], [`Su sabor es ${lc(bebSabor(v))}.`, `Es sabor ${lc(bebSabor(v))}.`]],
-      v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`], [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
+      v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`, `¿Qué personas pueden tomar ${n}?`].concat(/\b(?:\d+\s*(?:a[ñn]os?|meses)|adultos?|ni[ñn]os?|ni[ñn]as?|lactantes|adolescentes|mayores)\b/i.test(v.publico) ? [`¿Para qué edad es ${n}?`] : []), [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
       v.etapa && [[`¿Qué etapa es ${n}?`, `¿Cuál es la etapa de ${n}?`], [`Es ${lc(v.etapa)}.`]],
-      v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`], v.modo],
+      v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`].concat(/\b(?:ma[ñn]ana|noche|desayuno|comida|cena|alimentos|ayunas|antes de|despu[eé]s de|al despertar|al acostarse|entre comidas)\b/i.test(v.modo) ? [`¿Cuándo se recomienda tomar ${n}?`] : []), v.modo],
       v.ingredientes && [[`¿Cuáles son los ingredientes de ${n}?`, `¿Qué ingredientes tiene ${n}?`], v.ingredientes],
       v.alergenos && [[`¿${n} contiene alérgenos?`, `¿Qué alérgenos declara ${n}?`], v.alergenos],
       v.leyenda && [[`¿Qué sellos o leyendas lleva ${n}?`, `¿Qué leyendas declara el empaque de ${n}?`], v.leyenda],
@@ -1292,12 +1301,14 @@ const FAQ_RULES = {
     ];
   },
   sup: (v, n) => [
+    /* S1: solo si el componente describe el producto (no «suplemento», «producto», «alimento»). El nombre ya lleva el componente, así que la respuesta agrega forma y fabricante. */
+    supQueEs(v, n) && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], supQueEs(v, n)],
     v.composicion && [[`¿Qué contiene ${n}?`, `¿Cuál es la composición de ${n}?`], [`Contiene ${lc(flatBullets(v.composicion))}.`, `Su composición incluye ${lc(flatBullets(v.composicion))}.`]],
-    v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`], v.modo],
+    v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`].concat(/\b(?:ma[ñn]ana|noche|desayuno|comida|cena|alimentos|ayunas|antes de|despu[eé]s de|al despertar|al acostarse)\b/i.test(v.modo) ? [`¿Cuándo se recomienda tomar ${n}?`] : []), v.modo],
     v.ingredientes && [[`¿Cuáles son los ingredientes de ${n}?`, `¿Qué ingredientes tiene ${n}?`], v.ingredientes],
     v.alergenos && [[`¿${n} contiene alérgenos?`, `¿Qué alérgenos declara ${n}?`], v.alergenos],
     v.atributos && [[`¿Qué atributos tiene ${n}?`, `¿Qué atributos declara el empaque de ${n}?`], v.atributos],
-    v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`], [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
+    v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`, `¿Qué personas pueden tomar ${n}?`].concat(/\b(?:\d+\s*(?:a[ñn]os?|meses)|adultos?|ni[ñn]os?|ni[ñn]as?|lactantes|adolescentes|mayores)\b/i.test(v.publico) ? [`¿Para qué edad es ${n}?`] : []), [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
     v.advertencias && [[`¿Qué advertencias tiene ${n}?`, `¿Qué precauciones tiene ${n}?`], v.advertencias],
     v.sabor && [[`¿Qué sabor tiene ${n}?`, `¿Cuál es el sabor de ${n}?`], [`Su sabor es ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`, `Es sabor ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`]],
     vitMin(v) && [[`¿Qué vitaminas y minerales aporta ${n}?`, `¿Cuántas vitaminas y minerales tiene ${n}?`], vitMin(v)],
@@ -1367,7 +1378,7 @@ function buildLd(c, v, faqItems) {
   if (c.id === 'med') {
     d = pack('Drug', {
       name: plainLd(join(' ', v.marca, join(' / ', v.concentracion, v.volumen))), activeIngredient: txt('principio'), dosageForm: txt('forma'), administrationRoute: txt('via'),
-      prescriptionStatus: v.receta === 'si' ? 'https://schema.org/PrescriptionOnly' : v.receta === 'no' ? 'https://schema.org/OTC' : '', manufacturer: org(v.laboratorio),
+      prescriptionStatus: v.receta === 'si' ? 'https://schema.org/PrescriptionOnly' : v.receta === 'no' && v.otc === 'si' ? 'https://schema.org/OTC' : '', manufacturer: org(v.laboratorio),
       targetPopulation: txt('poblacion'), contraindication: txt('contraindicaciones'), indication: v.otc === 'si' ? txt('indicaciones') : ''
     });
   } else if (c.id === 'dis') {

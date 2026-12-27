@@ -47,7 +47,9 @@ test('med: Drug con receta y omite propiedades vacías; indication solo con otc 
   assert.deepEqual(d.manufacturer, { '@type': 'Organization', name: 'Lab Ejemplo, S.A.' });
   assert.equal(d.indication, 'Alivio temporal de molestias'); assert.equal(d.contraindication, 'No usar en embarazo, ni lactancia');
   const sin = blocks(run('med', { ...MED, otc: '', receta: 'no', poblacion: '' }).mg.html).find(x => x['@type'] === 'Drug');
-  assert.equal(sin.indication, undefined); assert.equal(sin.targetPopulation, undefined); assert.equal(sin.prescriptionStatus, 'https://schema.org/OTC');
+  assert.equal(sin.indication, undefined); assert.equal(sin.targetPopulation, undefined); assert.equal(sin.prescriptionStatus, undefined, 'receta = no sin otc = si no se publica como OTC (p. ej. alta especialidad)');
+  const otcSi = blocks(run('med', { ...MED, otc: 'si', receta: 'no' }).mg.html).find(x => x['@type'] === 'Drug');
+  assert.equal(otcSi.prescriptionStatus, 'https://schema.org/OTC');
   const sinRx = blocks(run('med', { ...MED, otc: 'no' }).mg.html);
   assert.equal(sinRx.find(x => x['@type'] === 'Drug').indication, undefined);
   assert.ok(!sinRx[0].mainEntity.some(q => /Alivio temporal/.test(q.acceptedAnswer.text)));
@@ -180,7 +182,7 @@ test('fidelidad: cada valor de cada esquema aparece en el HTML visible de la mis
   assert.ok(revisados > 150, `se revisaron ${revisados} valores`);
 });
 test('fidelidad: prescriptionStatus coincide con lo que la ficha dice sobre la receta', () => {
-  const si = run('med', { ...MED, receta: 'si' }).mg.html, no = run('med', { ...MED, receta: 'no' }).mg.html;
+  const si = run('med', { ...MED, receta: 'si' }).mg.html, no = run('med', { ...MED, receta: 'no', otc: 'si' }).mg.html;
   assert.match(si, /PrescriptionOnly/); assert.match(si, /requiere receta médica/i);
   assert.match(no, /schema\.org\/OTC/); assert.match(no, /no requiere receta médica/i);
   assert.doesNotMatch(no, /PrescriptionOnly/);
