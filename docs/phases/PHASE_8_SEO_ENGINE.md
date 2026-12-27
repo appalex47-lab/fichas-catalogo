@@ -21,7 +21,7 @@ Para que `seo.js` consuma las reglas en lugar de copiarlas, se expusieron datos 
 
 ## 3. Inventario de reglas (Fase 1)
 
-Total: **60** reglas registradas, **55** evaluadas por producto y **5** documentales (se inventarían pero no se evalúan). **48** existentes y **12** técnicas nuevas.
+Total: **65** reglas registradas, **60** evaluadas por producto y **5** documentales (se inventarían pero no se evalúan). **53** existentes y **12** técnicas nuevas.
 
 Clasificación por clase:
 
@@ -30,7 +30,7 @@ Clasificación por clase:
 - **Meta title**: MT-001
 - **Meta description**: MD-001
 - **Alt**: ALT-001, ALT-003
-- **Claims**: MT-006, MT-007, MD-006, MD-007, ALT-004, CON-010, CON-011, CON-012, CON-013, CON-014
+- **Claims**: MT-006, MT-007, MD-006, MD-007, ALT-004, CON-010, CON-011, CON-012, CON-013, CON-014, REG-001, REG-002
 - **Longitud**: TIT-003, MT-003, MD-003, ALT-002
 - **Estructura**: TIT-008, TIT-010, MT-004, MT-005, MT-010, MD-004, MD-005, MD-010, ALT-005, ALT-006, ALT-010, ALT-020, CON-020, CON-032
 - **Campos obligatorios**: TIT-002, CON-001
@@ -53,8 +53,8 @@ Una regla se asigna a **una clase principal**. «Confirmación» puede ser *Conf
 | TIT-002 | Campos obligatorios | Todos los segmentos obligatorios del título están completos. | logic.js: buildTitle (title.missing); app.js: statusOf; magentoBatch (excluded.faltantes) | Prompt aprobado de títulos | Todas | title | Existente | Aviso | Completa los datos que faltan (ver «Datos que hicieron falta» en la pestaña Título). | Confirmada | Sí | No | No | 5 | Sí |
 | TIT-003 | Longitud | El título no supera el límite de Merchant Center. | logic.js: TITLE_MAX; app.js: panelTitle | Criterio de la herramienta (límite de Google Merchant Center) | Todas | title | Existente | Aviso | Acorta el título o revisa los datos de entrada. | Confirmada | No | Sí | No | 3 | Sí |
 | TIT-004 | Duplicación | La marca no se repite dentro del título. | logic.js: dupBrand | Prompt aprobado de títulos; Prompt aprobado de descripciones de Magento | Todas | title | Existente | Aviso | Quita la marca repetida del nombre del producto. | Confirmada | No | Sí | No | 3 | Sí |
-| TIT-005 | Duplicación | El título es único dentro del lote. | anomalies.js: detectBatch (duplicate-title) | Criterio de la herramienta | Todas | title | Existente | Aviso | Diferencia los productos (presentación, concentración, variante) o elimina el duplicado. | Confirmada | No | Sí | No | 3 | Sí |
-| TIT-006 | Duplicación | El título no es casi idéntico a otro del lote. | anomalies.js: detectBatch (near-duplicate-title) | Criterio de la herramienta | Todas | title | Existente | Informativo | Revisa si son productos distintos o variantes. | Confirmada | No | Sí | No | — | Sí |
+| TIT-005 | Duplicación | El título es único dentro de Productos. | anomalies.js: detectBatch (duplicate-title) | Criterio de la herramienta | Todas | title | Existente | Aviso | Diferencia los productos (presentación, concentración, variante) o elimina el duplicado. | Confirmada | No | Sí | No | 3 | Sí |
+| TIT-006 | Duplicación | El título no es casi idéntico a otro de Productos. | anomalies.js: detectBatch (near-duplicate-title) | Criterio de la herramienta | Todas | title | Existente | Informativo | Revisa si son productos distintos o variantes. | Confirmada | No | Sí | No | — | Sí |
 | TIT-007 | Duplicación | No se repite el tipo que ya está en el nombre del producto (corrección automática). | logic.js: dedupeFields | Prompt aprobado de títulos; Prompt aprobado de descripciones de Magento | Todas | title | Existente | Informativo | Ninguna: es una corrección automática. | Confirmada | No | No | Sí | — | Sí |
 | TIT-008 | Estructura | Unidades, mayúsculas y abreviaturas se normalizan (corrección automática). | logic.js: values, normUnits, fixCaps, expandPres | Prompt aprobado de títulos; Prompt aprobado de Merchant Center; Prompt aprobado de descripciones de Magento | Todas | title | Existente | Informativo | Ninguna: es una corrección automática. | Confirmada | No | No | Sí | — | Sí |
 | MC-001 | Merchant Center | La descripción de Merchant Center está dentro del rango de palabras de la categoría. | logic.js: CATS[cat].range; app.js: panelMC | Prompt aprobado de Merchant Center | med, dis, cos, sup | mc | Existente | Informativo | Si falta contenido, completa los datos de la categoría; no se agrega relleno. | Confirmada | No | Sí | No | — | Sí |
@@ -89,15 +89,17 @@ Una regla se asigna a **una clase principal**. «Confirmación» puede ser *Conf
 | CON-013 | Claims | Cosméticos: no se atribuyen acciones propias de medicamentos. | logic.js: lint (COS_MED) | NOM-141-SSA1/SCFI-2012; Por completar por Regulatorio | cos | v.* | Existente | Aviso | Quita el término de acción medicinal. | Provisional | No | Sí | No | 1 | Sí |
 | CON-014 | Claims | Cosméticos: FPS, nivel, modo de uso y precauciones son coherentes con la norma. | logic.js: lint (check), nivelPorFps | NOM-141-SSA1/SCFI-2012; Por completar por Regulatorio | cos | v.fps | Existente | Aviso | Confirma el dato contra el empaque y captúralo. | Provisional | No | Sí | No | 1 | Sí |
 | CON-020 | Estructura | La descripción de Magento sigue la plantilla aprobada de la categoría. | logic.js: CATS[cat].mg, assemble | Prompt aprobado de descripciones de Magento | Todas | magentoHtml | Existente | Informativo | Ninguna. | Confirmada | No | No | No | — | Documental |
-| CON-030 | Contenido | La ficha de Magento tiene al menos 3 preguntas frecuentes. | logic.js: buildFaq | Propuesta de la herramienta (Fase 8), sin validar | Todas | magentoHtml | Existente | Aviso | Captura más datos del producto para que salgan más preguntas. | Provisional | No | No | No | 2 | Sí |
-| CON-031 | Contenido | La ficha indica la categoría del árbol de la tienda. | logic.js: campo «categoria» | Propuesta de la herramienta (Fase 8), sin validar | sup, cos, hig, beb, dis, acc | v.categoria | Existente | Aviso | Captura la categoría. | Provisional | No | No | No | 1 | Sí |
-| CON-032 | Estructura | Las tablas y listas largas capturadas salen en la ficha con su identificador. | logic.js: nutriTableHtml, specHtml, tallasHtml | Propuesta de la herramienta (Fase 8), sin validar | Todas | magentoHtml | Existente | Aviso | Revisa el formato del dato: una línea «Nombre | Valor» por fila. | Provisional | No | No | No | 1 | Sí |
+| REG-001 | Claims | Los textos de uso, beneficios y advertencias guardados están confirmados y se publican. | logic.js: fuenteEstado | Criterio de la herramienta | Todas | v.empaque / v.otc | Existente | Aviso | Confirma la fuente en el campo interno de la ficha, producto por producto o por lote en Cambios masivos. | Confirmada | No | Sí | No | — | Sí |
+| REG-002 | Claims | Los textos no contienen afirmaciones que la matriz regulatoria marca para revisión humana. | regulatory.js: scan | Criterio de la herramienta | Todas | v.* | Existente | Aviso | Revisa el texto contra su respaldo o reescríbelo. | Provisional | No | Sí | No | — | Sí |
+| CON-030 | Contenido | Las preguntas frecuentes de la ficha de Magento salen solo de datos capturados. | logic.js: buildFaq | Propuesta de la herramienta (Fase 8), sin validar | Todas | magentoHtml | Existente | Aviso | Si quieres más preguntas, captura más datos verificables del producto (ingredientes, presentación, características). | Provisional | No | Sí | No | 2 | Sí |
+| CON-031 | Contenido | La ficha indica la categoría del árbol de la tienda. | logic.js: campo «categoria» | Propuesta de la herramienta (Fase 8), sin validar | sup, cos, hig, beb, dis, acc | v.categoria | Existente | Aviso | Captura la categoría (por ejemplo Nutrición clínica). | Provisional | No | Sí | No | 1 | Sí |
+| CON-032 | Estructura | Las tablas y listas largas capturadas salen en la ficha con su identificador. | logic.js: nutriTableHtml, specHtml, tallasHtml | Propuesta de la herramienta (Fase 8), sin validar | Todas | magentoHtml | Existente | Aviso | Revisa el formato del dato: una línea «Nombre \| Valor» por fila. | Provisional | No | Sí | No | 1 | Sí |
 | COH-006 | Coherencia | Medicamentos: la meta description es coherente con la declaración de receta. | logic.js: buildMeta (receta_txt); rules.js sección 5 | Estructura de la agencia de SEO | med | metaDescription | Existente | Error | Revisa el dato de receta o la estructura de la meta description. | Según categoría | No | Sí | No | 2 | Sí |
 | MAG-001 | Magento relacionado con SEO | El producto tiene SKU. | logic.js: magentoBatch (sinSku) | Formato de carga de Magento (Batch) | Todas | sku | Existente | Informativo | Captura el SKU tal como está en Magento. | Confirmada | Sí | No | No | — | Sí |
 | MAG-002 | Magento relacionado con SEO | Las comas internas de los textos se reemplazan por «;» al exportar (corrección automática). | logic.js: sanitizeMagentoCell, MAG_CONTRACT | Formato de carga de Magento (Batch) | Todas | metaDescription | Existente | Informativo | Ninguna: se aplica al exportar. Revisa el resultado en la prueba de carga. | Confirmada | No | No | Sí | — | Sí |
 | MAG-003 | Magento relacionado con SEO | short_description lleva el mismo texto que la meta description. | logic.js: magentoBatch | Estructura de la agencia de SEO | Todas | metaDescription | Existente | Informativo | Ninguna. | Confirmada | No | No | No | — | Sí |
-| MAG-004 | Magento relacionado con SEO | Los datos de IA sin confirmar están confirmados antes de exportar. | logic.js: magentoBatch (ia); app.js: unconfirmed | Criterio de la herramienta | Todas | ai | Existente | Informativo | Confirma o corrige los datos de IA en el lote. | Confirmada | Sí | No | No | — | Sí |
-| MAG-005 | Duplicación | El SKU es único dentro del lote. | anomalies.js: detectBatch (duplicate-sku) | Criterio de la herramienta | Todas | sku | Existente | Error | Corrige el SKU repetido. | Confirmada | No | Sí | No | — | Sí |
+| MAG-004 | Magento relacionado con SEO | Los datos de IA sin confirmar están confirmados antes de exportar. | logic.js: magentoBatch (ia); app.js: unconfirmed | Criterio de la herramienta | Todas | ai | Existente | Informativo | Confirma o corrige los datos de IA en Productos. | Confirmada | Sí | No | No | — | Sí |
+| MAG-005 | Duplicación | El SKU es único dentro de Productos. | anomalies.js: detectBatch (duplicate-sku) | Criterio de la herramienta | Todas | sku | Existente | Error | Corrige el SKU repetido. | Confirmada | No | Sí | No | — | Sí |
 | MAG-006 | Magento relacionado con SEO | El CSV mantiene las 104 columnas del formato Batch y el contrato de comas y saltos de línea. | logic.js: MAG_HEADER, MAG_CONTRACT, validateMagentoExport | Formato de carga de Magento (Batch) | Todas | csv | Existente | Informativo | Ninguna. | Confirmada | Sí | No | No | — | Documental |
 | CAT-001 | Confirmación por categoría | Solo medicamentos viene con la estructura de meta confirmada; las demás categorías son provisionales hasta que se confirmen. | logic.js: defMetaCat (confirmed: id === "med") | Estructura de la agencia de SEO | Todas | metaTitle | Existente | Informativo | Confirma cada categoría con la agencia de SEO. | Confirmada | No | No | No | — | Documental |
 
@@ -108,9 +110,9 @@ Solo reglas objetivas, verificables con los datos de la ficha.
 | ID | Clase | Descripción | Fuente (código) | Origen | Categoría | Campo | Tipo | Severidad | Acción | Confirmación | Bloquea | Solo avisa | Corrige solo | Puntos | Evaluada |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TIT-010 | Estructura | El título no tiene espacios, separadores ni caracteres problemáticos. | seo.js: hygiene | Regla técnica objetiva (Fase 8) | Todas | title | Técnica nueva | Aviso | Corrige el dato de origen que produce el defecto. | Confirmada | No | Sí | No | 2 | Sí |
-| MT-008 | Duplicación | Meta title es único dentro del lote. | seo.js: evaluateBatch | Regla técnica objetiva (Fase 8) | Todas | metaTitle | Técnica nueva | Aviso | Diferencia los productos en los datos que alimentan la meta. | Según categoría | No | Sí | No | 2 | Sí |
+| MT-008 | Duplicación | Meta title es único dentro de Productos. | seo.js: evaluateBatch | Regla técnica objetiva (Fase 8) | Todas | metaTitle | Técnica nueva | Aviso | Diferencia los productos en los datos que alimentan la meta. | Según categoría | No | Sí | No | 2 | Sí |
 | MT-010 | Estructura | Meta title no tiene espacios, separadores ni caracteres problemáticos. | seo.js: hygiene | Regla técnica objetiva (Fase 8) | Todas | metaTitle | Técnica nueva | Aviso | Corrige el dato de origen que produce el defecto. | Confirmada | No | Sí | No | 2 | Sí |
-| MD-008 | Duplicación | Meta description es único dentro del lote. | seo.js: evaluateBatch | Regla técnica objetiva (Fase 8) | Todas | metaDescription | Técnica nueva | Aviso | Diferencia los productos en los datos que alimentan la meta. | Según categoría | No | Sí | No | 2 | Sí |
+| MD-008 | Duplicación | Meta description es único dentro de Productos. | seo.js: evaluateBatch | Regla técnica objetiva (Fase 8) | Todas | metaDescription | Técnica nueva | Aviso | Diferencia los productos en los datos que alimentan la meta. | Según categoría | No | Sí | No | 2 | Sí |
 | MD-010 | Estructura | Meta description no tiene espacios, separadores ni caracteres problemáticos. | seo.js: hygiene | Regla técnica objetiva (Fase 8) | Todas | metaDescription | Técnica nueva | Aviso | Corrige el dato de origen que produce el defecto. | Confirmada | No | Sí | No | 2 | Sí |
 | ALT-010 | Estructura | El alt no tiene espacios, separadores ni caracteres problemáticos. | seo.js: hygiene | Regla técnica objetiva (Fase 8) | Todas | alt | Técnica nueva | Aviso | Corrige el dato de origen que produce el defecto. | Confirmada | No | Sí | No | 1 | Sí |
 | ALT-011 | Duplicación | El alt no repite palabras. | index.html/app.js: indicación del alt; seo.js: repeatedWords | Regla técnica objetiva (Fase 8) | Todas | alt | Técnica nueva | Aviso | Quita la palabra repetida. | Confirmada | No | Sí | No | 1 | Sí |
@@ -130,10 +132,10 @@ Solo reglas objetivas, verificables con los datos de la ficha.
 | Estructura de la agencia de SEO | 15 |
 | Formato de carga de Magento (Batch) | 4 |
 | NOM-141-SSA1/SCFI-2012 | 3 |
-| Criterio de la herramienta | 15 |
+| Criterio de la herramienta | 17 |
 | Por completar por Regulatorio | 4 |
 | Regla técnica objetiva (Fase 8) | 9 |
-| Propuesta de la herramienta (Fase 8), sin validar | 3 |
+| Propuesta de la herramienta (Fase 8), sin validar | 6 |
 
 - *Regla técnica objetiva (Fase 8)*: hecho verificable en el texto (espacios, separadores, marcadores sin resolver, HTML mal formado, duplicados dentro del lote).
 - *Propuesta de la herramienta (Fase 8), sin validar*: criterio propuesto por la herramienta (coherencia entre campos). **No** está confirmado por la agencia ni por Regulatorio.
@@ -168,7 +170,7 @@ Cada resultado de regla incluye: `id`, `regla`, `estado`, `simbolo`, `severidad`
 
 Una regla «No aplica» queda fuera de los puntos posibles y siempre explica el motivo. Casos: otra categoría; regla de lote fuera de un lote; no hay texto que evaluar; no hay límite configurado; estructura confirmada (no se escanea el lenguaje de la meta); y **no hay imagen**.
 
-Ejemplo — producto sin imagen (Mounjaro, sin ruta de imagen): `ALT-001` → «No evaluable — no hay imagen.». Score 100/100 (con imagen: 100/100). Puntos posibles: 66.5 sin imagen vs 81.5 con imagen. El alt no se califica con 0.
+Ejemplo — producto sin imagen (Mounjaro, sin ruta de imagen): `ALT-001` → «No evaluable — no hay imagen.». Score 100/100 (con imagen: 100/100). Puntos posibles: 63.5 sin imagen vs 78.5 con imagen. El alt no se califica con 0.
 
 Decisión de diseño a validar: la herramienta exporta el alt a `base_image_label` aunque `base_image` esté vacío. El motor lo trata como **no evaluable** si no hay ruta de imagen, y muestra igualmente el texto del alt.
 
@@ -221,13 +223,13 @@ Las notas informativas sin puntos (p. ej. rango de palabras de Merchant Center) 
 
 | Caso | Score | Estado | Puntos |
 |---|---|---|---|
-| Mounjaro, con imagen | 100 | SEO listo | 81.5/81.5 |
-| Mounjaro, sin imagen | 100 | SEO listo | 66.5/66.5 |
-| CeraVe (cosméticos, provisional) | 96 | SEO por revisar | 66.5/69.5 |
-| Mounjaro con claim «cura» en el laboratorio | 96 | SEO crítico | 78.5/81.5 |
+| Mounjaro, con imagen | 100 | SEO listo | 78.5/78.5 |
+| Mounjaro, sin imagen | 100 | SEO listo | 63.5/63.5 |
+| CeraVe (cosméticos, provisional) | 97 | SEO por revisar | 65.25/67 |
+| Mounjaro con claim «cura» en el laboratorio | 97 | SEO crítico | 76.5/78.5 |
 
-Desglose del caso 1: Título SEO: 17/17 · Meta title: 15/15 · Meta description: 15/15 · Alt: 15/15 · Contenido: 13/13 · Coherencia: 6.5/6.5.
-Desglose del caso 4: Título SEO: 17/17 · Meta title: 15/15 · Meta description: 15/15 · Alt: 15/15 · Contenido: 10/13 · Coherencia: 6.5/6.5. Regla incumplida `CON-010` (Error): «cura» en Laboratorio.
+Desglose del caso 1: Título SEO: 17/17 · Meta title: 15/15 · Meta description: 15/15 · Alt: 15/15 · Contenido: 10/10 · Coherencia: 6.5/6.5.
+Desglose del caso 4: Título SEO: 17/17 · Meta title: 15/15 · Meta description: 15/15 · Alt: 15/15 · Contenido: 8/10 · Coherencia: 6.5/6.5. Regla incumplida `CON-010` (Error): «cura» en Laboratorio.
 
 ### «¿Por qué obtuve este score?»
 

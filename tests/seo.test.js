@@ -470,7 +470,7 @@ test('CON-031: la categoría de la tienda cuenta; en medicamentos no aplica', ()
   assert.equal(rule(ev({ cat: 'med', v: med }), 'CON-031').estado, 'no_aplica');
 });
 
-test('CON-030: pide al menos 3 preguntas frecuentes', () => {
+test('CON-030: no hay mínimo de preguntas; sin datos no se agregan por cuota', () => {
   const r = rule(ev({ cat: 'cos', v: { ...cos, categoria: 'Piel' } }), 'CON-030');
   assert.ok(['cumple', 'pendiente'].includes(r.estado));
   const e = ev({ cat: 'med', v: med });

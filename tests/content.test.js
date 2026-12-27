@@ -32,12 +32,12 @@ test('content: las dimensiones suman 100 puntos y cada regla pertenece a una dim
 
 test('content: ficha completa de cada categoría no tiene hallazgos', () => {
   const samples = {
-    dis: { marca: 'Omron', modelo: 'M3', tipo: 'Baumanómetro', tecnologia: 'Digital', fabricante: 'Omron Healthcare', uso: 'Medición de presión arterial', paquete: '1 pieza' },
-    cos: { marca: 'Isdin', producto: 'Fusion Water', tipo: 'Protector solar', atributo: 'Facial', contenido: '50 mL', fabricante: 'Isdin', fps: '50', nivel: 'Alta', modo: 'Aplicar antes de la exposición', precauciones: 'Solo uso externo' },
-    sup: { marca: 'Nature', componente: 'Vitamina C', forma: 'Cápsulas', contenido: 'Frasco con 60 cápsulas', fabricante: 'Nature Made' },
-    beb: { marca: 'Electrolit', tipo: 'Suero oral', sabor: 'Uva', atributo: 'Hidratante', contenido: '625 mL', fabricante: 'Electrolit' },
-    hig: { marca: 'Colgate', producto: 'Pasta dental', variante: 'Triple acción', contenido: '100 mL', fabricante: 'Colgate-Palmolive' },
-    acc: { marca: 'BD', producto: 'Jeringa', material: 'Plástico', contenido: 'Caja con 100 piezas', fabricante: 'BD' }
+    dis: { empaque: 'si', marca: 'Omron', modelo: 'M3', tipo: 'Baumanómetro', tecnologia: 'Digital', fabricante: 'Omron Healthcare', uso: 'Medición de presión arterial', paquete: '1 pieza' },
+    cos: { empaque: 'si', marca: 'Isdin', producto: 'Fusion Water', tipo: 'Protector solar', atributo: 'Facial', contenido: '50 mL', fabricante: 'Isdin', fps: '50', nivel: 'Alta', modo: 'Aplicar antes de la exposición', precauciones: 'Solo uso externo' },
+    sup: { empaque: 'si', marca: 'Nature', componente: 'Vitamina C', forma: 'Cápsulas', contenido: 'Frasco con 60 cápsulas', fabricante: 'Nature Made' },
+    beb: { empaque: 'si', marca: 'Electrolit', tipo: 'Suero oral', sabor: 'Uva', atributo: 'Hidratante', contenido: '625 mL', fabricante: 'Electrolit' },
+    hig: { empaque: 'si', marca: 'Colgate', producto: 'Pasta dental', variante: 'Triple acción', contenido: '100 mL', fabricante: 'Colgate-Palmolive' },
+    acc: { empaque: 'si', marca: 'BD', producto: 'Jeringa', material: 'Plástico', contenido: 'Caja con 100 piezas', fabricante: 'BD' }
   };
   for (const [cat, v] of Object.entries(samples)) assert.deepEqual(ids(ev(cat, v)), [], cat);
 });

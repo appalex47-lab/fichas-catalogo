@@ -5,7 +5,8 @@
   "description": "SmartCatalog Manager: genera títulos, descripciones, meta etiquetas, alt y CSV de carga para Magento a partir de los datos del producto.",
   "scripts": {
     "test": "node --test",
-    "doc:seo": "node scripts/build-seo-doc.js"
+    "doc:seo": "node scripts/build-seo-doc.js",
+    "doc:reg": "node scripts/build-reg-doc.js"
   },
   "license": "UNLICENSED",
   "devDependencies": {

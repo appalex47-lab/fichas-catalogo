@@ -457,7 +457,7 @@ const specRows = t => String(t || '').split(/\r?\n/).map(l => l.trim()).filter(l
 const specHtml = t => { const r = specRows(t); return r.length ? `<h2>Especificaciones técnicas:</h2>\n<table id="especificaciones-tecnicas" class="tabla-especificaciones" aria-label="Especificaciones técnicas" ${TA} style="${TS.table}">\n<tbody style="${TS.group}">\n${r.map(([a, b]) => `  <tr style="${TS.tr}"><th scope="row" align="left" valign="top" style="${TS.spec}">${escT(a)}</th><td align="left" valign="top" style="${TS.cell}">${escT(b)}</td></tr>`).join('\n')}\n</tbody>\n</table>` : ''; };
 const DIS_AMBER = [[/\bcl[ií]nicamente (?:validad|probad|comprobad)\w*/i, 'clínicamente validado'], [/\bprecisi[oó]n cl[ií]nica\b/i, 'precisión clínica'], [/\b100\s?%\s*(?:exact|precis)\w*/i, '100% exacto'], [/\bdiagn[oó]stic\w*/i, 'diagnóstico'], [/\b(?:grado|nivel) m[eé]dic[oa]\b/i, 'grado médico']];
 /* ---------- Accesorios: género y número del tipo, material sin repetir, guía de tallas y tipos que suelen ser dispositivos médicos ---------- */
-const ACC_ART = { muneca: 'una', munequera: 'una', rodillera: 'una', tobillera: 'una', faja: 'una', baston: 'un', venda: 'una', pastillero: 'un', bolsa: 'una', collarin: 'un', cabestrillo: 'un', andadera: 'una', almohadilla: 'una', cojin: 'un', parches: 'unos', muletas: 'unas', medias: 'unas', vendas: 'unas', guantes: 'unos', cubrebocas: '', calcetines: 'unos' };
+const ACC_ART = { media: 'una', muneca: 'una', munequera: 'una', rodillera: 'una', tobillera: 'una', faja: 'una', baston: 'un', venda: 'una', pastillero: 'un', bolsa: 'una', collarin: 'un', cabestrillo: 'un', andadera: 'una', almohadilla: 'una', cojin: 'un', parches: 'unos', muletas: 'unas', medias: 'unas', vendas: 'unas', guantes: 'unos', cubrebocas: '', calcetines: 'unos' };
 const ACC_PLURAL = new Set(['parches', 'muletas', 'medias', 'vendas', 'guantes', 'cubrebocas', 'calcetines']);
 const ACC_DISP = /cubrebocas|mascarilla quir|muleta|bast[oó]n|andadera|silla de ruedas|media[s]? de compresi[oó]n/i;
 const accTipo = v => v.tipo || v.producto || '';
@@ -507,6 +507,7 @@ const CATS = {
       F('categoria','Categoría',{ph:'Endocrinología',hint:'Categoría del árbol de la tienda, por ejemplo Endocrinología. Opcional. Aparece en la ficha técnica de Magento.'}),
       F('via','Vía de administración',{req:1,g:'d',ph:'Subcutánea'}),
       F('receta','¿Requiere receta médica?',{req:1,g:'d',type:'select',opts:[['','Sin declarar'],['si','Sí requiere receta'],['no','No requiere receta']],hint:'Dato regulatorio obligatorio. Sin él no se genera el HTML de Magento.'}),
+      F('otc','¿Es de venta libre (OTC) y se puede anunciar al público?',{g:'i',type:'select',opts:[['','Sin declarar'],['si','Sí, es OTC'],['no','No']],hint:'Dato interno. No sale en la ficha. Solo si lo confirmas, las preguntas frecuentes incluyen «¿Para qué se usa?» y «¿Cómo se usa?». Sin declarar cuenta como No. «No requiere receta» no basta: confirma con tu responsable regulatorio.'}),
       F('leyenda','Leyenda regulatoria adicional',{g:'d',type:'area',hint:'Solo si viene en la ficha de origen.'}),
       F('area','Área terapéutica',{g:'i',type:'select',opts:areaOpts(),hint:'Dato interno. No sale en la ficha, en el CSV ni en Magento.'}),
       F('area2','Segunda área terapéutica',{g:'i',type:'select',opts:areaOpts(),hint:'Solo si el producto tiene dos usos, por ejemplo diabetes y control de peso.'}),
@@ -993,6 +994,27 @@ Object.keys(CATS).forEach(id => {
 });
 CATS.cos.fields.push(F('rutina', 'Paso de rutina', { g: 'i', type: 'select', opts: [['', 'Sin declarar'], ...['Limpieza', 'Tratamiento', 'Hidratación', 'Protección solar', 'Maquillaje', 'Cabello'].map(x => [x, x])], hint: 'Dato interno. Si lo dejas sin declarar se deduce del tipo (sérum: tratamiento, protector solar: protección solar). Sirve para proponer complementos entre cosméticos; no sale en la ficha, en el CSV ni en Magento.' }));
 Object.keys(CATS).forEach(id => { if (id !== 'med') CATS[id].fields.push(F('area', 'Área de uso o necesidad', { g: 'i', type: 'select', opts: areaOpts(), hint: 'Dato interno, por ejemplo Hidratación o Nutrición y vitaminas. No sale en la ficha, en el CSV ni en Magento.' })); });
+/* Fuente de los textos de uso, beneficios y advertencias. Solo se publican si una persona confirma que vienen del empaque (en medicamentos, si es OTC). Dato interno: no sale en ninguna ficha. */
+const FUENTE_KEYS = { cos: ['modo', 'precauciones', 'beneficio', 'piel'], hig: ['modo', 'precauciones', 'beneficio', 'publico'], sup: ['modo', 'advertencias', 'publico'], beb: ['modo', 'beneficio', 'beneficios', 'publico'], dis: ['modo', 'advertencias'], acc: ['modo', 'cuidados', 'advertencias', 'beneficios'] };
+Object.keys(FUENTE_KEYS).forEach(id => CATS[id].fields.push(F('empaque', '¿Los textos de uso, beneficios y advertencias están copiados del empaque?', { g: 'i', type: 'select', opts: [['', 'Sin declarar'], ['si', 'Sí, vienen del empaque'], ['no', 'No']], hint: 'Dato interno. No sale en la ficha. Solo con «Sí» se publican el modo de uso, los beneficios, las advertencias y sus preguntas frecuentes. Sin declarar cuenta como No. La herramienta no puede comprobarlo: lo confirma una persona.' })));
+const FUENTE_MED = ['indicaciones', 'posologia'];
+const fuenteKeys = c => (c && c.id === 'med') ? FUENTE_MED : ((c && FUENTE_KEYS[c.id]) || []);
+const fuenteFlag = (c, v) => (c && c.id === 'med') ? (v && v.otc) : (v && v.empaque);
+/* Estado de los textos de uso, beneficios y advertencias de una ficha:
+ *  sin_texto: no hay texto sujeto a confirmación; confirmado: una persona confirmó la fuente; rechazado: una persona decidió no publicarlo;
+ *  pendiente: el texto está guardado (por ejemplo, de antes de existir la confirmación) y nadie lo ha confirmado. Nunca se publica y nunca se borra. */
+function fuenteEstado(c, v) {
+  v = v || {};
+  const campos = fuenteKeys(c).filter(k => String(v[k] == null ? '' : v[k]).trim()), flag = fuenteFlag(c, v);
+  const estado = !campos.length ? 'sin_texto' : flag === 'si' ? 'confirmado' : flag === 'no' ? 'rechazado' : 'pendiente';
+  return { estado, campos: campos.map(k => ({ key: k, label: labelOf(c, k) })), publica: estado === 'sin_texto' || estado === 'confirmado' };
+}
+/* Devuelve los datos sin los textos que nadie confirmó (la ficha guardada no se toca) y cuáles quedaron retenidos. */
+function gateSource(c, v) {
+  const f = fuenteEstado(c, v), out = { ...v };
+  if (f.estado === 'pendiente' || f.estado === 'rechazado') f.campos.forEach(x => { out[x.key] = ''; });
+  return { v: out, omitidos: f.publica ? [] : f.campos.map(x => x.label), retenidos: f.publica ? [] : f.campos, estado: f.estado };
+}
 /* Paso de la rutina de cuidado. Dato interno: no sale en ninguna ficha ni se exporta. Sirve para proponer complementos entre cosméticos. */
 const RUTINAS = ['Limpieza', 'Tratamiento', 'Hidratación', 'Protección solar', 'Maquillaje', 'Cabello'];
 const RUTINA_RE = [
@@ -1142,13 +1164,13 @@ const recetaMeta = (c, v) => c.id === 'med' ? (v.receta === 'si' ? 'Sí' : v.rec
 const mgFull = g => '```html\n' + g.html + '\n```\n\n- Categoría detectada: ' + g.meta.categoria + '\n- Requiere receta médica: ' + g.meta.receta;
 
 /* Preguntas frecuentes. Cada pregunta existe solo si el dato que la responde fue capturado. Las respuestas son frases fijas
-   o copia literal de lo capturado; no se inventa texto y no se emite JSON-LD.
+   o copia literal de lo capturado; no se inventa texto. El JSON-LD FAQPage con estas mismas preguntas lo agrega buildMg (buildLd) al final del HTML de Magento.
    Para que el catálogo no se vea repetitivo, la pregunta y los conectores de las respuestas de plantilla tienen variantes
    escritas aquí. La variante se elige con un hash de los datos del producto: el mismo producto sale siempre igual y productos
    distintos varían. Las leyendas regulatorias y los textos literales nunca se parafrasean. */
 const FAQ_NAME_MAX = 40, FAQ_ANSWER_MAX = 250;
 const faqName = (c, v) => { if (c.id === 'med') return v.marca; const full = join(' ', v.marca, v.producto || v.modelo || v.componente || v.tipo); return full.length > FAQ_NAME_MAX && v.marca ? v.marca : full; };
-const FAQ_MIN = 2;
+const FAQ_MIN = 1;
 const faqSeed = (c, v) => {
   let h = 2166136261;
   for (const ch of [c.id, v.marca, v.principio, v.producto, v.modelo, v.componente, v.tipo, v.concentracion, v.contenido].map(x => x || '').join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -1156,27 +1178,44 @@ const faqSeed = (c, v) => {
 };
 const faqPres = (v, ...pre) => (v.forma || v.contenido) && pre.map(t => `${t} ${join(', ', v.forma && 'en ' + lc(v.forma), v.contenido && lc(v.contenido))}.`);
 /* Cada entrada: [variantes de la pregunta, respuesta]. La respuesta es un texto fijo o una lista de variantes de plantilla. */
+/* Vitaminas y minerales de la tabla nutrimental, tal como los declara el empaque (hasta 6, para que la respuesta siga corta). */
+const VIT_MIN_RE = /^(vitamina\b|[aA]cido f[oó]lico|[aA]cido fólico|biotina|niacina|tiamina|riboflavina|folato|calcio|hierro|zinc|magnesio|potasio|f[oó]sforo|yodo|selenio|cobre|manganeso|cromo)/i;
+function vitMin(v) {
+  if (!v.nutrimental) return '';
+  const p = parseNutrition(v.nutrimental), r = p.rows.filter(x => VIT_MIN_RE.test(x.name) && x.cells[0]).slice(0, 6);
+  if (!r.length) return '';
+  const basis = p.explicit && p.head[1] && !/^(cantidad|valor 1)$/i.test(p.head[1]) ? p.head[1] : p.caption;
+  return `Según su tabla nutrimental, aporta ${r.map(x => `${lc(x.name)} ${x.cells[0]}`).join(', ')}${basis ? `, ${lc(basis)}` : ''}.`;
+}
 const FAQ_RULES = {
-  med: (v, n) => [
-    v.principio && [[`¿Qué contiene ${n}?`, `¿Cuál es el principio activo de ${n}?`, `¿Qué sustancia activa tiene ${n}?`],
-      [`${n} contiene ${join(' ', v.principio, join(' / ', v.concentracion, v.volumen))}.`, `Su sustancia activa es ${join(' ', v.principio, join(' / ', v.concentracion, v.volumen))}.`]],
-    v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
-    v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`], v.posologia],
-    v.via && [[`¿Cómo se administra ${n}?`, `¿Por qué vía se administra ${n}?`], [`Se administra por vía ${lc(v.via)}.`, `Su vía de administración es ${lc(v.via)}.`]],
-    v.poblacion && [[`¿A quién va dirigido ${n}?`, `¿Quién puede usar ${n}?`, `¿Para qué población es ${n}?`], v.poblacion],
-    v.contraindicaciones && [[`¿Quién no debe usar ${n}?`, `¿Cuándo no se debe usar ${n}?`, `¿Qué contraindicaciones tiene ${n}?`], v.contraindicaciones],
-    v.receta === 'si' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `Sí. ${LEGEND.medReceta}`],
-    v.receta === 'no' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], 'No requiere receta médica. Consulte a su médico y evite automedicarse.'],
-    faqPres(v, 'Se presenta', 'Su presentación es') && [[`¿En qué presentación se vende ${n}?`, `¿Cómo se presenta ${n}?`, `¿Qué presentación tiene ${n}?`], faqPres(v, 'Se presenta', 'Su presentación es')],
-    v.laboratorio && [[`¿Quién fabrica ${n}?`, `¿Qué laboratorio produce ${n}?`, `¿De qué laboratorio es ${n}?`], [`Es desarrollado por el laboratorio ${v.laboratorio}.`, `Lo desarrolla el laboratorio ${v.laboratorio}.`]],
-    v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]],
-    [[`¿Cómo se conserva ${n}?`, `¿Cómo se debe almacenar ${n}?`], LEGEND.medConservacion]
-  ],
+  med: (v, n) => {
+    /* Q1: «cuántas veces al día» solo si el texto literal de la posología trae una frecuencia; no se infiere. */
+    const FREC_RE = /\b(?:cada\s+\d+|veces\s+(?:al|por)\s+d[ií]a|al\s+d[ií]a|diari[oa]s?|una\s+vez\s+al\s+d[ií]a)\b/i;
+    /* Las respuestas de plantilla nombran el producto para que se entiendan sin la pregunta. Los textos literales y las leyendas fijas no se tocan. */
+    const conc = join(' / ', v.concentracion, v.volumen), pa = foldTok(v.principio), mismo = pa.length && pa.every(t => foldTok(v.marca).includes(t));
+    return [
+      v.principio && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`${n} es un medicamento${mismo ? '' : ' con ' + join(' ', v.principio, conc)}${v.forma ? ' en ' + lc(v.forma) : ''}.`]],
+      v.principio && [[`¿Qué contiene ${n}?`, `¿Cuál es el principio activo de ${n}?`, `¿Qué sustancia activa tiene ${n}?`],
+        [`${n} contiene ${join(' ', v.principio, conc)}.`, `La sustancia activa de ${n} es ${join(' ', v.principio, conc)}.`]],
+      v.otc === 'si' && v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿Para qué sirve ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
+      v.otc === 'si' && v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`].concat(FREC_RE.test(v.posologia) ? [`¿Cuántas veces al día se toma ${n}?`] : []), v.posologia],
+      v.concentracion && [[`¿Qué concentración tiene ${n}?`, `¿Cuál es la concentración de ${n}?`], [`${n} tiene una concentración de ${conc}.`, `La concentración de ${n} es ${conc}.`]],
+      v.via && [[`¿Cómo se administra ${n}?`, `¿Por qué vía se administra ${n}?`], [`${n} se administra por vía ${lc(v.via)}.`, `La vía de administración de ${n} es ${lc(v.via)}.`]],
+      v.poblacion && [[`¿A quién va dirigido ${n}?`, `¿Quién puede usar ${n}?`, `¿Para qué población es ${n}?`], v.poblacion],
+      v.contraindicaciones && [[`¿Quién no debe usar ${n}?`, `¿Cuándo no se debe usar ${n}?`, `¿Qué contraindicaciones tiene ${n}?`], v.contraindicaciones],
+      v.receta === 'si' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `${n} requiere receta médica. ${LEGEND.medReceta}`],
+      v.receta === 'no' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `${n} no requiere receta médica. Consulte a su médico y evite automedicarse.`],
+      faqPres(v, `${n} se presenta`, `La presentación de ${n} es`) && [[`¿En qué presentación se vende ${n}?`, `¿Cómo se presenta ${n}?`, `¿Qué presentación tiene ${n}?`], faqPres(v, `${n} se presenta`, `La presentación de ${n} es`)],
+      v.laboratorio && [[`¿Quién fabrica ${n}?`, `¿Qué laboratorio produce ${n}?`, `¿De qué laboratorio es ${n}?`], [`${n} es desarrollado por el laboratorio ${v.laboratorio}.`, `El laboratorio ${v.laboratorio} desarrolla ${n}.`]],
+      v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`${n} pertenece a la categoría ${v.categoria}.`, `${n} se encuentra en la categoría ${v.categoria}.`]],
+      [[`¿Cómo se conserva ${n}?`, `¿Cómo se debe almacenar ${n}?`], LEGEND.medConservacion]
+    ];
+  },
   cos: (v, n) => {
     const act = cosActivos(v), art = COS_ART[firstWord(v.tipo)], lab = v.fabricante, attrs = cosAttrs(v).ok, tono = /^(?:tono|color)\b/i.test(v.variante || '');
     return [
       v.tipo && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`Es ${art || 'un'} ${lc(v.tipo)}${lab ? ` de ${lab}` : ''}${act ? `, ${art ? (art === 'una' ? 'formulada' : 'formulado') + ' ' : ''}con ${lc(act)}` : ''}.`]],
-      v.beneficio && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`], [`Ofrece ${lc(v.beneficio)}.`, `Su beneficio principal es ${lc(v.beneficio)}.`]],
+      v.beneficio && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`, `¿Qué beneficios tiene ${n}?`, `¿Qué hace ${n}?`], [`Ofrece ${lc(v.beneficio)}.`, `Su beneficio principal es ${lc(v.beneficio)}.`]],
       act && [[`¿Qué contiene ${n}?`, `¿Qué activos tiene ${n}?`], [`Contiene ${lc(act)}.`, `Su fórmula incluye ${lc(act)}.`]],
       v.inci && [[`¿Cuál es la lista completa de ingredientes de ${n}?`, `¿Qué ingredientes (INCI) tiene ${n}?`], v.inci],
       v.piel && [[`¿Para qué tipo de piel o necesidad es ${n}?`, `¿Quién puede usar ${n}?`], [`Está formulado para ${lc(v.piel)}.`, `Está desarrollado para ${lc(v.piel)}.`]],
@@ -1186,7 +1225,7 @@ const FAQ_RULES = {
       attrs.length && [[`¿Qué características declara el empaque de ${n}?`, `¿Qué características tiene ${n}?`], attrs.map(cap).join(', ') + '.'],
       v.precauciones && [[`¿Qué precauciones tiene ${n}?`, `¿Qué debo tener en cuenta al usar ${n}?`], v.precauciones],
       (v.fps || v.nivel) && [[`¿Qué protección solar ofrece ${n}?`, `¿Qué FPS tiene ${n}?`], join('. ', v.fps && `Factor de protección solar (FPS) ${v.fps}`, v.nivel && `Nivel de protección: ${lc(v.nivel)}`, v.espectro, v.resistencia) + '.'],
-      v.contenido && [[`¿Cuánto producto trae ${n}?`, `¿Qué contenido tiene ${n}?`], [`Se presenta ${cosPresent(v)}.`, `Su contenido es ${v.contenido}${v.envase ? `, en ${lc(v.envase)}` : ''}.`]],
+      v.contenido && [[`¿Cuánto producto trae ${n}?`, `¿Qué contenido tiene ${n}?`], v.envase ? `Se presenta ${cosPresent(v, lc)}.` : `Viene en ${lc(v.contenido)}.`],
       lab && [[`¿Quién fabrica ${n}?`, `¿Qué empresa produce ${n}?`], [`Es desarrollado por ${lab}.`, `Lo desarrolla ${lab}.`]],
       v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]],
       [[`¿${n} es un medicamento?`, `¿Se considera ${n} un medicamento?`], `No. ${LEGEND.cosResp}`]
@@ -1208,7 +1247,7 @@ const FAQ_RULES = {
       nutriFact(v, NUTRI_FIND.energia) && [[`¿Cuántas calorías tiene ${n}?`, `¿Cuántas calorías aporta ${n}?`], `Según su tabla nutrimental, aporta ${nutriFact(v, NUTRI_FIND.energia).value}${nutriFact(v, NUTRI_FIND.energia).head}.`],
       nutriFact(v, NUTRI_FIND.proteina) && [[`¿Cuánta proteína tiene ${n}?`, `¿Cuánta proteína aporta ${n}?`], `Según su tabla nutrimental, aporta ${nutriFact(v, NUTRI_FIND.proteina).value} de proteína${nutriFact(v, NUTRI_FIND.proteina).head}.`],
       nutriFact(v, NUTRI_FIND.azucar) && [[`¿Cuánta azúcar tiene ${n}?`, `¿Cuántos azúcares aporta ${n}?`], `Según su tabla nutrimental, tiene ${nutriFact(v, NUTRI_FIND.azucar).value} de azúcares${nutriFact(v, NUTRI_FIND.azucar).head}.`],
-      v.contenido && [[/\bx\b|pieza|unidad/i.test(v.contenido) ? `¿Cuántas piezas trae ${n}?` : `¿Cuánto trae ${n}?`, `¿Qué contenido tiene ${n}?`], [`Se presenta ${bebPresent(v)}.`, `Su contenido es ${v.contenido}${v.envase ? `, en ${lc(v.envase)}` : ''}.`]],
+      v.contenido && [[/\bx\b|pieza|unidad/i.test(v.contenido) ? `¿Cuántas piezas trae ${n}?` : `¿Cuánto trae ${n}?`, `¿Qué contenido tiene ${n}?`], v.envase ? `Se presenta ${bebPresent(v, lc)}.` : `Viene en ${lc(v.contenido)}.`],
       v.fabricante && [[`¿Quién fabrica ${n}?`, `¿Qué empresa elabora ${n}?`], [`Es elaborado por ${v.fabricante}.`, `Lo elabora ${v.fabricante}.`]],
       v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]]
     ];
@@ -1220,14 +1259,14 @@ const FAQ_RULES = {
       v.uso && [[`¿Para qué sirve ${nn}?`, `¿Cuál es el uso de ${nn}?`], [`Es para ${lc(v.uso)}.`, `Su uso es ${lc(v.uso)}.`]],
       accMaterial(v) && [[`¿De qué material es ${nn}?`, `¿Qué material tiene ${nn}?`], [`Es de ${lc(accMaterial(v))}.`]],
       specRows(v.tallas).length && [[`¿Cómo elijo la talla de ${n}?`, `¿Qué medidas tiene cada talla de ${n}?`], specRows(v.tallas).map(r => `${r[0]}: ${lc(r[1])}`).join('; ') + '.'],
-      v.lado && [[`¿Para qué lado es ${nn}?`, `¿Qué lado es ${nn}?`], [`Es ${lc(v.lado)}.`]],
+      v.lado && [[`¿Para qué lado es ${nn}?`, `¿Qué lado es ${nn}?`], [`Se vende en la versión ${lc(v.lado)}.`]],
       v.compresion && [[`¿Qué nivel de compresión tiene ${nn}?`, `¿Cuánta compresión ofrece ${nn}?`], [`Según su empaque, ${v.compresion}.`]],
       v.compatibilidad && [[`¿Con qué es compatible ${nn}?`, `¿${nn} es compatible con otros productos?`], [`Es compatible con ${lc(v.compatibilidad)}.`]],
       v.registro && [[`¿${nn} tiene registro sanitario?`, `¿Cuál es el registro sanitario de ${nn}?`], [`Según su empaque, su registro sanitario es ${String(v.registro).replace(/^(?:registro sanitario|reg(?:istro)?\.?(?:\s*(?:no|n[uú]m)\.?)?)\s*:?\s*/i, '').trim()}.`]],
       v.modo && [[`¿Cómo se usa ${nn}?`, `¿Cómo se coloca ${nn}?`], v.modo],
       v.cuidados && [[`¿Cómo se limpia ${nn}?`, `¿Cómo se cuida ${nn}?`], v.cuidados],
       v.advertencias && [[`¿Qué advertencias tiene ${nn}?`, `¿Qué debo tener en cuenta al usar ${nn}?`], v.advertencias],
-      v.contenido && [[/pieza|par\b|unidad/i.test(v.contenido) ? `¿Cuántas piezas trae ${nn}?` : `¿Cuánto trae ${nn}?`, `¿Qué contenido tiene ${nn}?`], [`Se presenta ${accPresent(v)}.`, `Su contenido es ${v.contenido}${v.envase ? `, en ${lc(v.envase)}` : ''}.`]],
+      v.contenido && [[/pieza|par\b|unidad/i.test(v.contenido) ? `¿Cuántas piezas trae ${nn}?` : `¿Cuánto trae ${nn}?`, `¿Qué contenido tiene ${nn}?`], v.envase ? `Se presenta ${accPresent(v, lc)}.` : `Viene en ${lc(v.contenido)}.`],
       v.fabricante && [[`¿Quién fabrica ${nn}?`, `¿Qué empresa produce ${nn}?`], [`Es fabricado por ${v.fabricante}.`, `Lo fabrica ${v.fabricante}.`]],
       v.categoria && [[`¿A qué categoría pertenece ${nn}?`, `¿En qué categoría se encuentra ${nn}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]]
     ];
@@ -1246,7 +1285,7 @@ const FAQ_RULES = {
       v.inci && [[`¿Cuál es la lista completa de ingredientes de ${n}?`, `¿Qué ingredientes (INCI) tiene ${n}?`], v.inci],
       attrs.length && [[`¿Qué características declara el empaque de ${n}?`, `¿Qué características tiene ${n}?`], attrs.map(cap).join(', ') + '.'],
       v.precauciones && [[`¿Qué precauciones tiene ${n}?`, `¿Qué debo tener en cuenta al usar ${n}?`], v.precauciones],
-      v.contenido && [[/pieza|unidad/i.test(v.contenido) ? `¿Cuántas piezas trae ${n}?` : `¿Cuánto producto trae ${n}?`, `¿Qué contenido tiene ${n}?`], [`Se presenta ${higPresent(v)}.`, `Su contenido es ${v.contenido}${v.envase ? `, en ${lc(v.envase)}` : ''}.`]],
+      v.contenido && [[/pieza|unidad/i.test(v.contenido) ? `¿Cuántas piezas trae ${n}?` : `¿Cuánto producto trae ${n}?`, `¿Qué contenido tiene ${n}?`], v.envase ? `Se presenta ${higPresent(v, lc)}.` : `Viene en ${lc(v.contenido)}.`],
       v.fabricante && [[`¿Quién fabrica ${n}?`, `¿Qué empresa produce ${n}?`], [`Es desarrollado por ${v.fabricante}.`, `Lo desarrolla ${v.fabricante}.`]],
       v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]],
       higAviso(v) && [[`¿${n} es un medicamento?`, `¿Se considera ${n} un medicamento?`], `No. ${LEGEND.cosResp}`]
@@ -1261,6 +1300,7 @@ const FAQ_RULES = {
     v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`], [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
     v.advertencias && [[`¿Qué advertencias tiene ${n}?`, `¿Qué precauciones tiene ${n}?`], v.advertencias],
     v.sabor && [[`¿Qué sabor tiene ${n}?`, `¿Cuál es el sabor de ${n}?`], [`Su sabor es ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`, `Es sabor ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`]],
+    vitMin(v) && [[`¿Qué vitaminas y minerales aporta ${n}?`, `¿Cuántas vitaminas y minerales tiene ${n}?`], vitMin(v)],
     nutriFact(v, NUTRI_FIND.energia) && [[`¿Cuántas calorías tiene ${n}?`, `¿Cuántas calorías aporta ${n}?`], `Según su tabla nutrimental, aporta ${nutriFact(v, NUTRI_FIND.energia).value}${nutriFact(v, NUTRI_FIND.energia).head}.`],
     nutriFact(v, NUTRI_FIND.proteina) && [[`¿Cuánta proteína tiene ${n}?`, `¿Cuánta proteína aporta ${n}?`], `Según su tabla nutrimental, aporta ${nutriFact(v, NUTRI_FIND.proteina).value} de proteína${nutriFact(v, NUTRI_FIND.proteina).head}.`],
     nutriFact(v, NUTRI_FIND.azucar) && [[`¿Cuánta azúcar tiene ${n}?`, `¿Cuántos azúcares aporta ${n}?`], `Según su tabla nutrimental, tiene ${nutriFact(v, NUTRI_FIND.azucar).value} de azúcares${nutriFact(v, NUTRI_FIND.azucar).head}.`],
@@ -1295,17 +1335,55 @@ const faqGeneric = (v, n) => [
   v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]]
 ];
 /* `seed` solo se pasa en pruebas para recorrer todas las variantes. */
+/* Las preguntas frecuentes visibles también son publicidad: una pregunta o respuesta con promesa prohibida no se publica. */
+function faqClaim(c, t) { return RED.some(([re, , tipo]) => tipo === 'claim' && re.test(t)) || (c.id === 'cos' || c.id === 'hig') && [...COS_CLAIM, ...COS_MED].some(([re]) => re.test(t)); }
 function buildFaq(c, v, seed) {
   const n = faqName(c, v);
   if (!n) return { items: [], html: '' };
   const h = seed == null ? faqSeed(c, v) : seed;
   const pick = (arr, i) => Array.isArray(arr) ? arr[(h + i) % arr.length] : arr;
-  const items = (FAQ_RULES[c.id] || faqGeneric)(v, n).filter(Boolean).map(([q, a], i) => [pick(q, i), sentence(pick(a, i)).replace(/([.!?])\.+$/, '$1')]).filter(([, a]) => a.length <= FAQ_ANSWER_MAX);
+  const items = (FAQ_RULES[c.id] || faqGeneric)(v, n).filter(Boolean).map(([q, a], i) => [pick(q, i), sentence(pick(a, i)).replace(/([.!?])\.+$/, '$1')]).filter(([, a]) => a.length <= FAQ_ANSWER_MAX).filter(([q, a]) => !faqClaim(c, q + ' ' + a));
   if (items.length < FAQ_MIN) return { items: [], html: '' };
   return { items, html: '<h2>Preguntas frecuentes:</h2>\n' + items.map(([q, a]) => `<h3>${escT(q)}</h3>\n<p>${escP(a)}</p>`).join('\n') };
 }
 
-function buildMg(c, v, fv) {
+/* ---------- Datos estructurados JSON-LD dentro del HTML de Magento ----------
+ * Se construyen con los valores ya filtrados por gateSource y con las mismas preguntas que buildFaq imprimió. Solo texto plano que está
+ * publicado en la ficha visible. Cualquier propiedad vacía, retenida o con promesa prohibida (faqClaim) se omite. */
+const LD_RE = /<script type="application\/ld\+json">[\s\S]*?<\/script>/g;
+const plainLd = t => String(t == null ? '' : t).replace(/<\/?(?:br|strong|b|em|i|u|p|span|div|a|h[1-6]|ul|ol|li|table|thead|tbody|tr|th|td|caption|script)\b[^>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
+const ldScript = o => '<script type="application/ld+json">' + JSON.stringify(o).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\u0021--') + '</script>';
+function buildLd(c, v, faqItems) {
+  const out = [];
+  if (faqItems && faqItems.length) out.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqItems.map(([q, a]) => ({ '@type': 'Question', name: plainLd(q), acceptedAnswer: { '@type': 'Answer', text: plainLd(a) } })) });
+  const txt = k => { const t = plainLd(v[k]); return t && !faqClaim(c, t) ? t : ''; };
+  const org = n => { n = plainLd(n); return n ? { '@type': 'Organization', name: n } : ''; };
+  const pack = (type, props) => {
+    const o = { '@context': 'https://schema.org', '@type': type };
+    Object.entries(props).forEach(([k, x]) => { if (x) o[k] = x; });
+    return Object.keys(o).length > 3 ? o : null;
+  };
+  let d = null;
+  if (c.id === 'med') {
+    d = pack('Drug', {
+      name: plainLd(join(' ', v.marca, join(' / ', v.concentracion, v.volumen))), activeIngredient: txt('principio'), dosageForm: txt('forma'), administrationRoute: txt('via'),
+      prescriptionStatus: v.receta === 'si' ? 'https://schema.org/PrescriptionOnly' : v.receta === 'no' ? 'https://schema.org/OTC' : '', manufacturer: org(v.laboratorio),
+      targetPopulation: txt('poblacion'), contraindication: txt('contraindicaciones'), indication: v.otc === 'si' ? txt('indicaciones') : ''
+    });
+  } else if (c.id === 'dis') {
+    d = pack('MedicalDevice', { name: plainLd(join(' ', v.marca, v.modelo, v.tipo)), manufacturer: org(v.fabricante), identifier: txt('registro'), indication: txt('uso'), targetPopulation: txt('publico'), contraindication: txt('advertencias') });
+  } else if (c.id === 'sup') {
+    /* «Tipo o componente principal» a veces es un tipo («Suplemento nutricional líquido»), no un ingrediente: en ese caso no se declara como activeIngredient.
+       La forma que el componente ya dice no se repite en el nombre. */
+    const comp = txt('componente'), esTipo = /\b(?:suplemento|complemento|f[oó]rmula|bebida|alimento|producto|multivitam[ií]nico)\b/i.test(comp);
+    const forma = v.forma && !foldTok(v.forma).every(t => foldTok(comp).includes(t)) ? v.forma : '';
+    d = pack('DietarySupplement', { name: plainLd(join(' ', v.marca, v.componente, forma, v.contenido)), activeIngredient: esTipo ? '' : comp, manufacturer: org(v.fabricante), targetPopulation: txt('publico'), recommendedIntake: txt('modo'), safetyConsideration: txt('advertencias') });
+  }
+  if (d) out.push(d);
+  return out;
+}
+/* opts.jsonld === false apaga los esquemas (interruptor de Ajustes). Sin opción, encendido. */
+function buildMg(c, v, fv, opts) {
   const blocked = [];
   if (c.id === 'med' && !v.receta) blocked.push('Indica si el producto requiere receta médica. Es un dato regulatorio obligatorio.');
   (c.vital || []).forEach(k => { if (!v[k]) blocked.push(`${labelOf(c, k)}. No se infiere ni se inventa.`); });
@@ -1313,9 +1391,13 @@ function buildMg(c, v, fv) {
   const omitted = c.mgUses.filter(k => !v[k]).map(k => labelOf(c, k));
   const meta = { categoria: c.name, receta: recetaMeta(c, v) };
   if (blocked.length) return { blocked, omitted, html: '', meta };
+  const g = gateSource(c, v); v = g.v;
   const faq = buildFaq(c, v);
   const html = c.mg(v, fv || 0);
-  return { blocked: null, omitted, html: faq.html ? html + '\n' + faq.html : html, faq: faq.items, meta };
+  const ld = opts && opts.jsonld === false ? [] : buildLd(c, v, faq.items);
+  /* M4: dos mensajes opuestos en una misma ficha. Solo avisa; no cambia el HTML. */
+  const avisos = c.id === 'med' && v.receta === 'si' && v.otc === 'si' ? ['«Requiere receta médica» y «Es de venta libre (OTC)» están los dos en Sí. La ficha publicaría «¿Para qué se usa?» y a la vez que requiere receta. Revisa cuál es el correcto.'] : [];
+  return { blocked: null, omitted, avisos, retenidos: g.retenidos, fuente: g.estado, html: [html, faq.html, ...ld.map(ldScript)].filter(Boolean).join('\n'), faq: faq.items, meta, jsonld: ld };
 }
 
 function computeFor(catId, raw, keep, metaCfg, flags) {
@@ -1325,7 +1407,7 @@ function computeFor(catId, raw, keep, metaCfg, flags) {
   const fv = (flags && flags.famVar) | 0;
   const title = buildTitle(c, vt.v, fv);
   const meta = buildMeta(c, vt.v, buildTitle(c, vt.v), metaCfg && metaCfg.cats && metaCfg.cats[catId], metaCfg && metaCfg.tienda, flags);
-  return { c, vt, vm, title, mc: buildMC(c, vt.v), mg: buildMg(c, vm.v, fv), meta };
+  return { c, vt, vm, title, mc: buildMC(c, gateSource(c, vt.v).v), mg: buildMg(c, vm.v, fv, { jsonld: !(metaCfg && metaCfg.jsonld === false) }), meta };
 }
 
 
@@ -1696,7 +1778,7 @@ function migrateMeta(m) {
   }
   return m;
 }
-const defMeta = () => ({ tienda: '', cats: Object.fromEntries(Object.keys(CATS).map(id => [id, defMetaCat(id)])) });
+const defMeta = () => ({ tienda: '', jsonld: true, cats: Object.fromEntries(Object.keys(CATS).map(id => [id, defMetaCat(id)])) });
 const defExp = () => ({ attr: 'categoria_prod', enc: 'cp1252', incF: false, excL: false, incIA: false, incRel: true });
 const TITLE_MAX = 150; // Límite del título para Google Merchant Center (criterio de la herramienta)
 const ALT_BAD_START_RE = /^(imagen|foto|fotograf[ií]a)\b/i; // El alt no debe empezar con «imagen de» o «foto de»
@@ -1896,7 +1978,13 @@ const MAG_IDX = Object.fromEntries(MAG_HEADER.map((h, i) => [h, i]));
 const MAG_CONTRACT = { fieldSeparator: ',', multiValueSeparator: '|', requireFixedColumns: true, forbidInternalComma: true, forbidInternalNewline: true };
 const MAG_MULTI_FIELDS = new Set(['categories', 'product_websites', 'related_skus', 'related_position', 'crosssell_skus', 'crosssell_position', 'upsell_skus', 'upsell_position', 'additional_images', 'additional_image_labels']);
 const sanitizeMagentoCell = (value, key) => {
-  let s = String(value ?? '');
+  /* Los bloques JSON-LD conservan sus comas y comillas: se separan del HTML visible, se sanea el resto y se vuelven a unir. */
+  const raw = String(value ?? '');
+  if (key === 'description' && raw.includes('application/ld+json')) {
+    const blocks = raw.match(LD_RE) || [];
+    if (blocks.length) { const rest = raw.split(LD_RE); return rest.map((t, i) => sanitizeMagentoCell(t, 'description_html') + (blocks[i] ? blocks[i].replace(/[\r\n\t]+/g, ' ') : '')).join(''); }
+  }
+  let s = raw;
   s = s.replace(/[\r\n]+/g, ' ').replace(/[\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   if (MAG_MULTI_FIELDS.has(key)) s = s.replace(/\s*,\s*/g, MAG_CONTRACT.multiValueSeparator);
   else if (key === 'name' || key === 'meta_title') s = s.replace(/\s*,\s*/g, ' ');       // en un título una coma suelta se quita; nunca se ve «;»
@@ -1910,7 +1998,7 @@ function validateMagentoExport(ex) {
   (ex?.rows || []).forEach((row, ri) => {
     if (!Array.isArray(row) || row.length !== MAG_HEADER.length) errors.push(`Fila ${ri + 2}: tiene ${row?.length || 0} columnas; se esperaban ${MAG_HEADER.length}.`);
     (row || []).forEach((v, ci) => {
-      const s = String(v ?? '');
+      const s = MAG_HEADER[ci] === 'description' ? String(v ?? '').replace(LD_RE, '') : String(v ?? '');
       if (MAG_CONTRACT.forbidInternalNewline && /[\r\n]/.test(s)) errors.push(`Fila ${ri + 2}, ${MAG_HEADER[ci] || ci + 1}: contiene salto de línea.`);
       if (MAG_CONTRACT.forbidInternalComma && !MAG_MULTI_FIELDS.has(MAG_HEADER[ci]) && s.includes(',')) errors.push(`Fila ${ri + 2}, ${MAG_HEADER[ci] || ci + 1}: contiene coma interna.`);
     });
@@ -1960,7 +2048,7 @@ function relations(entries, allow) {
 }
 
 function magentoBatch(items, keep, metaCfg, opts) {
-  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0 };
+  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0, sinFuente: 0, conEsquema: 0, rxOtc: 0 };
   const bySku = new Map(), entries = new Map();
   const attr = String(opts.attr || '').trim() || 'categoria_prod';
   for (const it of items) {
@@ -1971,6 +2059,9 @@ function magentoBatch(items, keep, metaCfg, opts) {
     if (res.mg.blocked) { ex.bloqueadas++; continue; }
     if (res.title.missing.length && !opts.incFaltantes) { ex.faltantes++; continue; }
     if (opts.excLenguaje) { const L = lint(res.c, it.v); if (langCount(L)) { ex.lenguaje++; continue; } }
+    if (res.mg.retenidos && res.mg.retenidos.length) ex.sinFuente++;
+    if (res.mg.jsonld && res.mg.jsonld.length) ex.conEsquema++;
+    if (res.mg.avisos && res.mg.avisos.length) ex.rxOtc++;
     const row = new Array(MAG_HEADER.length).fill('');
     const set = (k, val) => { row[MAG_IDX[k]] = sanitizeMagentoCell(val, k); };
     set('sku', sku);
@@ -2358,7 +2449,7 @@ const api = {
   ALIAS,
   ALT_BAD_START_RE,
   ALT_DEF,
-  AMBER,
+  AMBER, ACC_AMBER, ACC_MED, DIS_AMBER, FUENTE_MED,
   BEB_ATTR,
   CAP_TITLE,
   CATS,
@@ -2405,7 +2496,7 @@ const api = {
   buildMC,
   buildMeta,
   buildMg,
-  buildFaq,
+  buildFaq, faqClaim, gateSource, fuenteEstado, fuenteKeys, FUENTE_KEYS,
   shortenMeta,
   migrateMeta,
   META_SUP,

@@ -10,6 +10,7 @@
 const isNode = typeof module !== 'undefined' && module.exports;
 const F0 = isNode ? require('./logic.js') : root.Fichas;
 const AI0 = isNode ? require('./ai.js') : root.FichasAI;
+const REG0 = () => isNode ? require('./regulatory.js') : root.FichasRegulatory;
 
 const RULES_VERSION = '1.0';
 
@@ -225,10 +226,19 @@ function buildRulesDoc(opts) {
     'Política de datos del proveedor de IA (sección 8).'
   ])}`;
 
-  const body = [s1, s2, s3, s4, s5, s6, s7, s8, s9].join('\n');
+  /* ---- 3 bis. Matriz regulatoria ---- */
+  const REG = REG0();
+  const sm = REG ? (() => {
+    const rs = REG.resumen();
+    return `<h2 id="s3m">3 bis. Matriz regulatoria (controles en uso)</h2><p class="muted">Inventario de lo que la herramienta aplica hoy. <strong>${rs.sinAprobar} de ${rs.total} controles están pendientes de aprobación</strong> del responsable regulatorio: ninguno está validado. Los controles «propuesta» solo avisan (regla REG-002) y no bloquean. Versión ${esc(REG.VERSION)}, revisada el ${esc(REG.REVISADO)}.</p>`
+      + `<p class="muted">Tipos de control: ${Object.entries(REG.TIPOS_CONTROL).map(([k, d]) => `<strong>${esc(k.replace('_', ' '))}</strong>: ${esc(d.split(': ')[1])}`).join(' ')}</p>`
+      + table(['Id', 'Nombre', 'Categorías', 'Campo afectado', 'Clasificación', 'Tipo de control', 'Efecto real', 'Severidad', 'Fundamento', 'Responsable de validación', 'Estado de aprobación'], REG.matrix().map(x => [esc(x.id), esc(x.nombre), esc(x.categoriasTxt), esc(x.campoAfectado), esc(REG.CLASIFICACION[x.clasificacion]), esc(x.tipoControl.replace('_', ' ')), esc(x.efecto), esc(x.severidad), `<span class="pend">${esc(x.fundamento)}</span>`, esc(x.responsableValidacion), `<span class="pend">${esc(x.aprobacion)}</span>`]));
+  })() : '';
+
+  const body = [s1, s2, s3, sm, s4, s5, s6, s7, s8, s9].join('\n');
   const hash = hash32(body);
   const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
-  const toc = [['s1', 'Principios generales'], ['s2', 'Escritura y formato'], ['s3', 'Semáforo de claims'], ['s4', 'Estructura por categoría'], ['s5', 'Metas y alt'], ['s6', 'Cosméticos'], ['s7', 'Exportación a Magento'], ['s8', 'Uso de IA'], ['s9', 'Pendientes y firma']]
+  const toc = [['s1', 'Principios generales'], ['s2', 'Escritura y formato'], ['s3', 'Semáforo de claims'], ['s3m', 'Matriz regulatoria'], ['s4', 'Estructura por categoría'], ['s5', 'Metas y alt'], ['s6', 'Cosméticos'], ['s7', 'Exportación a Magento'], ['s8', 'Uso de IA'], ['s9', 'Pendientes y firma']]
     .map(([id, t]) => `<a href="#${id}">${t}</a>`).join(' · ');
 
   const css = `

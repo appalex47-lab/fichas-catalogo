@@ -347,6 +347,12 @@ function panelMC(r) {
       <button class="btn btn--primary" data-copy="mc">Copiar descripción</button>
     </div>`;
 }
+/* Aviso permanente del interruptor de esquemas (JSON-LD): siempre dice si está activado y qué se agregó. */
+function schemaNote(g) {
+  if (state.meta.jsonld === false) return `<div class="note note--info"><p><strong>Interruptor de esquema (JSON-LD) apagado.</strong> El HTML sale sin datos estructurados. Se enciende en Ajustes.</p></div>`;
+  const tipos = (g.jsonld || []).map(x => x['@type']);
+  return `<div class="note note--warn"><p><strong>Interruptor de esquema (JSON-LD) activado.</strong> ${tipos.length ? `Este HTML termina con ${tipos.length === 1 ? 'un bloque' : tipos.length + ' bloques'} &lt;script type="application/ld+json"&gt; (${esc(tipos.join(' y '))}). No se ven en la vista previa, pero sí en «Código HTML», en «Copiar HTML» y en el CSV de Magento.` : 'Esta ficha no tiene datos suficientes para generar un bloque.'} Los datos no están aprobados por Regulatorio de FESA. Se apaga en Ajustes.</p></div>`;
+}
 function panelMg(r) {
   const g = r.mg;
   if (g.blocked) {
@@ -354,13 +360,16 @@ function panelMg(r) {
       <p class="hint">Completa esos datos y el HTML se genera solo.</p>`;
   }
   return `
+    ${(g.retenidos || []).length ? `<div class="note note--warn"><p><strong>Guardado, pero no publicado:</strong> ${esc(g.retenidos.map(x => x.label).join(', '))}. ${g.fuente === 'rechazado' ? 'Decidiste no publicarlo.' : 'Nadie ha confirmado que venga del empaque (en medicamentos, que sea OTC).'} El texto sigue en la ficha; confírmalo en el campo interno de la ficha para publicarlo.</p></div>` : ''}
+    ${(g.avisos || []).map(a => `<div class="note note--warn"><p><strong>Revisa antes de exportar.</strong> ${esc(a)}</p></div>`).join('')}
+    ${schemaNote(g)}
     ${g.omitted.length ? `<div class="note note--info"><p><strong>Líneas omitidas por falta de datos:</strong> ${esc(g.omitted.join(', '))}.</p></div>` : ''}
     ${r.c.id === 'med' && r.vm.v.receta === 'no' ? `<div class="note note--info"><p>Se omitió la frase de receta médica porque declaraste que el producto no la requiere.</p></div>` : ''}
     <div class="seg-toggle" role="group" aria-label="Vista">
       <button data-mgview="preview" aria-pressed="${state.mgView === 'preview'}">Vista previa</button>
       <button data-mgview="code" aria-pressed="${state.mgView === 'code'}">Código HTML</button>
     </div>
-    ${state.mgView === 'preview' ? `<div class="preview">${g.html}</div>` : `<pre class="code"><code>${esc(g.html)}</code></pre>`}
+    ${state.mgView === 'preview' ? `<div class="preview">${g.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')}</div>` : `<pre class="code"><code>${esc(g.html)}</code></pre>`}
     <div class="meta-lines">
       <p>Categoría detectada: <strong>${esc(g.meta.categoria)}</strong></p>
       <p>Requiere receta médica: <strong>${esc(g.meta.receta)}</strong></p>
@@ -1418,7 +1427,7 @@ function bulkAdd() {
   ok.forEach(r => {
     const pl = plan.get(r) || { kind: 'nueva' };
     if (pl.kind === 'omitida' || pl.kind === 'categoria') { skipped++; return; }
-    const v = { ...r.v }, ai = { ...(r.ai || {}) };
+    const v = Bulk.sinConfirmaciones(r.v), ai = { ...(r.ai || {}) };
     if (b.applySugg) (r.sugg || []).forEach(s => { if (!v[s.campo]) { v[s.campo] = s.valor; ai[s.campo] = 'sugerido'; } });
     const item = { id: uid(), sku: r.sku, img: r.img || '', cat: r.cat, v, ai, createdAt: new Date().toISOString() };
     const auto = bulkAutoFix(item);
@@ -1634,6 +1643,9 @@ function renderExport(assessed) {
   if (e.ia) reasons.push(`${e.ia} con datos de IA sin confirmar (sugeridos o leídos de fotos). Confírmalos en Productos o activa la opción para incluirlos.`);
   if (e.duplicadas) reasons.push(`${e.duplicadas} SKU repetidos. Se exporta el último de cada uno.`);
   if (ex.relations && state.exp.incRel !== false) { const r = ex.relations; if (r.upsell + r.related + r.crosssell) notes.push(`Relacionados en el CSV: ${r.upsell} con alternativas (upsell_skus), ${r.related} con relacionados (related_skus) y ${r.crosssell} con compatibles (crosssell_skus). Solo apuntan a SKU que se exportan en este mismo archivo.`); }
+  if (e.sinFuente) notes.push(`${e.sinFuente} van sin sus textos de uso, beneficios o advertencias (o sin indicaciones y posología en medicamentos) porque nadie confirmó que vengan del empaque o que el medicamento sea OTC. El texto sigue guardado en la ficha. Confírmalo producto por producto, o por lote en Cambios masivos, para publicarlo.`);
+  notes.push(state.meta.jsonld === false ? 'Interruptor de esquema (JSON-LD) apagado: las descripciones salen sin datos estructurados.' : `Interruptor de esquema (JSON-LD) activado: ${e.conEsquema || 0} descripciones terminan con bloques <script type="application/ld+json"> (FAQPage y, según la categoría, Drug, MedicalDevice o DietarySupplement). Se apaga en Ajustes.`);
+  if (e.rxOtc) notes.push(`${e.rxOtc} medicamento(s) tienen «requiere receta» y «venta libre (OTC)» en Sí a la vez; revisa cuál es el correcto antes de importar.`);
   if (e.sinMeta) notes.push(`${e.sinMeta} van sin meta title, meta description ni short_description porque la estructura de su categoría no está confirmada.`);
   if (e.sinImagen) notes.push(`${e.sinImagen} van con base_image vacío. El alt viaja solo en base_image_label. Si en la prueba no se aplica, agrega la ruta de la imagen.`);
   if (e.mtLargos) notes.push(`${e.mtLargos} meta title superan el límite de caracteres. Abre el producto en la pestaña Meta y alt para usar la versión corta, o activa el acortamiento automático en Ajustes.`);
@@ -1683,6 +1695,7 @@ function renderMetaCfg() {
       <div class="field"><label for="meta-tienda">Nombre de la tienda ({tienda})</label><input type="text" id="meta-tienda" value="${esc(state.meta.tienda)}" autocomplete="off"></div>
       <div class="field"><label for="meta-cat">Configurar la categoría</label><select id="meta-cat">${Object.entries(CATS).map(([k, x]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${x.emoji} ${esc(x.name)}${state.meta.cats[k].confirmed ? '' : ' (sin confirmar)'}</option>`).join('')}</select></div>
     </div>
+    <label class="check" style="margin:0 0 14px"><input type="checkbox" id="meta-jsonld" ${state.meta.jsonld === false ? '' : 'checked'}><span><strong>Interruptor de esquema (JSON-LD).</strong> Agrega al final del HTML de Magento un bloque FAQPage (todas las categorías) y, en medicamentos, dispositivos y suplementos, un segundo bloque Drug, MedicalDevice o DietarySupplement. Aplica a todas las categorías y a todas las exportaciones. ${state.meta.jsonld === false ? '' : '<strong>Está activado: los datos estructurados salen en cada ficha y en el CSV.</strong>'}</span></label>
     <p class="hint meta-tokens-hint">Cada línea es un bloque. Si falta un dato, la línea se omite. {seg1} a {seg4} son los segmentos del título optimizado. Agrega <code>:lc</code> para minúscula inicial, por ejemplo <code>{contenido:lc}</code>. Agrega <code>:o</code> para que un dato opcional no elimine la línea si falta. {receta_txt} da «con receta médica» si declaraste que sí requiere receta. Tokens de esta categoría: ${tokens.map(t => `<code>${esc(t)}</code>`).join(' ')}</p>
     ${block('mt', 'Meta title', 'Sin líneas, no se genera.')}
     <label class="check" style="margin:-4px 0 14px"><input type="checkbox" id="meta-auto" ${cfg.mt.auto !== false ? 'checked' : ''}><span>Acortar automáticamente el meta title, la meta description y el alt cuando superen el límite. Omite primero el bloque de la tienda y luego los últimos bloques; nunca corta palabras. Apagado, solo se sugiere (en el meta title).</span></label>
@@ -1702,6 +1715,7 @@ function metaInput(e) {
   else if (t.dataset.msep) cfg[t.dataset.msep].sep = t.value;
   else if (t.dataset.mmax) cfg[t.dataset.mmax].max = Math.max(0, parseInt(t.value, 10) || 0);
   else if (t.id === 'meta-tienda') state.meta.tienda = t.value;
+  else if (t.id === 'meta-jsonld') { state.meta.jsonld = t.checked; saveMeta(); renderMetaCfg(); renderOutputs(); renderExport(); return; }
   else if (t.id === 'meta-ok') { cfg.confirmed = t.checked; }
   else if (t.id === 'meta-auto') { cfg.mt.auto = t.checked; cfg.md.auto = t.checked; cfg.alt.auto = t.checked; }
   else if (t.id === 'meta-cat') { state.metaEditCat = t.value; renderMetaCfg(); return; }
@@ -1832,7 +1846,7 @@ async function runConnector(importToBatch=false) {
     let added=0; const fromConnector=[];
     for(const rec of records){
       const d=rec.data||{}; const sku=String(d.SKU??d.sku??rec.sourceRecordId??'').trim();
-      const v={}; Object.entries(d).forEach(([k,val])=>{ if(k==='SKU'||k==='sku'||k==='cat'||k==='category')return; const fd=CATS[cat]?.fields?.find(f=>f.key===k); if(fd)v[k]=String(val??''); });
+      const v={}; Object.entries(d).forEach(([k,val])=>{ if(k==='SKU'||k==='sku'||k==='cat'||k==='category'||(Bulk&&Bulk.CONFIRMACIONES||['otc','empaque']).includes(k))return; const fd=CATS[cat]?.fields?.find(f=>f.key===k); if(fd)v[k]=String(val??''); });
       if(!sku && !Object.keys(v).length) continue;
       const ci={id:uid(),createdAt:new Date().toISOString(),cat,sku,v,ai:{},provenance:{},external:{sourceId:rec.sourceId,sourceRecordId:rec.sourceRecordId,fetchedAt:rec.fetchedAt,checksum:rec.checksum}}; state.lote.push(ci); fromConnector.push(ci); added++;
     }
@@ -3691,7 +3705,7 @@ async function commitBulk(key, ids, value, source) {
   if (!undo.length) return 0;
   const changed = new Set(undo.map(u => u.id));
   state.lote.forEach(it => { if (changed.has(it.id)) it.provenance = Anomalies.provenanceFor(it, it.provenance); });
-  state.audit.push(Anomalies.event('cambio_masivo', null, { campo: key, valor: value, productos: undo.length, origen: source }));
+  state.audit.push(Anomalies.event('cambio_masivo', null, { campo: key, valor: value, productos: undo.length, skus: undo.map(u => (state.lote.find(x => x.id === u.id) || {}).sku || u.id).slice(0, 200), origen: source }));
   state.audit = trimAudit(state.audit);
   persist('fichas.lote.v1', state.lote); persist('fichas.audit.v1', state.audit);
   state.bulkUndo = { undo, label: `${def.label} → «${Bulk.show(def, value)}» en ${pl(undo.length, 'producto', 'productos')}` };
