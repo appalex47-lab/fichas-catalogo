@@ -73,8 +73,8 @@ const CATALOGO = {
   beb: [
     Q('beb-que', '¿Qué es?', ['tipo'], /qu[eé] es/i, 'esencial'),
     Q('beb-sabor', '¿Qué sabor tiene?', ['sabor'], /sabor/i, 'util'),
-    Q('beb-pub', '¿Para quién es?', ['publico'], /para qui[eé]n|a qui[eé]n/i, 'util'),
-    Q('beb-modo', '¿Cómo se toma?', ['modo'], /c[oó]mo se (?:consume|debe tomar)/i, 'util'),
+    Q('beb-pub', '¿Para quién es?', ['publico'], /para qui[eé]n|a qui[eé]n|qu[eé] personas|para qu[eé] edad/i, 'util'),
+    Q('beb-modo', '¿Cómo se toma?', ['modo'], /c[oó]mo se (?:consume|debe tomar)|cu[aá]ndo se recomienda tomar/i, 'util'),
     Q('beb-ingr', '¿Qué ingredientes tiene?', ['ingredientes'], /ingredientes/i, 'util'),
     Q('beb-alerg', '¿Contiene alérgenos?', ['alergenos'], /al[eé]rgenos/i, 'util'),
     Q('beb-cal', '¿Cuántas calorías aporta?', ['nutrimental'], /calor[ií]as/i, 'util', { necesitaNutri: 'energia' }),

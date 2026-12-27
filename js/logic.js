@@ -1235,11 +1235,11 @@ const FAQ_RULES = {
     const attrs = cosAttrs(v, v.ingredientes).ok, ben = bebBeneficio(v), art = BEB_ART[firstWord(v.tipo)] === undefined ? 'una' : BEB_ART[firstWord(v.tipo)];
     return [
       v.tipo && [[`¿Qué es ${n}?`, `¿Qué tipo de bebida es ${n}?`], [`Es ${art ? art + ' ' : ''}${lc(v.tipo)}${v.fabricante ? ` de ${v.fabricante}` : ''}${bebSabor(v) ? ` sabor ${lc(bebSabor(v))}` : ''}${v.etapa ? `, ${lc(v.etapa)}` : ''}.`]],
-      ben && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`], [`Ofrece ${lc(ben)}.`, `Su beneficio principal es ${lc(ben)}.`]],
+      ben && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`, `¿Qué beneficios tiene ${n}?`], [`Ofrece ${lc(ben)}.`, `Su beneficio principal es ${lc(ben)}.`]],
       bebSabor(v) && [[`¿Qué sabor tiene ${n}?`, `¿Cuál es el sabor de ${n}?`], [`Su sabor es ${lc(bebSabor(v))}.`, `Es sabor ${lc(bebSabor(v))}.`]],
-      v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`], [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
+      v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`, `¿Qué personas pueden tomar ${n}?`].concat(/\b(?:\d+\s*(?:a[ñn]os?|meses)|adultos?|ni[ñn]os?|ni[ñn]as?|lactantes|adolescentes|mayores)\b/i.test(v.publico) ? [`¿Para qué edad es ${n}?`] : []), [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
       v.etapa && [[`¿Qué etapa es ${n}?`, `¿Cuál es la etapa de ${n}?`], [`Es ${lc(v.etapa)}.`]],
-      v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`], v.modo],
+      v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`].concat(/\b(?:ma[ñn]ana|noche|desayuno|comida|cena|alimentos|ayunas|antes de|despu[eé]s de|al despertar|al acostarse|entre comidas)\b/i.test(v.modo) ? [`¿Cuándo se recomienda tomar ${n}?`] : []), v.modo],
       v.ingredientes && [[`¿Cuáles son los ingredientes de ${n}?`, `¿Qué ingredientes tiene ${n}?`], v.ingredientes],
       v.alergenos && [[`¿${n} contiene alérgenos?`, `¿Qué alérgenos declara ${n}?`], v.alergenos],
       v.leyenda && [[`¿Qué sellos o leyendas lleva ${n}?`, `¿Qué leyendas declara el empaque de ${n}?`], v.leyenda],

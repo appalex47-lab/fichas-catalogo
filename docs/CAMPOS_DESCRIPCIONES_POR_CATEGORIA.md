@@ -180,6 +180,8 @@ Frases fijas: `supResp` en MC y MG (en MG va en el párrafo inicial); `supConser
 
 El MC de bebidas no termina con una frase fija. La FAQ de bebidas no incluye «¿es un medicamento?».
 
+**Variantes de redacción en la FAQ de bebidas:** (1) «¿Qué personas pueden tomar…?» como variante de «¿Para quién es…?»; (2) «¿Para qué edad es…?», solo si `publico` menciona una edad (años, meses, adultos, niños, lactantes, adolescentes, mayores); (3) «¿Cuándo se recomienda tomar…?», solo si `modo` trae un momento (mañana, noche, comidas, ayunas, entre comidas, antes o después de algo); (4) «¿Qué beneficios tiene…?» como variante de «¿Para qué sirve…?», solo si se publica el beneficio. Las fórmulas infantiles no reciben preguntas de beneficio. Las respuestas son el texto literal del campo.
+
 ### 3.6 Cuidado personal e higiene (hig)
 
 | Campo | T | MC | MG | FAQ |

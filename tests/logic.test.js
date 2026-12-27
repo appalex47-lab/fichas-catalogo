@@ -1585,3 +1585,16 @@ test('FAQ suplementos S1 a S4: «qué es», «qué personas», «para qué edad�
   assert.ok(![...sinDatos].some(q => /Qué es X|Qué tipo de producto|Para qué edad|Cuándo se recomienda/.test(q)), 'sin componente descriptivo, sin edad y sin momento no salen');
 });
 
+test('FAQ bebidas B1 a B4: variantes solo con el dato; la fórmula infantil no recibe «beneficios»', () => {
+  const beb = { tipo: 'Bebida nutricional', sabor: 'Vainilla', contenido: '237 mL', envase: 'Botella', fabricante: 'Lab Ejemplo', publico: 'Adultos mayores de 50 años', modo: 'Tomar una botella entre comidas', beneficio: 'Nutrición' };
+  const qs = (x) => new Set(['Glucerna', 'Ensure', 'Fresubin', 'Boost', 'Nepro', 'Pulmocare', 'Enterex', 'Diben'].flatMap(m =>
+    (F.computeFor('beb', { ...beb, marca: m, ...x }, keep, meta).mg.faq || []).map(f => f[0].replace(m + ' Bebida nutricional', 'X').replace(m + ' Fórmula infantil', 'X').replace(m, 'X'))));
+  const con = qs({});
+  for (const q of ['¿Qué personas pueden tomar X?', '¿Para qué edad es X?', '¿Cuándo se recomienda tomar X?', '¿Qué beneficios tiene X?']) assert.ok(con.has(q), q);
+  const sin = qs({ publico: 'Personas que lo necesiten', modo: 'Tomar una botella', beneficio: '' });
+  assert.ok(![...sin].some(q => /Para qué edad|Cuándo se recomienda|Qué beneficios/.test(q)), 'sin edad, sin momento y sin beneficio no salen');
+  const inf = qs({ tipo: 'Fórmula infantil', etapa: 'Etapa 1', publico: 'Lactantes de 0 a 12 meses' });
+  assert.ok(![...inf].some(q => /Qué beneficios|Para qué sirve|Qué beneficio ofrece/.test(q)), 'la fórmula infantil no recibe preguntas de beneficio');
+  assert.ok([...inf].some(q => /Para qué edad/.test(q)), 'la fórmula infantil sí recibe la pregunta de edad (dato literal del público)');
+});
+
