@@ -361,6 +361,7 @@ function panelMg(r) {
   }
   return `
     ${(g.retenidos || []).length ? `<div class="note note--warn"><p><strong>Guardado, pero no publicado:</strong> ${esc(g.retenidos.map(x => x.label).join(', '))}. ${g.fuente === 'rechazado' ? 'Decidiste no publicarlo.' : 'Nadie ha confirmado que venga del empaque (en medicamentos, que sea OTC).'} El texto sigue en la ficha; confírmalo en el campo interno de la ficha para publicarlo.</p></div>` : ''}
+    ${(g.avisos || []).map(a => `<div class="note note--warn"><p><strong>Revisa antes de exportar.</strong> ${esc(a)}</p></div>`).join('')}
     ${schemaNote(g)}
     ${g.omitted.length ? `<div class="note note--info"><p><strong>Líneas omitidas por falta de datos:</strong> ${esc(g.omitted.join(', '))}.</p></div>` : ''}
     ${r.c.id === 'med' && r.vm.v.receta === 'no' ? `<div class="note note--info"><p>Se omitió la frase de receta médica porque declaraste que el producto no la requiere.</p></div>` : ''}
@@ -1644,6 +1645,7 @@ function renderExport(assessed) {
   if (ex.relations && state.exp.incRel !== false) { const r = ex.relations; if (r.upsell + r.related + r.crosssell) notes.push(`Relacionados en el CSV: ${r.upsell} con alternativas (upsell_skus), ${r.related} con relacionados (related_skus) y ${r.crosssell} con compatibles (crosssell_skus). Solo apuntan a SKU que se exportan en este mismo archivo.`); }
   if (e.sinFuente) notes.push(`${e.sinFuente} van sin sus textos de uso, beneficios o advertencias (o sin indicaciones y posología en medicamentos) porque nadie confirmó que vengan del empaque o que el medicamento sea OTC. El texto sigue guardado en la ficha. Confírmalo producto por producto, o por lote en Cambios masivos, para publicarlo.`);
   notes.push(state.meta.jsonld === false ? 'Interruptor de esquema (JSON-LD) apagado: las descripciones salen sin datos estructurados.' : `Interruptor de esquema (JSON-LD) activado: ${e.conEsquema || 0} descripciones terminan con bloques <script type="application/ld+json"> (FAQPage y, según la categoría, Drug, MedicalDevice o DietarySupplement). Se apaga en Ajustes.`);
+  if (e.rxOtc) notes.push(`${e.rxOtc} medicamento(s) tienen «requiere receta» y «venta libre (OTC)» en Sí a la vez; revisa cuál es el correcto antes de importar.`);
   if (e.sinMeta) notes.push(`${e.sinMeta} van sin meta title, meta description ni short_description porque la estructura de su categoría no está confirmada.`);
   if (e.sinImagen) notes.push(`${e.sinImagen} van con base_image vacío. El alt viaja solo en base_image_label. Si en la prueba no se aplica, agrega la ruta de la imagen.`);
   if (e.mtLargos) notes.push(`${e.mtLargos} meta title superan el límite de caracteres. Abre el producto en la pestaña Meta y alt para usar la versión corta, o activa el acortamiento automático en Ajustes.`);

@@ -182,6 +182,6 @@ test('fidelidad: cada valor de cada esquema aparece en el HTML visible de la mis
 test('fidelidad: prescriptionStatus coincide con lo que la ficha dice sobre la receta', () => {
   const si = run('med', { ...MED, receta: 'si' }).mg.html, no = run('med', { ...MED, receta: 'no' }).mg.html;
   assert.match(si, /PrescriptionOnly/); assert.match(si, /requiere receta médica/i);
-  assert.match(no, /schema\.org\/OTC/); assert.match(no, /No requiere receta médica/);
+  assert.match(no, /schema\.org\/OTC/); assert.match(no, /no requiere receta médica/i);
   assert.doesNotMatch(no, /PrescriptionOnly/);
 });

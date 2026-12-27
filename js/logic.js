@@ -1188,22 +1188,27 @@ function vitMin(v) {
   return `Según su tabla nutrimental, aporta ${r.map(x => `${lc(x.name)} ${x.cells[0]}`).join(', ')}${basis ? `, ${lc(basis)}` : ''}.`;
 }
 const FAQ_RULES = {
-  med: (v, n) => [
-    v.principio && [[`¿Qué contiene ${n}?`, `¿Cuál es el principio activo de ${n}?`, `¿Qué sustancia activa tiene ${n}?`],
-      [`${n} contiene ${join(' ', v.principio, join(' / ', v.concentracion, v.volumen))}.`, `Su sustancia activa es ${join(' ', v.principio, join(' / ', v.concentracion, v.volumen))}.`]],
-    v.otc === 'si' && v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
-    v.otc === 'si' && v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`], v.posologia],
-    v.concentracion && [[`¿Qué concentración tiene ${n}?`, `¿Cuál es la concentración de ${n}?`], [`Su concentración es ${join(' / ', v.concentracion, v.volumen)}.`, `Presenta una concentración de ${join(' / ', v.concentracion, v.volumen)}.`]],
-    v.via && [[`¿Cómo se administra ${n}?`, `¿Por qué vía se administra ${n}?`], [`Se administra por vía ${lc(v.via)}.`, `Su vía de administración es ${lc(v.via)}.`]],
-    v.poblacion && [[`¿A quién va dirigido ${n}?`, `¿Quién puede usar ${n}?`, `¿Para qué población es ${n}?`], v.poblacion],
-    v.contraindicaciones && [[`¿Quién no debe usar ${n}?`, `¿Cuándo no se debe usar ${n}?`, `¿Qué contraindicaciones tiene ${n}?`], v.contraindicaciones],
-    v.receta === 'si' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `Sí. ${LEGEND.medReceta}`],
-    v.receta === 'no' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], 'No requiere receta médica. Consulte a su médico y evite automedicarse.'],
-    faqPres(v, 'Se presenta', 'Su presentación es') && [[`¿En qué presentación se vende ${n}?`, `¿Cómo se presenta ${n}?`, `¿Qué presentación tiene ${n}?`], faqPres(v, 'Se presenta', 'Su presentación es')],
-    v.laboratorio && [[`¿Quién fabrica ${n}?`, `¿Qué laboratorio produce ${n}?`, `¿De qué laboratorio es ${n}?`], [`Es desarrollado por el laboratorio ${v.laboratorio}.`, `Lo desarrolla el laboratorio ${v.laboratorio}.`]],
-    v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`Pertenece a la categoría ${v.categoria}.`, `Se encuentra en la categoría ${v.categoria}.`]],
-    [[`¿Cómo se conserva ${n}?`, `¿Cómo se debe almacenar ${n}?`], LEGEND.medConservacion]
-  ],
+  med: (v, n) => {
+    /* Las respuestas de plantilla nombran el producto para que se entiendan sin la pregunta. Los textos literales y las leyendas fijas no se tocan. */
+    const conc = join(' / ', v.concentracion, v.volumen), pa = foldTok(v.principio), mismo = pa.length && pa.every(t => foldTok(v.marca).includes(t));
+    return [
+      v.principio && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`${n} es un medicamento${mismo ? '' : ' con ' + join(' ', v.principio, conc)}${v.forma ? ' en ' + lc(v.forma) : ''}.`]],
+      v.principio && [[`¿Qué contiene ${n}?`, `¿Cuál es el principio activo de ${n}?`, `¿Qué sustancia activa tiene ${n}?`],
+        [`${n} contiene ${join(' ', v.principio, conc)}.`, `La sustancia activa de ${n} es ${join(' ', v.principio, conc)}.`]],
+      v.otc === 'si' && v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
+      v.otc === 'si' && v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`], v.posologia],
+      v.concentracion && [[`¿Qué concentración tiene ${n}?`, `¿Cuál es la concentración de ${n}?`], [`${n} tiene una concentración de ${conc}.`, `La concentración de ${n} es ${conc}.`]],
+      v.via && [[`¿Cómo se administra ${n}?`, `¿Por qué vía se administra ${n}?`], [`${n} se administra por vía ${lc(v.via)}.`, `La vía de administración de ${n} es ${lc(v.via)}.`]],
+      v.poblacion && [[`¿A quién va dirigido ${n}?`, `¿Quién puede usar ${n}?`, `¿Para qué población es ${n}?`], v.poblacion],
+      v.contraindicaciones && [[`¿Quién no debe usar ${n}?`, `¿Cuándo no se debe usar ${n}?`, `¿Qué contraindicaciones tiene ${n}?`], v.contraindicaciones],
+      v.receta === 'si' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `${n} requiere receta médica. ${LEGEND.medReceta}`],
+      v.receta === 'no' && [[`¿Es necesaria la receta médica para ${n}?`, `¿Se necesita receta médica para ${n}?`], `${n} no requiere receta médica. Consulte a su médico y evite automedicarse.`],
+      faqPres(v, `${n} se presenta`, `La presentación de ${n} es`) && [[`¿En qué presentación se vende ${n}?`, `¿Cómo se presenta ${n}?`, `¿Qué presentación tiene ${n}?`], faqPres(v, `${n} se presenta`, `La presentación de ${n} es`)],
+      v.laboratorio && [[`¿Quién fabrica ${n}?`, `¿Qué laboratorio produce ${n}?`, `¿De qué laboratorio es ${n}?`], [`${n} es desarrollado por el laboratorio ${v.laboratorio}.`, `El laboratorio ${v.laboratorio} desarrolla ${n}.`]],
+      v.categoria && [[`¿A qué categoría pertenece ${n}?`, `¿En qué categoría se encuentra ${n}?`], [`${n} pertenece a la categoría ${v.categoria}.`, `${n} se encuentra en la categoría ${v.categoria}.`]],
+      [[`¿Cómo se conserva ${n}?`, `¿Cómo se debe almacenar ${n}?`], LEGEND.medConservacion]
+    ];
+  },
   cos: (v, n) => {
     const act = cosActivos(v), art = COS_ART[firstWord(v.tipo)], lab = v.fabricante, attrs = cosAttrs(v).ok, tono = /^(?:tono|color)\b/i.test(v.variante || '');
     return [
@@ -1388,7 +1393,9 @@ function buildMg(c, v, fv, opts) {
   const faq = buildFaq(c, v);
   const html = c.mg(v, fv || 0);
   const ld = opts && opts.jsonld === false ? [] : buildLd(c, v, faq.items);
-  return { blocked: null, omitted, retenidos: g.retenidos, fuente: g.estado, html: [html, faq.html, ...ld.map(ldScript)].filter(Boolean).join('\n'), faq: faq.items, meta, jsonld: ld };
+  /* M4: dos mensajes opuestos en una misma ficha. Solo avisa; no cambia el HTML. */
+  const avisos = c.id === 'med' && v.receta === 'si' && v.otc === 'si' ? ['«Requiere receta médica» y «Es de venta libre (OTC)» están los dos en Sí. La ficha publicaría «¿Para qué se usa?» y a la vez que requiere receta. Revisa cuál es el correcto.'] : [];
+  return { blocked: null, omitted, avisos, retenidos: g.retenidos, fuente: g.estado, html: [html, faq.html, ...ld.map(ldScript)].filter(Boolean).join('\n'), faq: faq.items, meta, jsonld: ld };
 }
 
 function computeFor(catId, raw, keep, metaCfg, flags) {
@@ -2039,7 +2046,7 @@ function relations(entries, allow) {
 }
 
 function magentoBatch(items, keep, metaCfg, opts) {
-  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0, sinFuente: 0, conEsquema: 0 };
+  const ex = { sinSku: 0, bloqueadas: 0, faltantes: 0, lenguaje: 0, duplicadas: 0, sinMeta: 0, sinImagen: 0, altLargos: 0, mtLargos: 0, mtCortos: 0, mdCortas: 0, altCortos: 0, ia: 0, sinFuente: 0, conEsquema: 0, rxOtc: 0 };
   const bySku = new Map(), entries = new Map();
   const attr = String(opts.attr || '').trim() || 'categoria_prod';
   for (const it of items) {
@@ -2052,6 +2059,7 @@ function magentoBatch(items, keep, metaCfg, opts) {
     if (opts.excLenguaje) { const L = lint(res.c, it.v); if (langCount(L)) { ex.lenguaje++; continue; } }
     if (res.mg.retenidos && res.mg.retenidos.length) ex.sinFuente++;
     if (res.mg.jsonld && res.mg.jsonld.length) ex.conEsquema++;
+    if (res.mg.avisos && res.mg.avisos.length) ex.rxOtc++;
     const row = new Array(MAG_HEADER.length).fill('');
     const set = (k, val) => { row[MAG_IDX[k]] = sanitizeMagentoCell(val, k); };
     set('sku', sku);

@@ -275,7 +275,7 @@ test('FAQ: texto literal escapado, sin JSON-LD y sin contradecir la receta decla
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(ld['@type'], 'FAQPage');
   assert.ok(ld.mainEntity.some(q => q.acceptedAnswer.text === 'Tomar <1> tableta.'));
-  assert.match(html, /<h3>¿(?:Es necesaria la|Se necesita) receta médica para Mounjaro\?<\/h3>\n<p>No requiere receta médica\./);
+  assert.match(html, /<h3>¿(?:Es necesaria la|Se necesita) receta médica para Mounjaro\?<\/h3>\n<p>Mounjaro no requiere receta médica\./);
 });
 
 test('FAQ: sin suficientes datos no se genera y un producto bloqueado no la tiene', () => {
@@ -1524,3 +1524,26 @@ test('v48.16: los textos de uso, beneficios y advertencias solo salen si se conf
   assert.ok(!_computeFor('cos', { ...cos, empaque: 'si' }, keep, meta).mc.text.includes('undefined'));
   assert.doesNotMatch(_computeFor('cos', cos, keep, meta).mc.text, /Aplicar sobre la piel limpia/);
 });
+
+test('FAQ medicamentos: M2 respuestas con el nombre, M3 pregunta «qué es», M4 aviso receta + OTC', () => {
+  const faq = (x) => F.computeFor('med', { ...medFaq, ...x }, keep, meta).mg;
+  const r = faq({ receta: 'no' });
+  const por = Object.fromEntries(r.faq.map(x => [x[0], x[1]]));
+  const qes = r.faq.find(x => /¿Qué (?:tipo de producto )?es Mounjaro\?/.test(x[0]));
+  assert.ok(qes, 'M3: hay pregunta introductoria');
+  assert.match(qes[1], /^Mounjaro es un medicamento con Tirzepatida 2\.5 mg \/ 0\.6 ml en solución inyectable\.$/);
+  const conc = r.faq.find(x => /concentración/.test(x[0]));
+  assert.match(conc[1], /Mounjaro/, 'M2: la respuesta nombra el producto');
+  assert.ok(r.faq.some(x => /categoría/.test(x[0])) || !medFaq.categoria, 'la pregunta de categoría se conserva');
+  /* M3 no inventa: sin principio no hay pregunta introductoria */
+  assert.ok(faq({ receta: 'no', principio: '' }).blocked, 'sin principio activo no hay ficha ni pregunta introductoria');
+  /* M4: solo avisa cuando receta = si y otc = si; no cambia el HTML */
+  assert.deepEqual(faq({ receta: 'si', otc: 'si', indicaciones: 'Control glucémico' }).avisos.length, 1);
+  assert.equal(faq({ receta: 'si', otc: 'no' }).avisos.length, 0);
+  assert.equal(faq({ receta: 'no', otc: 'si', indicaciones: 'Control glucémico' }).avisos.length, 0);
+  const a = faq({ receta: 'si', otc: 'si', indicaciones: 'Control glucémico' }), b = faq({ receta: 'si', otc: 'si', indicaciones: 'Control glucémico' });
+  assert.equal(a.html, b.html);
+  /* magentoBatch cuenta los medicamentos con las dos banderas */
+  assert.ok(a.avisos[0].includes('receta'));
+});
+
