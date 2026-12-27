@@ -23,7 +23,7 @@ El diseño de integración, la auditoría y la matriz propiedad / fuente / respo
 `js/logic.js` (`buildLd`, `buildMg`) agrega JSON-LD al final de `res.mg.html`: `FAQPage` en todas las categorías y, en med, dis y sup, un segundo bloque `Drug`, `MedicalDevice` o `DietarySupplement`. No es el contrato `structured.js` de arriba: no genera `Product` ni `BreadcrumbList`, ni precio, disponibilidad o GTIN. Se controla con el interruptor de esquema de Ajustes (encendido por defecto).
 
 Mapeo (solo valores ya visibles en la ficha y publicados tras `gateSource`):
-- **Drug:** `name` (marca + concentración + volumen), `activeIngredient`, `dosageForm`, `administrationRoute`, `prescriptionStatus` (`PrescriptionOnly` si `receta = si`; `OTC` si `receta = no`), `manufacturer`, `targetPopulation`, `contraindication` e `indication` (solo con `otc = si`).
+- **Drug:** `name` (marca + concentración + volumen), `activeIngredient`, `dosageForm`, `administrationRoute`, `prescriptionStatus` (`PrescriptionOnly` si `receta = si`; `OTC` solo si `receta = no` **y** `otc = si`; con `receta = no` y `otc` distinto de «sí», por ejemplo un medicamento de alta especialidad, se omite), `manufacturer`, `targetPopulation`, `contraindication` e `indication` (solo con `otc = si`).
 - **MedicalDevice:** `name` (marca + modelo + tipo), `manufacturer`, `identifier` (registro), `indication` (uso), `targetPopulation` (público), `contraindication` (advertencias retenidas por `empaque`).
 - **DietarySupplement:** `name`, `activeIngredient` (omitido si el componente parece un tipo y no un ingrediente), `manufacturer`, `targetPopulation`, `recommendedIntake` (texto), `safetyConsideration`.
 
