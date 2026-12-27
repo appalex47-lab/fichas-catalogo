@@ -662,3 +662,20 @@ Scripts sintéticos (en el área temporal de la sesión, no en el repositorio): 
 ## Anexo B. Pruebas no ejecutadas
 
 Interfaz y DOM; conector con Google Sheets o REST reales; llamadas reales a IA; flujo de actualización masiva (N-14) y `inferFromLote`; lectura completa de `app.js` y `knowledge.js`; vigencia de las normas citadas (requiere fuentes oficiales y Legal).
+
+---
+
+## Fe de erratas (Fase 8, Borrador 5.1)
+
+El cuerpo de este informe **no se modificó**. Estas correcciones se descubrieron en la Fase 6 y en la revisión independiente; la versión vigente de cada punto está en `docs/MESA_VALIDACION_LEGAL_REGULATORIA_FESA.md` (§6.20.1).
+
+| # | Dónde dice | Corrección |
+|---|---|---|
+| 1 | «Este es el único archivo nuevo» (cabecera) | Fue cierto al redactarse. Después se publicó en `75388a0` junto con el Borrador 5 y el control de cambios; luego se agregaron otros archivos (commit `586538e`). |
+| 2 | Cuenta de escenarios | Son **25 ejecutados**. N-14 no se ejecutó, N-3b es una variante y N-6 repite C12. |
+| 3 | N-3b como fuga de texto retenido | No lo es: en dispositivos y accesorios el conjunto retenido es `[]`. |
+| 4 | F5-04 | Un archivo no puede fijar `otc` ni `empaque`. Sí puede el diálogo de «Cambios masivos» (`app.js:3785`) con una sola casilla. El CSV masivo normaliza `receta` con `parseReceta` y descarta valores desconocidos; solo el conector (`app.js:1825-1850`) y la restauración de respaldo (`app.js:3351-3365`) copian el valor tal cual. |
+| 5 | F5-14 | La prueba `gobierno-regulatorio.test.js:101` es mixta (estática y de comportamiento), no solo estática. |
+| 6 | C9 | Es la diferencia ya documentada D-3, no un hallazgo nuevo. |
+| 7 | F3-08 «confirmado parcialmente» | El Borrador 5 lo registra como «confirmado técnicamente», pendiente de decisión de FESA. Son dos lecturas del mismo resultado (N-1 a N-3 y N-8). Prevalece el Borrador 5; el informe no distinguía entre lo comprobado y lo decidido. |
+| 8 | «Sin JSON-LD» en cualquier parte | Desde `586538e` el código genera JSON-LD. Ver `docs/JSONLD_AUDITORIA_E_INTEGRACION.md`, sección «Actualización posterior». |

@@ -1,7 +1,7 @@
 # Control de cambios: Borrador 5 del expediente FESA
 
 **Documento:** `docs/MESA_VALIDACION_LEGAL_REGULATORIA_FESA.md` · **Versión:** Borrador 5 (consolidación documental posterior a la auditoría técnica de la Fase 5) · **Fecha:** 2026-12-16
-**Base:** Borrador 4, commit `e72d72e1daf10ab68f580a6c22c62615e9c8df79`, rama `ccr-3e0ba4eb-sw1hxs`. El Borrador 5 y este documento **no están confirmados en Git**.
+**Base:** Borrador 4, commit `e72d72e1daf10ab68f580a6c22c62615e9c8df79`, rama `ccr-3e0ba4eb-sw1hxs`. El Borrador 5 y este documento se publicaron en el commit `75388a073ad374a8fafb91ff26a2640bf3d3af5b` (rama `ccr-3e0ba4eb-sw1hxs`). La actualización 5.1 (§7) se agregó después, sin decisiones de FESA y **sin confirmar en Git** al redactarse.
 **Alcance:** documental. No se modificó código, pruebas, CSV, JSON-LD, Magento ni datos. Este documento **no constituye aprobación legal ni regulatoria**.
 
 ## 1. Cambios realizados
@@ -34,3 +34,18 @@ DF5-01 a DF5-15 (por área). Incluye **DF5-08**: formalización del criterio OTC
 
 ## 6. Pendientes y elementos no verificados
 Fuentes normativas pendientes (vigencia del Apéndice A de NOM-141; reglamento de control sanitario; guías COFEPRIS; NOM-051/131; contraste con DOF). No ejecutados: diálogo de cambios masivos (N-14), `inferFromLote`, exportación de revisión, JSON-LD por separado, suite completa de 760 pruebas (resultado de la Fase 5 tomado como reportado). Escenarios derivados DV-01 a DV-07 propuestos, no ejecutados.
+
+## 7. Actualización 5.1 (Fase 8): correcciones que no dependen de decisiones de FESA
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| A-05 | Las 8 entradas REG-P-001 a REG-P-008 dicen ahora que la restricción «No se publica; se avisa» es la que declara `regulatory.js`, y que lo verificado es lo contrario: el texto se publica y la fila sale. Se agregó el matiz de `extraido` (F5-05) donde el principio «la IA solo sugiere» aparecía sin salvedad. |
+| A-06 | El control documental registra el commit `75388a0`, que el informe ya está en el remoto y el commit `586538e` posterior. |
+| A-07 | La columna CSV de la matriz de 47 controles dice cuándo `excLenguaje` excluye una fila y cuándo no (N-7). |
+| A-08, A-12 | Fe de erratas al final del informe de la Fase 5 (8 puntos). El cuerpo del informe no se modificó. |
+| A-09 | Nota de lectura: «prohibido/prohibida» nombra el tipo de regla del software, no una prohibición normativa. No se renombró ningún control. |
+| A-13 (nuevo) | JSON-LD: el código ya lo genera desde `586538e`. Se actualizaron `PREGUNTAS_FRECUENTES_PRODUCTO.md`, `DATOS_ESTRUCTURADOS_ESPECIFICACION.md`, `JSONLD_AUDITORIA_E_INTEGRACION.md` y `MATRIZ_BRECHAS_SEO_AEO_GEO.md`. |
+
+**Siguen abiertos** (requieren decisión de FESA o trabajo técnico): **A-01** (qué significa OTC y los tres estados), **A-02** (fuente y trazabilidad del OTC), **A-03** (pauta de fidelidad al etiquetado), **A-04** (OTC con texto fiel a la etiqueta cae en «Bloqueados»), **A-10** (pocas pruebas con palabras OTC) y **A-11** (con `otc` vacío se retiene información de la etiqueta). Además queda por decidir si el canal JSON-LD entra en la matriz de canales de §6.20.7.
+
+Este documento no constituye aprobación legal ni regulatoria.

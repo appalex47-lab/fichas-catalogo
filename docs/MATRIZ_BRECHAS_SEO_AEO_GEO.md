@@ -20,7 +20,7 @@ Fecha de la revisión: 2026-12-16 (versión 48.16).
 | Familias de productos | Implementado | `familias.js` (sugiere, no agrupa solo) | Ninguna conocida. |
 | Calidad por reglas | Implementado | 63 reglas en `seo.js` y 23 en `content.js`; `score360.js`, `health.js` | Las reglas están agrupadas por tema técnico, no por SEO / AEO / GEO. |
 | Enlaces internos del PDP | No existe | No hay código que arme enlaces entre fichas | Solo existen en Category Intelligence (categorías). |
-| Datos estructurados (JSON-LD) | No existe | La prueba de FAQ comprueba que no haya JSON-LD | Product, BreadcrumbList. |
+| Datos estructurados (JSON-LD) | **Parcial** (commit `586538e`): FAQPage en todas las categorías y Drug, MedicalDevice o DietarySupplement en med, dis y sup, dentro de `description` | `tests/jsonld-magento.test.js` (sintético); la prueba de FAQ ya no exige «sin JSON-LD» | Product, BreadcrumbList (los emite Magento). Sin validar en Schema.org ni en una PDP. Sin aprobación regulatoria. |
 | Canonical, indexación, rastreo, Core Web Vitals | Fuera de alcance | — | Pertenece al SEO técnico del sitio. |
 
 ## 2. AEO (respuestas directas)
@@ -136,3 +136,6 @@ Niveles: E existe · C conectado · U visible · T probado · R catálogo real �
 Las filas «Matriz regulatoria por categoría» y «Preguntas relevantes sin respuesta» de las secciones 4 y 5 pasan de «Parcial / No existe» a lo indicado arriba, sin llegar a «validado».
 
 Actualización v48.18: `structured.js` suma contrato de datos y auditoría de PDP (E, T sintético; sin interfaz; sin PDP real). Ver `JSONLD_AUDITORIA_E_INTEGRACION.md`.
+
+## Actualización posterior (commit `586538e`)
+La fila «Datos estructurados (JSON-LD)» de la sección de brechas pasa de «No existe» a **Parcial**. La prioridad «P1 Datos estructurados Product y BreadcrumbList» **no cambia**: esos dos tipos siguen sin generarse aquí. Se sigue sin presupuestar resultados enriquecidos de FAQ en Google.

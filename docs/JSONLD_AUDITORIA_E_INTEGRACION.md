@@ -16,7 +16,7 @@ Magento 2 emite por defecto microdatos de Product/Offer en su tema base, y mucho
 
 ## 2. Diseño (Fase 2)
 
-**Decisión: SmartCatalog prepara y valida; Magento emite.** No se genera JSON-LD publicable desde SmartCatalog ni se mete en el CSV, por tres razones:
+**Decisión original: SmartCatalog prepara y valida; Magento emite.** *(Parcialmente superada por la «Actualización posterior» al final de este documento.)* No se generaba JSON-LD publicable desde SmartCatalog ni se metía en el CSV, por tres razones:
 1. Precio, disponibilidad, moneda, imagen y árbol de categorías solo existen de forma vigente en Magento; copiarlos crearía una segunda fuente de verdad que se desactualiza.
 2. El CSV de 104 columnas no tiene columna para JSON-LD y no debe cambiar.
 3. Si el tema o un módulo ya emite marcado, agregar otro duplicaría el Product.
@@ -69,3 +69,11 @@ Pruebas: `tests/structured-pdp.test.js` y las de v48.17. Datos incompletos, dupl
 ## 6. Evidencia que se necesita (mínima)
 
 Con el HTML completo («ver código fuente») de **3 a 5 PDP publicadas**: un medicamento, un suplemento, un cosmético, una con precio y una sin stock. Sirve guardar cada página como `.html`. Más: nombre del tema y de los módulos SEO instalados, y si el precio y el GTIN se guardan como atributos. Con eso se pasa `auditarPdp` a cada página y se decide, con datos, qué emisor existe y qué corregir. No se necesita acceso a Magento ni credenciales.
+
+## Actualización posterior (commit `586538e`)
+
+La decisión de la sección 2 se modificó en una parte: SmartCatalog **sí agrega** JSON-LD a la descripción de Magento (columna `description`, sin cambiar las 104 columnas): `FAQPage` en todas las categorías y un bloque de categoría en med, dis y sup. **Sigue sin generar** `Product`, `BreadcrumbList`, precio, disponibilidad, GTIN ni imágenes, que son de Magento.
+
+Razones 1 y 2 de la sección 2 se mantienen para `Product`. La razón 2 deja de aplicar: el JSON-LD viaja dentro de una columna existente. La razón 3 (duplicados) **sigue vigente**: los bloques nuevos son `FAQPage`, `Drug`, `MedicalDevice` y `DietarySupplement`, no `Product`; aun así conviene confirmar con el equipo web que el tema de Magento no emita ya un `FAQPage` y que `auditarPdp` (PDP-001 a PDP-005) no los marque como duplicado.
+
+Estado: probado con datos sintéticos (`tests/jsonld-magento.test.js`); **sin validar** en el validador de Schema.org ni en una PDP publicada; **sin aprobación** de Legal o Asuntos Regulatorios; Magento puede eliminar los `<script>` si la ficha se edita en el editor visual. Interruptor de esquema en Ajustes, encendido por defecto, con aviso permanente.
