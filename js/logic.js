@@ -1215,7 +1215,7 @@ const FAQ_RULES = {
     const act = cosActivos(v), art = COS_ART[firstWord(v.tipo)], lab = v.fabricante, attrs = cosAttrs(v).ok, tono = /^(?:tono|color)\b/i.test(v.variante || '');
     return [
       v.tipo && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`Es ${art || 'un'} ${lc(v.tipo)}${lab ? ` de ${lab}` : ''}${act ? `, ${art ? (art === 'una' ? 'formulada' : 'formulado') + ' ' : ''}con ${lc(act)}` : ''}.`]],
-      v.beneficio && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`], [`Ofrece ${lc(v.beneficio)}.`, `Su beneficio principal es ${lc(v.beneficio)}.`]],
+      v.beneficio && [[`¿Para qué sirve ${n}?`, `¿Qué beneficio ofrece ${n}?`, `¿Qué beneficios tiene ${n}?`, `¿Qué hace ${n}?`], [`Ofrece ${lc(v.beneficio)}.`, `Su beneficio principal es ${lc(v.beneficio)}.`]],
       act && [[`¿Qué contiene ${n}?`, `¿Qué activos tiene ${n}?`], [`Contiene ${lc(act)}.`, `Su fórmula incluye ${lc(act)}.`]],
       v.inci && [[`¿Cuál es la lista completa de ingredientes de ${n}?`, `¿Qué ingredientes (INCI) tiene ${n}?`], v.inci],
       v.piel && [[`¿Para qué tipo de piel o necesidad es ${n}?`, `¿Quién puede usar ${n}?`], [`Está formulado para ${lc(v.piel)}.`, `Está desarrollado para ${lc(v.piel)}.`]],

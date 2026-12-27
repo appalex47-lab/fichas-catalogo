@@ -1561,3 +1561,15 @@ test('FAQ medicamentos Q1: «para qué sirve» y «cuántas veces al día» solo
   assert.ok(![...vacio].some(q => /sirve|veces al día/.test(q)), 'sin datos no sale');
 });
 
+test('FAQ dermocosméticos C1/C2: «qué beneficios tiene» y «qué hace» solo con beneficio publicado', () => {
+  const cos = { producto: 'Effaclar', tipo: 'Sérum', beneficio: 'Hidratación', piel: 'Piel grasa', modo: 'Aplicar por la noche', contenido: '30 mL', fabricante: 'Lab Ejemplo' };
+  const qs = (x) => new Set(['La Roche-Posay', 'CeraVe', 'ISDIN', 'Labello', 'Eucerin', 'Avène', 'Vichy', 'Bioderma'].flatMap(m =>
+    (F.computeFor('cos', { ...cos, marca: m, ...x }, keep, meta).mg.faq || []).map(f => f[0].replace(m + ' Effaclar', 'X').replace(m, 'X'))));
+  const con = qs({ empaque: 'si' });
+  assert.ok([...con].some(q => /beneficios tiene/.test(q)) && [...con].some(q => /¿Qué hace/.test(q)), 'con beneficio y fuente confirmada salen');
+  const sin = qs({ empaque: 'si', beneficio: '' });
+  assert.ok(![...sin].some(q => /beneficios? (?:tiene|ofrece)|¿Qué hace|Para qué sirve/.test(q)), 'sin beneficio no sale ninguna');
+  const retenido = qs({ empaque: 'no' });
+  assert.ok(![...retenido].some(q => /beneficios tiene|¿Qué hace/.test(q)), 'con empaque sin confirmar el beneficio queda retenido y no sale');
+});
+

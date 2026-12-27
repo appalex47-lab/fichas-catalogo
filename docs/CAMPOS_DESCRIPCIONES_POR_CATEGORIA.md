@@ -124,6 +124,8 @@ Frases fijas: MC termina con `disMc`; MG cierra con `disMc` y, en medidores (bau
 
 Frase fija: MC y MG terminan con `cosResp`. FAQ siempre incluye «¿… es un medicamento?» con `cosResp`.
 
+**Variantes de redacción en la FAQ de beneficio:** «¿Para qué sirve…?» también puede salir como «¿Qué beneficios tiene…?» o «¿Qué hace…?». La respuesta es la misma, el texto literal de `beneficio`, y solo sale si ese campo se publica; con `empaque` sin confirmar queda retenido y no sale ninguna.
+
 ### 3.4 Suplementos (sup)
 
 | Campo | T | MC | MG | FAQ |
