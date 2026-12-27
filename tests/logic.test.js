@@ -1573,3 +1573,15 @@ test('FAQ dermocosméticos C1/C2: «qué beneficios tiene» y «qué hace» solo
   assert.ok(![...retenido].some(q => /beneficios tiene|¿Qué hace/.test(q)), 'con empaque sin confirmar el beneficio queda retenido y no sale');
 });
 
+test('FAQ suplementos S1 a S4: «qué es», «qué personas», «para qué edad» y «cuándo» solo con el dato que las sustenta', () => {
+  const sup = { componente: 'Vitamina C', forma: 'Tabletas efervescentes', contenido: '10 tabletas', fabricante: 'Lab Ejemplo', modo: 'Disolver una tableta en agua por la mañana', publico: 'Adultos y niños mayores de 12 años' };
+  const qs = (x) => new Set(['Redoxon', 'Elevit', 'Centrum', 'Proteinex', 'Glucerna', 'Ensure', 'Fresubin', 'Nature'].flatMap(m =>
+    (F.computeFor('sup', { ...sup, marca: m, ...x }, keep, meta).mg.faq || []).map(f => f[0].replace(m + ' Vitamina C', 'X').replace(m, 'X'))));
+  const con = qs({});
+  for (const q of ['¿Qué es X?', '¿Qué personas pueden tomar X?', '¿Para qué edad es X?', '¿Cuándo se recomienda tomar X?']) assert.ok(con.has(q) || (q === '¿Qué es X?' && con.has('¿Qué tipo de producto es X?')), q);
+  const q1 = F.computeFor('sup', { ...sup, marca: 'Redoxon' }, keep, meta).mg.faq.find(x => /Qué (?:tipo de producto )?es/.test(x[0]));
+  assert.equal(q1[1], 'Su componente principal es vitamina C, en forma de tabletas efervescentes, elaborado por Lab Ejemplo.');
+  const sinDatos = qs({ componente: 'Suplemento alimenticio', modo: 'Tomar una tableta', publico: 'Personas que lo necesiten' });
+  assert.ok(![...sinDatos].some(q => /Qué es X|Qué tipo de producto|Para qué edad|Cuándo se recomienda/.test(q)), 'sin componente descriptivo, sin edad y sin momento no salen');
+});
+

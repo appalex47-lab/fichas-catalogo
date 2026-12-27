@@ -41,7 +41,7 @@ const CATALOGO = {
     Q('sup-comp', '¿Qué contiene?', ['composicion'], /qu[eé] contiene|composici[oó]n/i, 'esencial', { alt: ['ingredientes'] }),
     Q('sup-vit', '¿Qué vitaminas y minerales aporta y cuánto?', ['nutrimental'], /vitaminas y minerales/i, 'util', { necesitaVitMin: true }),
     Q('sup-prot', '¿Cuánta proteína aporta?', ['nutrimental'], /prote[ií]na/i, 'util', { necesitaNutri: 'proteina' }),
-    Q('sup-modo', '¿Cómo se toma?', ['modo'], /c[oó]mo se (?:consume|debe tomar)/i, 'esencial'),
+    Q('sup-modo', '¿Cómo se toma?', ['modo'], /c[oó]mo se (?:consume|debe tomar)|cu[aá]ndo se recomienda tomar/i, 'esencial'),
     Q('sup-alerg', '¿Contiene alérgenos?', ['alergenos'], /al[eé]rgenos/i, 'util'),
     Q('sup-adv', '¿Qué advertencias tiene?', ['advertencias'], /advertencias|precauciones/i, 'util'),
     Q('sup-porc', '¿Cuántas porciones trae?', ['porciones'], /porciones/i, 'util'),

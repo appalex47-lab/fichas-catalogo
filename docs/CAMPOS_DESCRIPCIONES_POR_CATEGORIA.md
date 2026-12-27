@@ -149,6 +149,8 @@ Frase fija: MC y MG terminan con `cosResp`. FAQ siempre incluye «¿… es un me
 | envase | — | — | ficha «Tipo de envase» | — |
 | categoria | — | — | ficha | «¿A qué categoría pertenece…?» |
 
+**Variantes y pregunta nueva en la FAQ de suplementos:** (1) «¿Qué es…?» / «¿Qué tipo de producto es…?», solo si `componente` describe el producto (no «suplemento», «producto» ni «alimento»); responde «Su componente principal es [componente], en forma de [forma], elaborado por [fabricante]»; (2) «¿Qué personas pueden tomar…?» como variante de «¿Para quién es…?»; (3) «¿Para qué edad es…?», solo si `publico` menciona una edad (años, meses, adultos, niños, lactantes, adolescentes, mayores); (4) «¿Cuándo se recomienda tomar…?», solo si `modo` trae un momento (mañana, noche, con alimentos, en ayunas, antes o después de algo). Las respuestas son el texto literal del campo.
+
 Frases fijas: `supResp` en MC y MG (en MG va en el párrafo inicial); `supConservacion` en MG («Condiciones de conservación») y en la FAQ «¿Cómo se conserva…?»; FAQ «¿… es un medicamento?» con `supResp`.
 
 ### 3.5 Bebidas e hidratación (beb)

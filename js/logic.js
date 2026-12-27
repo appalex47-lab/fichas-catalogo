@@ -1292,12 +1292,14 @@ const FAQ_RULES = {
     ];
   },
   sup: (v, n) => [
+    /* S1: solo si el componente describe el producto (no «suplemento», «producto», «alimento»). El nombre ya lleva el componente, así que la respuesta agrega forma y fabricante. */
+    v.componente && !/^\s*(?:suplementos?|productos?|alimentos?)(?:\s+alimenticios?)?\s*$/i.test(v.componente) && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`Su componente principal es ${lc(v.componente)}${v.forma ? `, en forma de ${lc(v.forma)}` : ''}${v.fabricante ? `, elaborado por ${v.fabricante}` : ''}.`]],
     v.composicion && [[`¿Qué contiene ${n}?`, `¿Cuál es la composición de ${n}?`], [`Contiene ${lc(flatBullets(v.composicion))}.`, `Su composición incluye ${lc(flatBullets(v.composicion))}.`]],
-    v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`], v.modo],
+    v.modo && [[`¿Cómo se consume ${n}?`, `¿Cómo se debe tomar ${n}?`].concat(/\b(?:ma[ñn]ana|noche|desayuno|comida|cena|alimentos|ayunas|antes de|despu[eé]s de|al despertar|al acostarse)\b/i.test(v.modo) ? [`¿Cuándo se recomienda tomar ${n}?`] : []), v.modo],
     v.ingredientes && [[`¿Cuáles son los ingredientes de ${n}?`, `¿Qué ingredientes tiene ${n}?`], v.ingredientes],
     v.alergenos && [[`¿${n} contiene alérgenos?`, `¿Qué alérgenos declara ${n}?`], v.alergenos],
     v.atributos && [[`¿Qué atributos tiene ${n}?`, `¿Qué atributos declara el empaque de ${n}?`], v.atributos],
-    v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`], [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
+    v.publico && [[`¿Para quién es ${n}?`, `¿A quién está dirigido ${n}?`, `¿Qué personas pueden tomar ${n}?`].concat(/\b(?:\d+\s*(?:a[ñn]os?|meses)|adultos?|ni[ñn]os?|ni[ñn]as?|lactantes|adolescentes|mayores)\b/i.test(v.publico) ? [`¿Para qué edad es ${n}?`] : []), [`Está dirigido a ${lc(v.publico)}.`, `Va dirigido a ${lc(v.publico)}.`]],
     v.advertencias && [[`¿Qué advertencias tiene ${n}?`, `¿Qué precauciones tiene ${n}?`], v.advertencias],
     v.sabor && [[`¿Qué sabor tiene ${n}?`, `¿Cuál es el sabor de ${n}?`], [`Su sabor es ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`, `Es sabor ${String(v.sabor).replace(/^sabor\s+/i, '').toLowerCase()}.`]],
     vitMin(v) && [[`¿Qué vitaminas y minerales aporta ${n}?`, `¿Cuántas vitaminas y minerales tiene ${n}?`], vitMin(v)],
