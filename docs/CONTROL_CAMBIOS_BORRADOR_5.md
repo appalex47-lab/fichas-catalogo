@@ -1,7 +1,7 @@
 # Control de cambios: Borrador 5 del expediente FESA
 
 **Documento:** `docs/MESA_VALIDACION_LEGAL_REGULATORIA_FESA.md` · **Versión:** Borrador 5 (consolidación documental posterior a la auditoría técnica de la Fase 5) · **Fecha:** 2026-12-16
-**Base:** Borrador 4, commit `e72d72e1daf10ab68f580a6c22c62615e9c8df79`, rama `ccr-3e0ba4eb-sw1hxs`. El Borrador 5 y este documento se publicaron en el commit `75388a073ad374a8fafb91ff26a2640bf3d3af5b` (rama `ccr-3e0ba4eb-sw1hxs`). La actualización 5.1 (§7) se agregó después, sin decisiones de FESA y **sin confirmar en Git** al redactarse.
+**Base:** Borrador 4, commit `e72d72e1daf10ab68f580a6c22c62615e9c8df79`, rama `ccr-3e0ba4eb-sw1hxs`. El Borrador 5 y este documento se publicaron en el commit `75388a073ad374a8fafb91ff26a2640bf3d3af5b` (rama `ccr-3e0ba4eb-sw1hxs`). La actualización 5.1 (§7) se agregó después, sin decisiones de FESA, y se publicó en el commit `aa1e961`.
 **Alcance:** documental. No se modificó código, pruebas, CSV, JSON-LD, Magento ni datos. Este documento **no constituye aprobación legal ni regulatoria**.
 
 ## 1. Cambios realizados

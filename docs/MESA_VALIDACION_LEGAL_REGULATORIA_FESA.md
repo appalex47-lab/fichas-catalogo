@@ -17,7 +17,7 @@ Base técnica: SmartCatalog Manager v48.19; matriz regulatoria `js/regulatory.js
 | Versión | **Borrador 5** (consolida el Borrador 4 y los resultados verificables de la Fase 5) |
 | Fecha de elaboración | 2026-12-16 |
 | Rama y commit de referencia | `ccr-3e0ba4eb-sw1hxs`. Borrador 4 en `e72d72e1daf10ab68f580a6c22c62615e9c8df79`. **Borrador 5 publicado en el commit `75388a073ad374a8fafb91ff26a2640bf3d3af5b`** (documento, control de cambios e informe de la Fase 5). Después se agregó el commit `586538e` (código de JSON-LD y su documentación; no cambia este expediente, pero sí lo descrito sobre JSON-LD: ver 5.1) |
-| Estado del Borrador 5 | **Confirmado y publicado en la rama** en `75388a0`. La actualización 5.1 (Fase 8) se registra abajo y estaba **sin confirmar en Git** al redactarse |
+| Estado del Borrador 5 | **Confirmado y publicado en la rama** en `75388a0`. La actualización 5.1 (Fase 8) se registra abajo y se publicó en el commit `aa1e961` |
 | Informe de la Fase 5 | `docs/AUDITORIA_CONSISTENCIA_EXPEDIENTE_SMARTCATALOG_FASE5.md`: publicado en el remoto en `75388a0`. Lleva una **fe de erratas** (Fase 8) al final; el cuerpo del informe no se modificó |
 | Alcance | Documental. No modifica código, reglas, pruebas, CSV de 104 columnas, JSON-LD, Magento ni datos de catálogo |
 | Estado de validación | **Ninguna decisión institucional tomada.** 47 de 47 controles «Sin aprobar». No hay aprobación de Legal, Asuntos Regulatorios ni del Responsable Sanitario |

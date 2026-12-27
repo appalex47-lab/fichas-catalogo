@@ -55,13 +55,15 @@ Leyenda: **T** título · **MC** Merchant Center · **MG** Magento (párrafo ini
 | categoria | — | — | ficha «Categoría» | «¿A qué categoría pertenece…?» |
 | receta | — | — | frase fija `medReceta` si `si`; bloquea `mg` si está vacío | «¿Es necesaria la receta médica…?» (respuesta distinta para `si` y `no`) |
 | leyenda | — | sí | sección «Leyenda adicional» | — |
-| indicaciones (R) | — | — | sección «Indicaciones» | «¿Para qué se usa…?» solo con `otc = si` |
+| indicaciones (R) | — | — | sección «Indicaciones» | «¿Para qué se usa…?» o «¿Para qué sirve…?», solo con `otc = si` |
 | posologia (R) | — | — | sección «Cómo se usa» | «¿Cómo se usa…?» solo con `otc = si` |
 | poblacion | — | — | sección «Población» | «¿A quién va dirigido…?» |
 | contraindicaciones | — | — | sección | «¿Quién no debe usar…?» |
 | otc, area, area2, atc, especialidad | — | — | — | solo `otc` condiciona FAQ y retención. Los demás son internos. |
 
 Frases fijas: MC termina con `medMc`; MG agrega siempre «Condiciones de conservación» (`medConservacion`) y «Aviso legal y de seguridad» (`medAviso`); FAQ siempre incluye «¿Cómo se conserva…?» (`medConservacion`).
+
+**Cambios en las FAQ de medicamentos (commits `cb3c4d3` y `7f7dd8e`):** (1) las respuestas de plantilla empiezan con el nombre del producto («Dolorex tiene una concentración de 500 mg»); los textos literales y las frases fijas no cambian; (2) hay una pregunta introductoria «¿Qué es…?» / «¿Qué tipo de producto es…?», solo si hay principio activo, con la respuesta «X es un medicamento con [principio] [concentración] en [forma]»; (3) se conserva la pregunta de categoría; (4) con `otc = si` y `posologia` que trae una frecuencia («cada 8 horas», «veces al día», «diario»), «¿Cuántas veces al día se toma…?» entra como variante de la pregunta de uso, con la posología literal como respuesta; (5) si `receta = si` y `otc = si` a la vez, la pantalla de Magento y la exportación avisan de la incoherencia; el HTML no cambia.
 
 Nota: con `otc` sin declarar, `indicaciones` y `posologia` guardadas no se publican y la herramienta no las borra.
 
