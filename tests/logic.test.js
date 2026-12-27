@@ -1547,3 +1547,17 @@ test('FAQ medicamentos: M2 respuestas con el nombre, M3 pregunta «qué es», M4
   assert.ok(a.avisos[0].includes('receta'));
 });
 
+test('FAQ medicamentos Q1: «para qué sirve» y «cuántas veces al día» solo con otc = si y solo si hay frecuencia en el texto', () => {
+  const qs = (x) => new Set(['Mounjaro', 'Dolorex', 'Tukol', 'Advil', 'Saizen', 'Prolia', 'Norditropin', 'Pamorelin'].flatMap(m =>
+    F.computeFor('med', { ...medFaq, receta: 'no', marca: m, ...x }, keep, meta).mg.faq.map(f => f[0].replace(m, 'X'))));
+  const otc = { otc: 'si', indicaciones: 'Alivio del dolor', posologia: '1 tableta cada 8 horas' };
+  const con = qs(otc);
+  assert.ok(con.has('¿Para qué sirve X?') && con.has('¿Cuántas veces al día se toma X?'), 'con otc y frecuencia salen las variantes');
+  const sinFrec = qs({ ...otc, posologia: 'Una tableta con agua' });
+  assert.ok(!sinFrec.has('¿Cuántas veces al día se toma X?'), 'sin frecuencia en el texto no sale');
+  const noOtc = qs({ otc: 'no', indicaciones: 'Alivio del dolor', posologia: '1 tableta cada 8 horas' });
+  assert.ok(![...noOtc].some(q => /sirve|veces al día|se usa|dosis/.test(q)), 'sin otc no sale ninguna');
+  const vacio = qs({ otc: 'si', indicaciones: '', posologia: '' });
+  assert.ok(![...vacio].some(q => /sirve|veces al día/.test(q)), 'sin datos no sale');
+});
+

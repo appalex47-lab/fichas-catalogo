@@ -1189,14 +1189,16 @@ function vitMin(v) {
 }
 const FAQ_RULES = {
   med: (v, n) => {
+    /* Q1: «cuántas veces al día» solo si el texto literal de la posología trae una frecuencia; no se infiere. */
+    const FREC_RE = /\b(?:cada\s+\d+|veces\s+(?:al|por)\s+d[ií]a|al\s+d[ií]a|diari[oa]s?|una\s+vez\s+al\s+d[ií]a)\b/i;
     /* Las respuestas de plantilla nombran el producto para que se entiendan sin la pregunta. Los textos literales y las leyendas fijas no se tocan. */
     const conc = join(' / ', v.concentracion, v.volumen), pa = foldTok(v.principio), mismo = pa.length && pa.every(t => foldTok(v.marca).includes(t));
     return [
       v.principio && [[`¿Qué es ${n}?`, `¿Qué tipo de producto es ${n}?`], [`${n} es un medicamento${mismo ? '' : ' con ' + join(' ', v.principio, conc)}${v.forma ? ' en ' + lc(v.forma) : ''}.`]],
       v.principio && [[`¿Qué contiene ${n}?`, `¿Cuál es el principio activo de ${n}?`, `¿Qué sustancia activa tiene ${n}?`],
         [`${n} contiene ${join(' ', v.principio, conc)}.`, `La sustancia activa de ${n} es ${join(' ', v.principio, conc)}.`]],
-      v.otc === 'si' && v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
-      v.otc === 'si' && v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`], v.posologia],
+      v.otc === 'si' && v.indicaciones && [[`¿Para qué se usa ${n}?`, `¿Para qué sirve ${n}?`, `¿En qué casos se usa ${n}?`, `¿Cuál es la indicación de ${n}?`], v.indicaciones],
+      v.otc === 'si' && v.posologia && [[`¿Cómo se usa ${n}?`, `¿Cuál es la dosis de ${n}?`, `¿Cómo se debe utilizar ${n}?`].concat(FREC_RE.test(v.posologia) ? [`¿Cuántas veces al día se toma ${n}?`] : []), v.posologia],
       v.concentracion && [[`¿Qué concentración tiene ${n}?`, `¿Cuál es la concentración de ${n}?`], [`${n} tiene una concentración de ${conc}.`, `La concentración de ${n} es ${conc}.`]],
       v.via && [[`¿Cómo se administra ${n}?`, `¿Por qué vía se administra ${n}?`], [`${n} se administra por vía ${lc(v.via)}.`, `La vía de administración de ${n} es ${lc(v.via)}.`]],
       v.poblacion && [[`¿A quién va dirigido ${n}?`, `¿Quién puede usar ${n}?`, `¿Para qué población es ${n}?`], v.poblacion],
